@@ -50,15 +50,20 @@ def _normalise(matrix: np.ndarray) -> np.ndarray:
 def embed_passages(texts: list[str]) -> np.ndarray:
     if not texts:
         return np.zeros((0, 0), dtype=np.float32)
-    return _normalise(np.asarray(list(embedder().passage_embed(texts)), dtype=np.float32))
+    return _normalise(np.asarray(list(embedder().passage_embed(texts, batch_size=EMBED_BATCH)), dtype=np.float32))
 
 
 def embed_query(text: str) -> np.ndarray:
     return _normalise(np.asarray(list(embedder().query_embed([text])), dtype=np.float32))[0]
 
 
+# Small batches bound memory when many long passages are embedded or reranked.
+EMBED_BATCH = 32
+RERANK_BATCH = 16
+
+
 def rerank(query: str, texts: list[str]) -> list[float]:
-    return [float(s) for s in reranker().rerank(query, texts)]
+    return [float(s) for s in reranker().rerank(query, texts, batch_size=RERANK_BATCH)]
 
 
 def reset() -> None:
