@@ -2,8 +2,9 @@
 
     python -m cyberai_eval.gate reports/ci.json thresholds.json
 
-thresholds.json maps ``system -> "task.metric.path" -> minimum``. Raise the
-minimums when a feature improves a metric so regressions are caught.
+thresholds.json maps ``system -> "task.metric.path" -> minimum``, or to
+``{"max": value}`` for metrics where lower is better (e.g. false-evidence rate).
+Tighten the bounds when a feature improves a metric so regressions are caught.
 """
 
 from __future__ import annotations
@@ -28,12 +29,15 @@ def check(report: dict, thresholds: dict) -> list[str]:
         if result is None:
             failures.append(f"{system}: missing from report")
             continue
-        for path, minimum in metrics.items():
+        for path, bound in metrics.items():
             value = lookup(result, path)
-            status = "ok " if value >= minimum else "FAIL"
-            print(f"[{status}] {system} {path} = {value:.4f} (min {minimum})")
-            if value < minimum:
-                failures.append(f"{system} {path}: {value:.4f} < {minimum}")
+            if isinstance(bound, dict):
+                ok, rule = value <= bound["max"], f"max {bound['max']}"
+            else:
+                ok, rule = value >= bound, f"min {bound}"
+            print(f"[{'ok ' if ok else 'FAIL'}] {system} {path} = {value:.4f} ({rule})")
+            if not ok:
+                failures.append(f"{system} {path}: {value:.4f} violates {rule}")
     return failures
 
 

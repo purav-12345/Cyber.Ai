@@ -54,33 +54,40 @@ class Draft:
         }
 
 
-def _relevance(question: str, hit: SearchHit) -> float:
-    """Map the best available retrieval score to 0-1.
+def _relevance(question: str, hit: SearchHit) -> tuple[float, str]:
+    """Map the best available retrieval score to 0-1, and say which score it is.
 
     Cross-encoder scores are logits (sigmoid); dense scores are cosine
     similarities. BM25 scores are unbounded, so keyword-only deployments use
     the share of the question's content words that appear in the passage.
+    The scales differ, so each source has its own threshold.
     """
     if "rerank" in hit.scores:
-        return 1 / (1 + math.exp(-hit.scores["rerank"]))
+        return 1 / (1 + math.exp(-hit.scores["rerank"])), "rerank"
     if "dense" in hit.scores:
-        return max(0.0, hit.scores["dense"])
+        return max(0.0, hit.scores["dense"]), "dense"
     terms = set(tokenize(question))
-    return len(terms & set(tokenize(hit.chunk.text))) / len(terms) if terms else 0.0
+    return (len(terms & set(tokenize(hit.chunk.text))) / len(terms) if terms else 0.0), "keyword"
+
+
+def relevance_thresholds() -> dict[str, float]:
+    s = get_settings()
+    return {"rerank": s.prefill_min_relevance, "dense": s.prefill_min_dense, "keyword": s.prefill_min_keyword}
 
 
 def draft_control(
     control: dict,
     hits: list[SearchHit],
-    min_relevance: float,
+    min_relevance: float | dict[str, float],
     min_confidence: float,
     grade_strategy: str | None = None,
 ) -> Draft:
     if not hits:
         return Draft(control["id"], STATUS_NO_EVIDENCE)
     best = hits[0]
-    relevance = _relevance(control["question"], best)
-    if relevance < min_relevance:
+    relevance, source = _relevance(control["question"], best)
+    threshold = min_relevance[source] if isinstance(min_relevance, dict) else min_relevance
+    if relevance < threshold:
         return Draft(control["id"], STATUS_NO_EVIDENCE, relevance=relevance)
     result = grading.grade(control["question"], best.chunk.text, strategy=grade_strategy)
     confidence = result.confidence if result.label != "unknown" else 0.0
@@ -102,12 +109,12 @@ def draft_from_index(
     control_list: list[dict] | None = None,
     mode: str | None = None,
     k: int = 3,
-    min_relevance: float | None = None,
+    min_relevance: float | dict[str, float] | None = None,
     min_confidence: float | None = None,
     grade_strategy: str | None = None,
 ) -> list[Draft]:
     settings = get_settings()
-    min_relevance = settings.prefill_min_relevance if min_relevance is None else min_relevance
+    min_relevance = relevance_thresholds() if min_relevance is None else min_relevance
     min_confidence = settings.prefill_min_confidence if min_confidence is None else min_confidence
     mode = mode or knowledge.default_mode()
     drafts = []

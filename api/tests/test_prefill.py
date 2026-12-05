@@ -48,9 +48,9 @@ def test_relevance_uses_reranker_when_available():
     from app.services.retrieval.index import SearchHit
 
     chunk = chunk_text("Backups are tested monthly.", "d")[0]
-    assert prefill._relevance("q", SearchHit(chunk, 1.0, {"rerank": 0.0})) == 0.5
-    assert prefill._relevance("q", SearchHit(chunk, 1.0, {"dense": 0.8, "bm25": 3})) == 0.8
-    assert prefill._relevance("backup testing", SearchHit(chunk, 1.0, {"bm25": 2.0})) == 1.0
+    assert prefill._relevance("q", SearchHit(chunk, 1.0, {"rerank": 0.0})) == (0.5, "rerank")
+    assert prefill._relevance("q", SearchHit(chunk, 1.0, {"dense": 0.8, "bm25": 3})) == (0.8, "dense")
+    assert prefill._relevance("backup testing", SearchHit(chunk, 1.0, {"bm25": 2.0})) == (1.0, "keyword")
 
 
 def test_prefill_endpoint_and_accept(client, pdf_bytes):

@@ -13,5 +13,12 @@
     "answer_grading.label_accuracy": 0.95,
     "answer_grading_heldout.follow_up_accuracy": 0.78,
     "answer_grading_heldout.label_accuracy": 0.75
+  },
+  "prefill-bm25-rules": {
+    "prefill.auto_answered_share": 0.16,
+    "prefill.draft_accuracy": 0.8,
+    "prefill.false_evidence_rate": {
+      "max": 0.01
+    }
   }
 }
