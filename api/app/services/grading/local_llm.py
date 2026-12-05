@@ -27,6 +27,10 @@ class LocalLLMUnavailable(RuntimeError):
     pass
 
 
+class InvalidOutput(ValueError):
+    """The model's reply did not match the grade schema (feature 22: output validation)."""
+
+
 SYSTEM_PROMPT = """You grade answers to a cybersecurity assessment questionnaire.
 Given a control question and the organisation's free-text answer, decide:
 
@@ -85,15 +89,17 @@ SCHEMA = {
 
 
 def _messages(question: str, answer: str, context: str | None = None) -> list[dict]:
-    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-    for q, a, out in EXAMPLES:
-        messages.append({"role": "user", "content": f"Question: {q}\nAnswer: {a}"})
-        messages.append({"role": "assistant", "content": json.dumps(out)})
+    from app.services.injection import system_note, wrap
     from app.services.redaction import redact_text
 
-    user = f"Question: {question}\nAnswer: {redact_text(answer)}"
+    # Untrusted text is spotlighted in <untrusted> tags, in the examples too (feature 22).
+    messages = [{"role": "system", "content": f"{SYSTEM_PROMPT}\n\n{system_note()}".strip()}]
+    for q, a, out in EXAMPLES:
+        messages.append({"role": "user", "content": f"Question: {q}\nAnswer: {wrap(a)}"})
+        messages.append({"role": "assistant", "content": json.dumps(out)})
+    user = f"Question: {question}\nAnswer: {wrap(redact_text(answer))}"
     if context:
-        excerpt = redact_text(context[:1500])
+        excerpt = wrap(redact_text(context[:1500]))
         user += f"\n\nRelevant excerpt from the organisation's policy (may be incomplete):\n{excerpt}"
     messages.append({"role": "user", "content": user})
     return messages
@@ -131,14 +137,29 @@ def grade(question: str, answer: str, context: str | None = None) -> Grade:
             temperature=0.0,
             max_tokens=120,
         )
-    data = json.loads(out["choices"][0]["message"]["content"])
-    label = data["label"] if data.get("label") in LABELS else "unknown"
-    maturity = data.get("maturity")
-    if label == "unknown":
-        maturity = None
-    elif not isinstance(maturity, int) or not 0 <= maturity <= 5:
-        maturity = {"yes": 3, "partial": 2, "no": 0}[label]
-    return Grade(label, maturity, 0.8, method="local_llm", cues=[str(data.get("reason", ""))[:200]])
+    data = validate(out["choices"][0]["message"]["content"])
+    maturity = None if data["label"] == "unknown" else data["maturity"]
+    if maturity is None and data["label"] != "unknown":
+        maturity = {"yes": 3, "partial": 2, "no": 0}[data["label"]]
+    return Grade(data["label"], maturity, 0.8, method="local_llm", cues=[data["reason"]])
+
+
+def validate(raw: str) -> dict:
+    """Parse the model's reply strictly: exactly label, maturity (0-5 or null) and a short reason."""
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise InvalidOutput("not JSON") from exc
+    if not isinstance(data, dict) or set(data) != {"label", "maturity", "reason"}:
+        raise InvalidOutput("unexpected fields")
+    if data["label"] not in LABELS:
+        raise InvalidOutput("unknown label")
+    m = data["maturity"]
+    if m is not None and (isinstance(m, bool) or not isinstance(m, int) or not 0 <= m <= 5):
+        raise InvalidOutput("maturity out of range")
+    if not isinstance(data["reason"], str) or len(data["reason"]) > 200:
+        raise InvalidOutput("bad reason")
+    return data
 
 
 def reset() -> None:

@@ -115,6 +115,13 @@ class Settings:
     enable_redaction: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_REDACTION"), True))
     redaction_threshold: float = field(default_factory=lambda: float(os.getenv("REDACTION_THRESHOLD", "0.4")))
     redaction_spacy_model: str = field(default_factory=lambda: os.getenv("REDACTION_SPACY_MODEL", "en_core_web_lg"))
+    # Prompt-injection guard (feature 22): heuristics plus a local classifier on untrusted text sent to models.
+    enable_injection_guard: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_INJECTION_GUARD"), True))
+    enable_injection_classifier: bool = field(
+        default_factory=lambda: _bool(os.getenv("ENABLE_INJECTION_CLASSIFIER"), True)
+    )
+    injection_threshold: float = field(default_factory=lambda: float(os.getenv("INJECTION_THRESHOLD", "0.9")))
+    injection_threads: int = field(default_factory=lambda: int(os.getenv("INJECTION_THREADS", "1")))
     # Knowledge graph (feature 7): Neo4j when set, otherwise an in-memory graph.
     neo4j_uri: str = field(default_factory=lambda: os.getenv("NEO4J_URI", ""))
     neo4j_user: str = field(default_factory=lambda: os.getenv("NEO4J_USER", "neo4j"))

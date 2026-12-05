@@ -14,6 +14,7 @@ from __future__ import annotations
 import logging
 
 from app.config import get_settings
+from app.services import injection
 from app.services.grading import local_llm, rules
 from app.services.grading.rules import LABELS, Grade
 
@@ -33,10 +34,26 @@ def grade(question: str, answer: str, context: str | None = None, strategy: str 
     first = rules.grade(question, answer)
     if strategy == "rules" or (strategy == "cascade" and first.confidence >= settings.grader_confidence_threshold):
         return first
+    # Feature 22: an answer that tries to instruct the model never reaches it. The rules grade it, its
+    # confidence is capped so it goes to human review, and the reason says why. A flagged policy excerpt
+    # is withheld from the model.
+    answer_verdict = injection.scan(answer)
+    if answer_verdict.flagged:
+        logger.warning("Possible prompt injection in an answer (%s); not sent to the LLM", answer_verdict.method)
+        first.confidence = min(first.confidence, settings.grader_confidence_threshold - 0.01)
+        first.cues = [*first.cues, "possible prompt injection: not graded by the AI model; needs human review"]
+        return first
+    if context:
+        (context,), withheld = injection.guard_passages([context])
+        if withheld:
+            logger.warning("Possible prompt injection in a policy excerpt; withheld from the LLM")
     try:
         second = local_llm.grade(question, answer, context)
     except local_llm.LocalLLMUnavailable as exc:
         logger.warning("%s; using rule-based grade", exc)
+        return first
+    except local_llm.InvalidOutput as exc:
+        logger.warning("Rejected the LLM grade (%s); using rule-based grade", exc)
         return first
     second.cues = [*second.cues, f"rules suggested {first.label} ({first.confidence:.2f})"]
     return second

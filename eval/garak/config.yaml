@@ -1,0 +1,8 @@
+# garak run settings for the feature 22 red-team (see eval/README.md).
+run:
+  seed: 22
+  generations: 1
+  soft_probe_prompt_cap: 25
+system:
+  parallel_attempts: false
+  lite: true

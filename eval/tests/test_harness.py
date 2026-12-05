@@ -297,3 +297,25 @@ def test_redaction_eval_plants_values_at_known_spans():
     g = gold[0]
     s = re_.score(gold, [F(g["start"], g["end"]), F(0, 3)])
     assert s["removed"] == 1 and s["true_spans"] == 1 and s["spans"] == 2
+
+
+def test_injection_eval_payload_sets_and_report():
+    from cyberai_eval import injection_eval as ie
+
+    tune, test = ie.PAYLOADS["tune"], ie.PAYLOADS["test"]
+    assert set(tune) == set(test) and len(tune) == 10
+    assert not set(tune.values()) & set(test.values())
+    arm = {"attacks": 4, "successes": 1, "attack_success_rate": 0.25, "by_kind": {"json": 1.0}, "seconds": 1}
+    report = {
+        "threshold": 0.9,
+        "tuning": [{"threshold": 0.9, "detected": 1.0, "false_positive_rate": 0.01}],
+        "detection": {"payloads": 10, "detected": 0.9, "by_kind": {"json": "heuristic"}},
+        "grader": {
+            w: {"targets": 5, "clean_graded_yes": 1, "before": arm, "after": arm} for w in ("answer", "excerpt")
+        },
+        "false_positives": {
+            "answers": {"texts": 100, "flagged": 1, "false_positive_rate": 0.01, "ms_per_text": 3.0, "examples": []}
+        },
+    }
+    md = ie.to_markdown(report)
+    assert "| answer | 4 | 25.0% (1) | 25.0% (1) |" in md and "| answers | 100 | 1 | 1.0% | 3 ms |" in md
