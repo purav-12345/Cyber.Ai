@@ -148,7 +148,11 @@ def decide(
         ai = {"label": r.label, "confidence": r.confidence}
     if decision == "overridden":
         controls.record_response(
-            tenant_id, control_id, answer, Grade(label=final, maturity=None, confidence=1.0, method=REVIEWER_METHOD)
+            tenant_id,
+            control_id,
+            answer,
+            Grade(label=final, maturity=None, confidence=1.0, method=REVIEWER_METHOD),
+            author=reviewer,
         )
     return {"control_id": control_id, "decision": decision, "ai": ai, "label": final}
 

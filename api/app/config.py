@@ -104,6 +104,8 @@ class Settings:
     benchmark_min_peers: int = field(default_factory=lambda: int(os.getenv("BENCHMARK_MIN_PEERS", "5")))
     trend_min_change: float = field(default_factory=lambda: float(os.getenv("TREND_MIN_CHANGE", "14")))
     trend_min_change_domain: float = field(default_factory=lambda: float(os.getenv("TREND_MIN_CHANGE_DOMAIN", "50")))
+    # Collaboration (feature 18): remind assignees this many days before the due date.
+    reminder_days: int = field(default_factory=lambda: int(os.getenv("REMINDER_DAYS", "3")))
     # Knowledge graph (feature 7): Neo4j when set, otherwise an in-memory graph.
     neo4j_uri: str = field(default_factory=lambda: os.getenv("NEO4J_URI", ""))
     neo4j_user: str = field(default_factory=lambda: os.getenv("NEO4J_USER", "neo4j"))

@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, LargeBinary, String, UniqueConstraint
+from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, LargeBinary, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -332,3 +332,42 @@ class ReviewDecision(Base):
     final_label: Mapped[str] = mapped_column(String(16))
     comment_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+
+
+class ResponseAuthor(Base):
+    """Who recorded an answer (feature 18: people per assessment)."""
+
+    __tablename__ = "response_authors"
+
+    response_id: Mapped[int] = mapped_column(ForeignKey("control_responses.id"), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(128), index=True)
+
+
+class TeamMember(Base):
+    """A member of an organisation's workspace and their role."""
+
+    __tablename__ = "team_members"
+    __table_args__ = (UniqueConstraint("tenant_id", "user_id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    tenant_id: Mapped[str] = mapped_column(String(128), index=True)
+    user_id: Mapped[str] = mapped_column(String(128))
+    display_name: Mapped[str] = mapped_column(String(120))
+    role: Mapped[str] = mapped_column(String(16))
+    joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+
+
+class Assignment(Base):
+    """A question assigned to a member, optionally with a due date; closed when superseded."""
+
+    __tablename__ = "assignments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    tenant_id: Mapped[str] = mapped_column(String(128), index=True)
+    control_id: Mapped[str] = mapped_column(String(32), index=True)
+    assignee: Mapped[str] = mapped_column(String(128), index=True)
+    assigned_by: Mapped[str] = mapped_column(String(128))
+    due: Mapped[date | None] = mapped_column(Date, nullable=True)
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

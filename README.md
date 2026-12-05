@@ -363,6 +363,27 @@ An analyst accepts a grade or overrides it with a comment (`POST /review/{contro
 - **Labelled examples.** Every decision is a labelled example. `GET /review/labelled.jsonl` exports them in the evaluation set's answer format, so `python -m cyberai_eval.run --systems grader-rules --tasks answer_grading_reviewed --reviewed cyberai-reviewed-answers.jsonl` measures the grader against your reviewers' labels.
 - **Metrics.** `GET /review/metrics` reports the override rate (overall and per week, which should fall over time), the acceptance rate, the number of labelled examples, and how many low-confidence grades have been reviewed.
 
+**Working as a team**
+
+`/team` splits an assessment across departments.
+
+- **Members and roles.** Everyone in the organisation's workspace (the Clerk organisation) joins when they open the page. The first member is the owner. There are four roles:
+  - owners and admins change roles and assign questions (only an owner can make another owner, and a workspace always keeps one);
+  - contributors answer the questions assigned to them;
+  - viewers can see the workspace but cannot be assigned questions.
+- **Assignments.** `POST /team/assignments` assigns one or more controls, or a whole domain (network security to IT, security awareness to HR), with an optional due date and note. Assigning a question again replaces the earlier assignment. An assignment is done as soon as anyone answers that question.
+- **Reminders.** `GET /team/reminders` lists the caller's questions that are overdue or due within `REMINDER_DAYS` (3). The team page shows them. No email is sent.
+- **Authors.** Every answer records who gave it.
+
+`GET /team/metrics` reports:
+
+- the number of people who answered the current assessment, and how many answers each gave;
+- open and overdue assignments;
+- the median time from assignment to answer;
+- how long the assessment took, from the first answer to the last, and whether questions were assigned.
+
+Comparing that time across assessments with and without assignments needs real use. It is not simulated.
+
 See [SECURITY.md](SECURITY.md) for the security model.
 
 CI (GitHub Actions) runs API lint and tests, the frontend lint, type check and build, and builds the Docker images on every pull request.
