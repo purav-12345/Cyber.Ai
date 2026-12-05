@@ -57,8 +57,11 @@ def embed_query(text: str) -> np.ndarray:
     return _normalise(np.asarray(list(embedder().query_embed([text])), dtype=np.float32))[0]
 
 
+RERANK_BATCH = 16  # small batches bound memory when many long passages are reranked
+
+
 def rerank(query: str, texts: list[str]) -> list[float]:
-    return [float(s) for s in reranker().rerank(query, texts)]
+    return [float(s) for s in reranker().rerank(query, texts, batch_size=RERANK_BATCH)]
 
 
 def reset() -> None:
