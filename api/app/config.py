@@ -88,11 +88,13 @@ class Settings:
     prefill_min_relevance: float = field(default_factory=lambda: float(os.getenv("PREFILL_MIN_RELEVANCE", "0.95")))
     prefill_min_dense: float = field(default_factory=lambda: float(os.getenv("PREFILL_MIN_DENSE", "0.8")))
     prefill_min_keyword: float = field(default_factory=lambda: float(os.getenv("PREFILL_MIN_KEYWORD", "0.6")))
-    # Policy-practice contradictions (feature 10): local NLI model and the decision rule
+    # Policy-practice contradictions (feature 10): local NLI model and the decision rule.
+    # "either" at 0.95 was tuned with hybrid + reranker retrieval, the default when dense
+    # models are on (eval/reports/contradictions.md); with BM25 only, tuning picked 0.30.
     enable_nli: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_NLI"), True))
     nli_model: str = field(default_factory=lambda: os.getenv("NLI_MODEL", "cross-encoder/nli-deberta-v3-small"))
     contradiction_method: str = field(default_factory=lambda: os.getenv("CONTRADICTION_METHOD", "either"))
-    contradiction_threshold: float = field(default_factory=lambda: float(os.getenv("CONTRADICTION_THRESHOLD", "0.5")))
+    contradiction_threshold: float = field(default_factory=lambda: float(os.getenv("CONTRADICTION_THRESHOLD", "0.95")))
     prefill_min_confidence: float = field(default_factory=lambda: float(os.getenv("PREFILL_MIN_CONFIDENCE", "0.5")))
     # Adaptive questioning (feature 4): stop once every domain's score std is at most this.
     # 0.18 = fewest questions with domain-gap kappa >= 0.8 on the eval tuning split.
