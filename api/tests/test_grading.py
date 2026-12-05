@@ -120,3 +120,44 @@ def test_answer_endpoint_grades_and_cites(client, pdf_bytes, monkeypatch):
     assert r["grade"]["label"] == "partial" and r["grade"]["maturity"] == 2
     assert r["follow_up_question"] == "Which systems lack it?"
     assert r["evidence"][0]["document"] == "p.pdf"
+
+
+def test_finetuned_grader_returns_gap_and_follow_up(fake_llm, monkeypatch, client):
+    monkeypatch.setenv("GRADER_PROMPT", "finetuned")
+    from app.config import get_settings
+
+    get_settings.cache_clear()
+    fake = fake_llm(
+        {
+            "label": "partial",
+            "maturity": 2,
+            "gap": "Domain admins are not covered.",
+            "follow_up": "When will MFA be enforced for domain admins?",
+        }
+    )
+    g = grading.grade(Q, "Duo on the VPN only.", strategy="llm", context="Policy text")
+    assert g.label == "partial" and g.cues[0] == "Domain admins are not covered."
+    assert g.follow_up == "When will MFA be enforced for domain admins?"
+    assert g.to_dict()["follow_up"] == g.follow_up
+    msgs = fake.calls[0]["messages"]
+    assert msgs[0]["content"] == local_llm.STUDENT_PROMPT and "Policy text" not in msgs[-1]["content"]
+    # Extra or missing fields are rejected and the rules grade is kept.
+    fake_llm({"label": "yes", "maturity": 3, "reason": "x"})
+    assert grading.grade(Q, "hmm", strategy="llm").method == "rules"
+    fake_llm({"label": "yes", "maturity": 3, "gap": "", "follow_up": "", "note": "x"})
+    assert grading.grade(Q, "hmm", strategy="llm").method == "rules"
+    # A "yes" carries no follow-up question.
+    fake_llm({"label": "yes", "maturity": 4, "gap": "", "follow_up": "Anything else?"})
+    assert grading.grade(Q, "hmm", strategy="llm").follow_up == ""
+
+
+def test_assessment_uses_the_finetuned_follow_up(fake_llm, monkeypatch, client):
+    monkeypatch.setenv("GRADER_PROMPT", "finetuned")
+    monkeypatch.setenv("ENABLE_LLM_GRADER", "1")
+    from app.config import get_settings
+
+    get_settings.cache_clear()
+    fake_llm({"label": "no", "maturity": 1, "gap": "Only planned.", "follow_up": "Who owns the MFA rollout plan?"})
+    r = client.post("/answer", json={"question": Q, "answer": "We are evaluating vendors for it."})
+    assert r.status_code == 200, r.text
+    assert r.json()["follow_up_question"] == "Who owns the MFA rollout plan?"

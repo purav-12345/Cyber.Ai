@@ -26,13 +26,14 @@ class Grade:
     confidence: float
     method: str = "rules"
     cues: list[str] = field(default_factory=list)
+    follow_up: str = ""  # a follow-up question written by the fine-tuned grader (feature 24)
 
     @property
     def needs_follow_up(self) -> bool:
         return self.label != "yes"
 
     def to_dict(self) -> dict:
-        return {
+        out = {
             "label": self.label,
             "maturity": self.maturity,
             "needs_follow_up": self.needs_follow_up,
@@ -40,6 +41,9 @@ class Grade:
             "method": self.method,
             "cues": self.cues,
         }
+        if self.follow_up:
+            out["follow_up"] = self.follow_up
+        return out
 
 
 def _rx(*patterns: str) -> re.Pattern:

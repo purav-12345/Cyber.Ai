@@ -342,3 +342,23 @@ def test_perf_eval_report():
     md = pe.to_markdown(report)
     assert "| upload document 1 | 2.0 s | 3.0 s | 2.0 s | 3.0 s |" in md
     assert "| a separate RQ worker | 100 / 200 ms | 100 / 200 ms | 9.5 | 2 |" in md and "error: boom" in md
+
+
+def test_finetune_parsing_metrics_and_report():
+    from cyberai_eval import finetune as ft
+
+    assert ft.parse_output('x {"label": "no", "maturity": 9, "gap": "", "follow_up": "?"} y')["maturity"] is None
+    assert ft.parse_output('{"label": "maybe"}') is None and ft.parse_output("no json") is None
+    gold = [{"label": "yes", "maturity": 4}, {"label": "no", "maturity": 0}, {"label": "partial", "maturity": 2}]
+    pred = [{"label": "yes", "maturity": 3, "follow_up": "How?"}, {"label": "no", "maturity": 0}, None]
+    m = ft._metrics(gold, pred, [1.0, 2.0, 3.0])
+    assert m["accuracy"] == 2 / 3 and m["valid_output"] == 2 / 3 and m["maturity_mae"] == 0.5
+    assert m["with_follow_up"] == 1 / 3 and 0 < m["kappa"] < 1
+    msgs = ft.student_messages("Is MFA on?", "Yes")
+    assert "<untrusted>" in msgs[1]["content"]
+    report = {
+        "teacher": {"generated": 10, "kept": 8},
+        "data": {"train": {"examples": 5, "by_source": {"teacher": 2}}, "val": {"examples": 1, "by_source": {}}},
+        "results": {"base": {**m, "file_mb": 9}},
+    }
+    assert "| base | 66.7% |" in ft.to_markdown(report)
