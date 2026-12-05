@@ -176,7 +176,7 @@ Generated policies average 428 words.
 
 ## Feature 13: threat feed tailored to the technology stack
 
-`cyberai_eval/intel_eval.py` replays one year of public feeds, from 2025-12-01 to 2026-11-30 (52 weeks). It uses 103,000 NVD CVEs with their CPE data, fetched from the NVD API at its public rate limit, plus the NVD records of every KEV entry added in that period, and the CISA KEV catalogue (version 2026.12.04).
+`cyberai_eval/intel_eval.py` replays one year of public feeds, from 2025-12-01 to 2026-11-30 (52 weeks). It uses the 115,712 CVEs NVD published in that period, with their CPE data, fetched from the NVD API at its public rate limit, plus the NVD records of every KEV entry added in that period, and the CISA KEV catalogue (version 2026.12.04).
 
 **Alert volume.** Without filtering, the feeds deliver 6.6 KEV additions, 1,126 CVEs with CVSS 7 or more, and 2,219 CVEs in total each week.
 
