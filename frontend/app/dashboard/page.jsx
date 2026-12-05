@@ -188,17 +188,21 @@ const HomePage = () => {
   const [isNewsFeedOpen, setIsNewsFeedOpen] = useState(true)
   const [isChatbotMaximized, setIsChatbotMaximized] = useState(false)
   const [newsItems, setNewsItems] = useState([])
+  const [feedState, setFeedState] = useState('loading')
   const [vulnerabilityReport, setVulnerabilityReport] = useState(null)
   const router = useRouter()
+  const api = useApi()
 
+  // Threats affecting the organisation's own technology stack (feature 13).
   useEffect(() => {
-    const fetchedNews = [
-      { id: 1, title: "Major data breach at tech giant", date: "2023-06-01" },
-      { id: 2, title: "New ransomware strain targets healthcare", date: "2023-06-02" },
-      { id: 3, title: "Critical vulnerability found in popular software", date: "2023-06-03" },
-    ]
-    setNewsItems(fetchedNews)
-  }, [])
+    api
+      .get('/intel/feed', { params: { days: 30 } })
+      .then(({ data }) => {
+        setNewsItems(data.alerts.slice(0, 6))
+        setFeedState(data.stack.length ? 'ready' : 'no-stack')
+      })
+      .catch(() => setFeedState('error'))
+  }, [api])
 
   const handleAssessmentComplete = async (results) => {
     router.push({
@@ -305,14 +309,29 @@ const HomePage = () => {
                     <ChevronLeft size={20} />
                   </Button>
                 </div>
+                {feedState === 'no-stack' && (
+                  <p className="text-sm text-blue-700">
+                    Tell Cyber.AI which products you run to see threats that affect them.{' '}
+                    <Link href="/intel" className="underline">Set up your stack</Link>
+                  </p>
+                )}
+                {feedState === 'error' && <p className="text-sm text-red-700">The threat feed is unavailable.</p>}
+                {feedState === 'ready' && newsItems.length === 0 && (
+                  <p className="text-sm text-blue-700">Nothing affecting your stack in the last 30 days.</p>
+                )}
                 <ul className="space-y-4">
                   {newsItems.map((item) => (
                     <li key={item.id} className="border-b border-blue-200 pb-4">
-                      <p className="font-semibold text-blue-800">{item.title}</p>
-                      <p className="text-sm text-blue-600">{item.date}</p>
+                      <a href={item.link} target="_blank" rel="noreferrer" className="font-semibold text-blue-800 hover:underline">
+                        {item.title}
+                      </a>
+                      <p className="text-sm text-blue-600">
+                        {item.kev ? 'Known exploited · ' : ''}{item.product} · {item.published}
+                      </p>
                     </li>
                   ))}
                 </ul>
+                <Link href="/intel" className="mt-4 inline-block text-sm text-blue-700 underline">All alerts</Link>
               </motion.div>
             )}
           </AnimatePresence>
