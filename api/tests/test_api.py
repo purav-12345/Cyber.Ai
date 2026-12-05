@@ -91,7 +91,9 @@ def test_upload_works_without_llm(client, monkeypatch, pdf_bytes):
 
 def test_summarize(client, monkeypatch, pdf_bytes):
     monkeypatch.setattr(llm, "summarize_document", lambda folder, name: ["point one"])
-    r = client.post("/summarize", files={"file": ("doc.pdf", pdf_bytes("hello"), "application/pdf")})
+    r = client.post(
+        "/summarize", files={"file": ("doc.pdf", pdf_bytes("Backups are tested every month."), "application/pdf")}
+    )
     assert r.json() == {"summary": ["point one"]}
 
 
