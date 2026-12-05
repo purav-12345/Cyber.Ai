@@ -361,7 +361,10 @@ def test_finetune_parsing_metrics_and_report():
         "data": {"train": {"examples": 5, "by_source": {"teacher": 2}}, "val": {"examples": 1, "by_source": {}}},
         "results": {"base": {**m, "file_mb": 9}},
     }
-    assert "| base | 66.7% |" in ft.to_markdown(report)
+    assert "| base | 66.7% | n/a |" in ft.to_markdown(report)
+    report["results"]["base"]["accuracy_lenient"] = 1.0
+    assert "| base | 66.7% | 100.0% |" in ft.to_markdown(report)
+    assert ft.bare_label(" Partial.") == {"label": "partial", "maturity": None} and ft.bare_label("no, but") is None
 
 
 def test_telemetry_eval_report():

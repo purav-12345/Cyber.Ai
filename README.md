@@ -425,6 +425,18 @@ Uploaded documents, questionnaire answers and vendor responses are untrusted. An
   - The "Cyber.AI overview" dashboard shows uptime, error rate, request rate, latency per route and per step, CPU per step, model tokens and cost.
   - The alert rules in `ops/prometheus/alerts.yml` fire when the API is down, server errors exceed 2%, interactive p95 latency exceeds 2 s, p95 latency is 50% above the same time yesterday, a step keeps failing, or local grading slows down.
   - Uptime is the share of successful scrapes. Prometheus records alerts but does not send them anywhere: add an Alertmanager or Grafana contact point to be notified.
+**Fine-tuned grading model (optional)**
+
+`eval/cyberai_eval/finetune.py` trains a small grader (Qwen2.5-0.5B-Instruct) to give a label, a maturity score, the gap in one sentence and a follow-up question. Everything runs locally on CPU, without a hosted model:
+
+1. `teacher`: a larger local model (Qwen2.5-7B-Instruct, GGUF) writes answers in six personas for each control, with the label, maturity, gap and follow-up.
+2. `check`: the same model grades each of its answers again, blind, with the production prompt. Only agreements are kept.
+3. `build`: training and validation sets.
+4. `train`: LoRA on CPU with PEFT (QLoRA needs a GPU), then the adapter is merged.
+5. `export`: GGUF with llama.cpp's `convert_hf_to_gguf.py` (pass its path with `--converter`).
+6. `evaluate`: the held-out hand-written answers.
+
+To serve it, set `GRADER_MODEL_PATH` to the GGUF file and `GRADER_PROMPT=finetuned`. The grader then also returns the gap and a follow-up question, and the assessment uses that question.
 
 See [SECURITY.md](SECURITY.md) for the security model.
 
