@@ -121,19 +121,28 @@ def delete_session(tenant_id: str, user_id: str, session_id: str) -> None:
 
 
 def _llm_tokens(question: str, passages: list[str], history: list[dict]) -> Iterator[str]:
+    from app.services import injection
     from app.services.grading import local_llm
     from app.services.redaction import redact_text
 
     model = local_llm.load_model()  # raises LocalLLMUnavailable
-    context = "\n\n".join(f"[{i}] {p}" for i, p in enumerate(passages, start=1))
-    msgs = [{"role": "system", "content": SYSTEM}]
+    # Feature 22: passages that try to instruct the model are withheld; the rest are spotlighted as data.
+    shown, _ = injection.guard_passages(passages)
+    context = "\n\n".join(f"[{i}] {injection.wrap(p)}" for i, p in enumerate(shown, start=1))
+    msgs = [{"role": "system", "content": f"{SYSTEM} {injection.system_note()}".strip()}]
     msgs += [{"role": m["role"], "content": redact_text(m["content"])} for m in history[-2 * HISTORY_TURNS :]]
     msgs.append({"role": "user", "content": f"Passages:\n{context}\n\nQuestion: {redact_text(question)}"})
-    with local_llm._lock:
-        for chunk in model.create_chat_completion(messages=msgs, stream=True, temperature=0.2, max_tokens=MAX_TOKENS):
-            token = chunk["choices"][0]["delta"].get("content")
-            if token:
-                yield token
+
+    def raw() -> Iterator[str]:
+        with local_llm._lock:
+            for chunk in model.create_chat_completion(
+                messages=msgs, stream=True, temperature=0.2, max_tokens=MAX_TOKENS
+            ):
+                token = chunk["choices"][0]["delta"].get("content")
+                if token:
+                    yield token
+
+    yield from injection.filter_stream(raw(), shown)
 
 
 def _extractive_tokens(passages: list[str]) -> Iterator[str]:

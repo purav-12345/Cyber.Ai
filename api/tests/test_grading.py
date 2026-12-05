@@ -85,10 +85,10 @@ def test_cascade_uses_llm_only_when_rules_unsure(fake_llm):
 def test_llm_output_is_sanitised(fake_llm):
     fake_llm({"label": "unknown", "maturity": 4, "reason": "x"})
     assert grading.grade(Q, "hmm", strategy="llm").maturity is None
-    fake_llm({"label": "yes", "maturity": 9, "reason": "x"})
-    assert grading.grade(Q, "hmm", strategy="llm").maturity == 3
-    fake_llm({"label": "maybe", "maturity": 1, "reason": "x"})
-    assert grading.grade(Q, "hmm", strategy="llm").label == "unknown"
+    # Output outside the schema is rejected (feature 22) and the rules grade is kept.
+    for bad in ({"label": "yes", "maturity": 9, "reason": "x"}, {"label": "maybe", "maturity": 1, "reason": "x"}):
+        fake_llm(bad)
+        assert grading.grade(Q, "hmm", strategy="llm").method == "rules"
 
 
 def test_cascade_falls_back_to_rules_without_model(monkeypatch):
