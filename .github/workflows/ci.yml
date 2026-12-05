@@ -51,7 +51,7 @@ jobs:
       - run: pip install -r ../api/requirements-dev.txt
       - run: ruff check . && ruff format --check .
       - run: pytest
-      - run: python -m cyberai_eval.run --systems current bm25 grader-rules --split ci --out reports/ci.json
+      - run: python -m cyberai_eval.run --systems current bm25 grader-rules prefill-bm25-rules --split ci --out reports/ci.json
       - run: python -m cyberai_eval.gate reports/ci.json thresholds.json
       - uses: actions/upload-artifact@v4
         with:

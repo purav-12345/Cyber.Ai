@@ -108,3 +108,12 @@ def test_bm25_system_maps_chunks_to_passages():
     system = BM25System()
     assert system.retrieve(doc, "How often are backups taken?", 5)[0] == "p2"
     assert system.stats()["chunks"] == 2
+
+
+def test_gate_checks_minimums_and_maximums():
+    from cyberai_eval.gate import check
+
+    report = {"systems": {"s": {"t": {"good": 0.9, "err": 0.02}}}}
+    assert check(report, {"s": {"t.good": 0.8, "t.err": {"max": 0.05}}}) == []
+    failures = check(report, {"s": {"t.good": 0.95, "t.err": {"max": 0.01}}, "missing": {"t.good": 0}})
+    assert len(failures) == 3
