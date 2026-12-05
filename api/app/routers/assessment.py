@@ -8,8 +8,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.auth import Principal
+from app.config import get_settings
 from app.ratelimit import rate_limit
-from app.services import controls, grading, knowledge, llm, uploads
+from app.services import adaptive, controls, coverage, grading, knowledge, llm, uploads
 
 router = APIRouter(tags=["assessment"], dependencies=[Depends(rate_limit)])
 
@@ -47,6 +48,38 @@ async def get_questions() -> dict:
             {"id": c["id"], "topic": titles[c["domain"]], "domain": c["domain"], "question": c["question"]}
             for c in controls.controls()
         ]
+    }
+
+
+@router.get("/assessment/next")
+async def next_question(principal: Principal = Depends(rate_limit)) -> dict:
+    """Adaptive assessment: the most informative question to ask next, or ``done``.
+
+    Uses the organisation's answers so far (including accepted prefill drafts).
+    Domains the uploaded policies barely cover (feature 6) count double, so
+    questions go where the risk is. Stops when every domain's readiness is
+    known to within ``ADAPTIVE_MAX_STD``; unanswered controls are estimated.
+    """
+    responses = controls.latest_responses(principal.tenant_id)
+    answers = {cid: r["label"] for cid, r in responses.items()}
+    chunks = knowledge.get_index(principal.tenant_id).chunks
+    gaps = {c.domain for c in coverage.analyse_chunks(chunks, "keyword") if c.is_gap} if chunks else set()
+    weights = {d: 2.0 for d in gaps}
+    plan = adaptive.plan(answers, max_std=get_settings().adaptive_max_std, weights=weights)
+    estimated = {cid: {"label": e["label"]} for cid, e in plan.control_estimates.items()}
+    question = None
+    if plan.next_control:
+        c = controls.control(plan.next_control)
+        question = {"id": c["id"], "domain": c["domain"], "question": c["question"]}
+    return {
+        **plan.to_dict(),
+        "question": question,
+        "total_controls": len(controls.controls()),
+        "priority_domains": sorted(gaps),
+        "estimated_readiness": [
+            {"framework": r["framework"], "name": r["name"], "readiness": r["readiness"]}
+            for r in controls.readiness(principal.tenant_id, responses={**estimated, **responses})
+        ],
     }
 
 

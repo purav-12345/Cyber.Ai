@@ -294,6 +294,67 @@ class SecureBERTMaskSystem:
         return set(DOMAINS) - covered
 
 
+class AdaptiveSystem:
+    """Feature 4: information-gain question order with a stopping rule.
+
+    ``assess(answer)`` asks questions (``answer(control_id) -> label``) until every
+    domain's score is certain enough, then estimates the unanswered controls.
+    """
+
+    name = "adaptive"
+    description = "Feature 4: latent-class model, most informative question next, stop when every domain is certain"
+    max_std: float | None = None
+
+    def _model(self):
+        from app.services import adaptive
+
+        return adaptive.model()
+
+    def _max_std(self) -> float:
+        from app.config import get_settings
+
+        return get_settings().adaptive_max_std if self.max_std is None else self.max_std
+
+    def _finish(self, answers: dict[str, str]) -> dict:
+        from app.services import adaptive
+
+        p = adaptive.plan(answers, max_std=1.0, m=self._model())  # estimates only
+        labels = {**{cid: e["label"] for cid, e in p.control_estimates.items()}, **answers}
+        return {"asked": len(answers), "labels": labels}
+
+    def assess(self, answer) -> dict:
+        from app.services import adaptive
+
+        answers: dict[str, str] = {}
+        while True:
+            p = adaptive.plan(answers, max_std=self._max_std(), m=self._model())
+            if p.done:
+                break
+            answers[p.next_control] = answer(p.next_control)
+        return self._finish(answers)
+
+
+class FixedOrderMatchedSystem(AdaptiveSystem):
+    """Same number of questions as the adaptive system for each organisation, but in
+    questionnaire order; the same model estimates the rest. Isolates question choice."""
+
+    name = "fixed-order-matched"
+    description = "Questionnaire order, same number of questions as adaptive, same model for the rest"
+
+    def assess(self, answer) -> dict:
+        budget = AdaptiveSystem.assess(self, answer)["asked"]
+        order = self._model().control_ids
+        return self._finish({cid: answer(cid) for cid in order[:budget]})
+
+
+class FullQuestionnaireSystem(AdaptiveSystem):
+    name = "full-questionnaire"
+    description = "Every control asked (the reference the others are compared with)"
+
+    def assess(self, answer) -> dict:
+        return self._finish({cid: answer(cid) for cid in self._model().control_ids})
+
+
 SYSTEMS = {
     cls.name: cls
     for cls in (
@@ -314,5 +375,8 @@ SYSTEMS = {
         SemanticGradedCoverageSystem,
         HybridCoverageSystem,
         SecureBERTMaskSystem,
+        AdaptiveSystem,
+        FixedOrderMatchedSystem,
+        FullQuestionnaireSystem,
     )
 }

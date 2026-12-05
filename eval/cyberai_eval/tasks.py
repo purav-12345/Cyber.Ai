@@ -192,6 +192,7 @@ def real_section_retrieval(system, real_docs: list[dict], per_doc: int = 10, k: 
 
 
 STATE_TO_LABEL = {"full": "yes", "partial": "partial", "absent": "no", "omitted": "no"}
+LABEL_CREDIT = {"yes": 1.0, "partial": 0.5, "no": 0.0, "unknown": 0.0}
 
 
 def prefill(system, docs: list[dict]) -> dict:
@@ -232,4 +233,70 @@ def prefill(system, docs: list[dict]) -> dict:
         "draft_accuracy_by_state": {s: (v[1] / v[0] if v[0] else None) for s, v in per_state.items()},
         "drafts_by_state": {s: v[0] for s, v in per_state.items()},
         "ms_per_document": 1000 * (time.perf_counter() - started) / max(len(docs), 1),
+    }
+
+
+def _spearman(a: list[float], b: list[float]) -> float:
+    import numpy as np
+
+    ra = np.argsort(np.argsort(a, kind="stable"), kind="stable")
+    rb = np.argsort(np.argsort(b, kind="stable"), kind="stable")
+    if ra.std() == 0 or rb.std() == 0:
+        return 0.0
+    return float(np.corrcoef(ra, rb)[0, 1])
+
+
+def adaptive(system, docs: list[dict]) -> dict:
+    """Simulated adaptive assessments: answer every asked question truthfully from the
+    document's control states, then compare the system's final estimate with the
+    full questionnaire (all 48 answers).
+
+    * ``questions_mean``: questions asked per assessment (full questionnaire: 48)
+    * ``readiness_spearman``: rank agreement of overall readiness across organisations
+    * ``framework_readiness_mae``: mean absolute error of per-framework readiness
+    * ``domain_gap_kappa`` / ``domain_gap_agreement``: agreement on which domains score below 0.5
+    * ``control_kappa``: Cohen's kappa of every control's label (asked = answer, rest = estimate)
+    """
+    from app.services import controls as lib
+
+    labels_true, labels_est = [], []
+    gaps_true, gaps_est = [], []
+    ready_true, ready_est, fw_err = [], [], []
+    asked = []
+    started = time.perf_counter()
+    for doc in docs:
+        truth = {cid: STATE_TO_LABEL[s] for cid, s in doc["control_states"].items()}
+        result = system.assess(lambda cid, _t=truth: _t[cid])
+        asked.append(result["asked"])
+        est = result["labels"]
+        for cid in truth:
+            labels_true.append(truth[cid])
+            labels_est.append(est[cid])
+        full = {cid: {"label": lab} for cid, lab in truth.items()}
+        approx = {cid: {"label": lab} for cid, lab in est.items()}
+        f_true = {r["framework"]: r["readiness"] for r in lib.readiness("eval", responses=full)}
+        f_est = {r["framework"]: r["readiness"] for r in lib.readiness("eval", responses=approx)}
+        fw_err.extend(abs(f_true[f] - f_est[f]) for f in f_true)
+        ready_true.append(m.mean(list(f_true.values())))
+        ready_est.append(m.mean(list(f_est.values())))
+        by_domain_true: dict[str, list[float]] = defaultdict(list)
+        by_domain_est: dict[str, list[float]] = defaultdict(list)
+        for c in lib.controls():
+            by_domain_true[c["domain"]].append(LABEL_CREDIT[truth[c["id"]]])
+            by_domain_est[c["domain"]].append(LABEL_CREDIT[est[c["id"]]])
+        for d in by_domain_true:
+            gaps_true.append(m.mean(by_domain_true[d]) < 0.5)
+            gaps_est.append(m.mean(by_domain_est[d]) < 0.5)
+    n_controls = len(doc["control_states"]) if docs else 0
+    return {
+        "n_docs": len(docs),
+        "questions_mean": m.mean(asked),
+        "questions_max": max(asked) if asked else 0,
+        "question_reduction": 1 - m.mean(asked) / n_controls if n_controls else 0.0,
+        "readiness_spearman": _spearman(ready_true, ready_est),
+        "framework_readiness_mae": m.mean(fw_err),
+        "domain_gap_agreement": m.accuracy(gaps_true, gaps_est),
+        "domain_gap_kappa": m.cohen_kappa(gaps_true, gaps_est),
+        "control_kappa": m.cohen_kappa(labels_true, labels_est),
+        "seconds_per_assessment": (time.perf_counter() - started) / max(len(docs), 1),
     }

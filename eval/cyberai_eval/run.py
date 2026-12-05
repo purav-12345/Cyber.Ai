@@ -28,6 +28,7 @@ TASKS = (
     "real_seeded_gaps",
     "real_section_retrieval",
     "prefill",
+    "adaptive",
 )
 SPLITS = {
     # (first doc, last doc, retrieval controls per doc (None = all)).
@@ -87,6 +88,7 @@ def run(
                 "real_seeded_gaps": "domain_gaps",
                 "real_section_retrieval": "mode",
                 "prefill": "draft",
+                "adaptive": "assess",
             }[task]
             if getattr(system, method, None) is None or (task.startswith("real_") and not real_docs):
                 continue
@@ -97,6 +99,8 @@ def run(
                 result[task] = tasks.real_seeded_gaps(system, real_docs)
             elif task == "prefill":
                 result[task] = tasks.prefill(system, docs)
+            elif task == "adaptive":
+                result[task] = tasks.adaptive(system, docs)
             elif task == "real_section_retrieval":
                 result[task] = tasks.real_section_retrieval(system, real_docs)
             elif task == "answer_grading":

@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useApi } from "@/lib/api";
 
+import { AdaptiveQuestions } from "./adaptive-questions";
+
 type Citation = { document: string; page: number | null; section: string; quote: string };
 type Draft = {
   control_id: string;
@@ -129,6 +131,8 @@ export default function AssessmentPage() {
             </p>
           )}
         </section>
+
+        <AdaptiveQuestions />
 
         {error && (
           <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
