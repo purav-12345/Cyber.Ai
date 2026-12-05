@@ -189,3 +189,47 @@ def real_section_retrieval(system, real_docs: list[dict], per_doc: int = 10, k: 
         "mrr": m.mean(rrs),
         "ms_per_query": 1000 * (time.perf_counter() - started) / max(n, 1),
     }
+
+
+STATE_TO_LABEL = {"full": "yes", "partial": "partial", "absent": "no", "omitted": "no"}
+
+
+def prefill(system, docs: list[dict]) -> dict:
+    """Draft answers from a policy, then ask only about the rest.
+
+    Gold answer per control comes from the document's control state (full = yes,
+    partial = partial, absent = no, omitted = no). An omitted control has no
+    evidence in the document, so any draft for it is a false-evidence error.
+    """
+    drafted = correct = omitted_total = omitted_drafted = asked = 0
+    per_state: dict[str, list[int]] = {s: [0, 0] for s in STATE_TO_LABEL}  # [drafted, correct]
+    started = time.perf_counter()
+    n_controls = 0
+    for doc in docs:
+        for d in system.draft(doc):
+            state = doc["control_states"][d.control_id]
+            n_controls += 1
+            if state == "omitted":
+                omitted_total += 1
+            if d.status != "drafted":
+                asked += 1
+                continue
+            drafted += 1
+            ok = d.label == STATE_TO_LABEL[state]
+            correct += ok
+            per_state[state][0] += 1
+            per_state[state][1] += ok
+            if state == "omitted":
+                omitted_drafted += 1
+    return {
+        "n_docs": len(docs),
+        "n_controls": n_controls,
+        "auto_answered_share": drafted / n_controls if n_controls else 0.0,
+        "draft_accuracy": correct / drafted if drafted else 0.0,
+        "false_evidence_rate": omitted_drafted / omitted_total if omitted_total else 0.0,
+        "questions_per_assessment": asked / len(docs) if docs else 0.0,
+        "final_accuracy_if_user_answers_rest": (correct + asked) / n_controls if n_controls else 0.0,
+        "draft_accuracy_by_state": {s: (v[1] / v[0] if v[0] else None) for s, v in per_state.items()},
+        "drafts_by_state": {s: v[0] for s, v in per_state.items()},
+        "ms_per_document": 1000 * (time.perf_counter() - started) / max(len(docs), 1),
+    }

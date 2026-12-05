@@ -82,6 +82,9 @@ class Settings:
     grader_model_file: str = field(
         default_factory=lambda: os.getenv("GRADER_MODEL_FILE", "qwen2.5-1.5b-instruct-q4_k_m.gguf")
     )
+    # Pre-filling answers from documents (feature 2): thresholds tuned on the eval CI split.
+    prefill_min_relevance: float = field(default_factory=lambda: float(os.getenv("PREFILL_MIN_RELEVANCE", "0.5")))
+    prefill_min_confidence: float = field(default_factory=lambda: float(os.getenv("PREFILL_MIN_CONFIDENCE", "0.6")))
     grader_threads: int = field(default_factory=lambda: int(os.getenv("GRADER_THREADS", "4")))
     grader_confidence_threshold: float = field(
         default_factory=lambda: float(os.getenv("GRADER_CONFIDENCE_THRESHOLD", "0.7"))

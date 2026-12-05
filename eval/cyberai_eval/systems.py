@@ -176,6 +176,46 @@ class CascadeGraderSystem(GraderSystem):
     strategy = "cascade"
 
 
+class PrefillSystem:
+    """Feature 2: draft every control's answer from the policy, ask only about the rest."""
+
+    mode = "hybrid_rerank"
+    strategy = "rules"
+    min_relevance: float | None = None
+    min_confidence: float | None = None
+
+    def draft(self, doc: dict):
+        from app.services import controls, prefill
+        from app.services.retrieval import HybridIndex, chunk_text
+
+        index = HybridIndex(chunk_text(doc["text"], doc["doc_id"]), dense=self.mode != "bm25")
+        return prefill.draft_from_index(
+            index,
+            controls.controls(),
+            mode=self.mode,
+            min_relevance=self.min_relevance,
+            min_confidence=self.min_confidence,
+            grade_strategy=self.strategy,
+        )
+
+
+class PrefillBM25Rules(PrefillSystem):
+    name = "prefill-bm25-rules"
+    description = "Feature 2: BM25 evidence search + rules grader (no models; used in CI)"
+    mode = "bm25"
+
+
+class PrefillHybridRules(PrefillSystem):
+    name = "prefill-hybrid-rules"
+    description = "Feature 2: hybrid + rerank evidence search, rules grader"
+
+
+class PrefillHybridCascade(PrefillSystem):
+    name = "prefill-hybrid-cascade"
+    description = "Feature 2: hybrid + rerank evidence search, rules + local LLM grader"
+    strategy = "cascade"
+
+
 SYSTEMS = {
     cls.name: cls
     for cls in (
@@ -188,5 +228,8 @@ SYSTEMS = {
         RulesGraderSystem,
         LLMGraderSystem,
         CascadeGraderSystem,
+        PrefillBM25Rules,
+        PrefillHybridRules,
+        PrefillHybridCascade,
     )
 }
