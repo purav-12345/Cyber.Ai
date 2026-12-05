@@ -14,6 +14,7 @@ from __future__ import annotations
 import copy
 import logging
 
+from app import telemetry
 from app.config import get_settings
 from app.services import injection
 from app.services.grading import local_llm, rules
@@ -23,6 +24,7 @@ __all__ = ["LABELS", "Grade", "grade"]
 logger = logging.getLogger(__name__)
 
 
+@telemetry.traced("grade", lambda *a, strategy=None, **k: {"strategy": strategy or "default"})
 def grade(question: str, answer: str, context: str | None = None, strategy: str | None = None) -> Grade:
     """Grade an answer.
 

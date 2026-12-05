@@ -21,6 +21,7 @@ from functools import lru_cache
 
 import numpy as np
 
+from app import telemetry
 from app.config import get_settings
 
 logger = logging.getLogger(__name__)
@@ -120,6 +121,7 @@ EMBED_BATCH = 32
 RERANK_BATCH = 16
 
 
+@telemetry.traced("embed.passages", lambda texts: {"texts": len(texts)})
 def embed_passages(texts: list[str]) -> np.ndarray:
     if not texts:
         return np.zeros((0, 0), dtype=np.float32)
@@ -144,6 +146,7 @@ def embed_passages(texts: list[str]) -> np.ndarray:
     return np.stack(found)
 
 
+@telemetry.traced("embed.query")
 def embed_query(text: str) -> np.ndarray:
     cache, k = _caches()["query"], _key(text)
     v = cache.get(k)
@@ -153,6 +156,7 @@ def embed_query(text: str) -> np.ndarray:
     return v.copy()
 
 
+@telemetry.traced("rerank", lambda query, texts: {"texts": len(texts)})
 def rerank(query: str, texts: list[str]) -> list[float]:
     cache, q = _caches()["rerank"], _key(query)
     keys = [(q, _key(t)) for t in texts]

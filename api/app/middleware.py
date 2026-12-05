@@ -8,6 +8,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
+from app import telemetry
 from app.config import get_settings
 from app.services import audit
 
@@ -26,16 +27,32 @@ _DOCS_PATHS = ("/docs", "/redoc", "/openapi.json")
 _MULTIPART_OVERHEAD = 64 * 1024
 
 
+def _record(request: Request, status: int, started: float) -> str:
+    """Request metrics by route template (``/jobs/{job_id}``), never by raw path, to keep labels few."""
+    route = getattr(request.scope.get("route"), "path", None) or "unmatched"
+    telemetry.record_request(route, request.method, status, time.perf_counter() - started)
+    return route
+
+
 class SecurityMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next) -> Response:
         started = time.perf_counter()
         settings = get_settings()
 
         length = request.headers.get("content-length")
-        if length and length.isdigit() and int(length) > settings.max_upload_bytes + _MULTIPART_OVERHEAD:
-            response: Response = JSONResponse({"detail": "Request body too large"}, status_code=413)
-        else:
-            response = await call_next(request)
+        with telemetry.tracer().start_as_current_span(f"{request.method} request") as span:
+            try:
+                if length and length.isdigit() and int(length) > settings.max_upload_bytes + _MULTIPART_OVERHEAD:
+                    response: Response = JSONResponse({"detail": "Request body too large"}, status_code=413)
+                else:
+                    response = await call_next(request)
+            except Exception:
+                _record(request, 500, started)
+                raise
+            route = _record(request, response.status_code, started)
+            span.update_name(f"{request.method} {route}")
+            span.set_attribute("http.route", route)
+            span.set_attribute("http.response.status_code", response.status_code)
 
         for name, value in SECURITY_HEADERS.items():
             response.headers.setdefault(name, value)

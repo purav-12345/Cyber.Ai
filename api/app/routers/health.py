@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+import hmac
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 from app import __version__
 from app.auth import Principal
@@ -61,7 +63,10 @@ def performance(principal: Principal = Depends(rate_limit)) -> dict:
     from app.services.retrieval import models
 
     usage = resource.getrusage(resource.RUSAGE_SELF)
+    from app import telemetry
+
     return {
+        "stages": telemetry.stage_summary(),
         "caches": models.cache_stats(),
         "job_queue": jobs.queue_stats(),
         "process": {
@@ -69,3 +74,17 @@ def performance(principal: Principal = Depends(rate_limit)) -> dict:
             "max_rss_mb": round(usage.ru_maxrss / 1024),
         },
     }
+
+
+@router.get("/metrics", include_in_schema=False)
+def metrics(request: Request) -> Response:
+    """Prometheus metrics (feature 26). Disabled unless METRICS_TOKEN is set; scrape with that bearer token."""
+    from app import telemetry
+
+    token = get_settings().metrics_token
+    given = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
+    if not token:
+        raise HTTPException(status_code=404)
+    if not hmac.compare_digest(given.encode(), token.encode()):
+        raise HTTPException(status_code=401, detail="Invalid metrics token")
+    return Response(telemetry.prometheus_text(), media_type="text/plain; version=0.0.4")

@@ -34,6 +34,7 @@ import threading
 from dataclasses import dataclass, field
 from functools import cache, lru_cache
 
+from app import telemetry
 from app.config import get_settings
 
 logger = logging.getLogger(__name__)
@@ -360,6 +361,7 @@ def find(text: str, threshold: float | None = None) -> list[Finding]:
     return _merge(found)
 
 
+@telemetry.traced("redact", lambda text, *a, **k: {"text.chars": len(text)})
 def redact(text: str, threshold: float | None = None) -> Redacted:
     """Replace personal data and secrets with typed, numbered placeholders."""
     if not text or not get_settings().enable_redaction:

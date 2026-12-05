@@ -367,6 +367,35 @@ def test_finetune_parsing_metrics_and_report():
     assert ft.bare_label(" Partial.") == {"label": "partial", "maturity": None} and ft.bare_label("no, but") is None
 
 
+def test_telemetry_eval_report():
+    from cyberai_eval import telemetry_eval as te
+
+    mean = {
+        "seconds": 10.0,
+        "cpu_seconds": 36.0,
+        "spans": 120,
+        "llm_calls": 3,
+        "llm_prompt_tokens": 900,
+        "llm_completion_tokens": 60,
+        "llm_cpu_seconds": 18.0,
+    }
+    arm = {
+        "organisations": 2,
+        "answers_per_org": 5,
+        "requests": 26,
+        "server_error_rate": 0.0,
+        "client_error_rate": 0.0,
+        "per_assessment_mean": mean,
+        "routes": {"/answer": {"n": 10, "p50_ms": 12, "p95_ms": 1500}},
+        "stages": {"llm.grade": {"calls": 3, "p50_ms": 4000.0, "p95_ms": 6000.0, "errors": 1}},
+    }
+    off = {**arm, "per_assessment_mean": {**mean, "cpu_seconds": 30.0}}
+    md = te.to_markdown({"on": arm, "off": off, "prices": [0.05], "span_cost": {"off": 10.0, "on": 60.0}})
+    assert "| llm.grade | 3 | 4000 ms | 6000 ms | 1 |" in md and "| /answer | 10 | 12 ms | 1,500 ms |" in md
+    assert "$0.0005 per assessment (at most $0.0003 of it in the model)" in md and "(+20.0%)" in md
+    assert "0.01 s for the 120 spans of an assessment (0.017% of its CPU)" in md
+
+
 def test_contradiction_decision_rules_and_metrics():
     from cyberai_eval import contradiction_eval as ce
 

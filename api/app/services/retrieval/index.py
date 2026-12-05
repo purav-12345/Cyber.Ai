@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from app import telemetry
 from app.services.retrieval import models
 from app.services.retrieval.bm25 import BM25
 from app.services.retrieval.chunking import Chunk
@@ -58,6 +59,10 @@ class HybridIndex:
     def has_dense(self) -> bool:
         return self.embeddings is not None and len(self.embeddings) == len(self.chunks)
 
+    @telemetry.traced(
+        "retrieval.search",
+        lambda self, query, k=5, mode="hybrid_rerank", **kw: {"mode": mode, "chunks": len(self.chunks)},
+    )
     def search(self, query: str, k: int = 5, mode: str = "hybrid_rerank", candidates: int = 20) -> list[SearchHit]:
         if not self.chunks:
             return []
@@ -66,7 +71,8 @@ class HybridIndex:
         if mode != "bm25" and not self.has_dense:
             mode = "bm25"
 
-        bm25_scores = self.bm25.scores(query)
+        with telemetry.stage("retrieval.bm25"):
+            bm25_scores = self.bm25.scores(query)
         per_chunk: dict[int, dict[str, float]] = {i: {"bm25": s} for i, s in enumerate(bm25_scores)}
 
         if mode == "bm25":
@@ -74,7 +80,8 @@ class HybridIndex:
             ranking = sorted((i for i in range(len(self.chunks)) if bm25_scores[i] > 0), key=lambda i: -bm25_scores[i])
             final = {i: bm25_scores[i] for i in ranking}
         else:
-            dense_scores = self.embeddings @ models.embed_query(query)
+            with telemetry.stage("retrieval.dense"):
+                dense_scores = self.embeddings @ models.embed_query(query)
             for i, s in enumerate(dense_scores):
                 per_chunk[i]["dense"] = float(s)
             if mode == "dense":

@@ -36,6 +36,7 @@ from pathlib import Path
 
 import numpy as np
 
+from app import telemetry
 from app.config import get_settings
 
 logger = logging.getLogger(__name__)
@@ -133,6 +134,7 @@ def heuristic(text: str) -> str:
     return m.group(0) if m else ""
 
 
+@telemetry.traced("injection.scan", lambda texts: {"texts": len(texts)})
 def scan_many(texts: list[str]) -> list[Verdict]:
     settings = get_settings()
     if not settings.enable_injection_guard:

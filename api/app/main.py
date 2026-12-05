@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -43,7 +44,16 @@ def create_app() -> FastAPI:
         logger.warning("AUTH_DISABLED is set: unauthenticated requests are accepted. Never use in production.")
 
     docs = settings.enable_docs
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        yield
+        from app import telemetry
+
+        telemetry.flush()  # export the last spans before the process exits
+
     app = FastAPI(
+        lifespan=lifespan,
         title="Cyber.AI API",
         version=__version__,
         docs_url="/docs" if docs else None,

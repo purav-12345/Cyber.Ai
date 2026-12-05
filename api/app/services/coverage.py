@@ -40,6 +40,7 @@ from pathlib import Path
 
 import numpy as np
 
+from app import telemetry
 from app.services import grading
 from app.services.retrieval import chunk_text, models
 
@@ -141,6 +142,9 @@ def analyse(text: str, method: str = "semantic_graded", params: dict | None = No
     return analyse_units(document_sentences(text) if method != "keyword" else [], text, method, params)
 
 
+@telemetry.traced(
+    "coverage", lambda chunks, method="semantic_graded", *a, **k: {"chunks": len(chunks), "method": method}
+)
 def analyse_chunks(chunks: list, method: str = "semantic_graded", params: dict | None = None) -> list[DomainCoverage]:
     """Coverage over already-chunked documents (an organisation's uploaded policies)."""
     units = [(s, c.section.split(" > ")[-1] if c.section else "") for c in chunks for s in sentences(c.text)]

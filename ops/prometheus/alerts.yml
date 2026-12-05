@@ -1,0 +1,52 @@
+# Feature 26: alerts on availability, errors and latency. Thresholds are starting points:
+# tune them against your own traffic (see eval/README.md for measured stage latencies).
+groups:
+  - name: cyberai
+    rules:
+      - alert: CyberAIDown
+        expr: up{job="cyberai-api"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "The Cyber.AI API is not answering metrics scrapes"
+
+      - alert: CyberAIHighErrorRate
+        expr: |
+          sum(rate(cyberai_http_requests_total{status=~"5.."}[5m]))
+            / clamp_min(sum(rate(cyberai_http_requests_total[5m])), 1e-9) > 0.02
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "More than 2% of API requests fail with a server error"
+
+      - alert: CyberAISlowRequests
+        # Interactive routes only: uploads, streamed chat and report downloads are slow by design.
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(cyberai_http_request_seconds_bucket{route!~"/upload|/chat/.*|/reports/.*|/metrics"}[10m]))) > 2
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "p95 latency of interactive API requests is above 2 s"
+
+      - alert: CyberAILatencyRising
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(cyberai_http_request_seconds_bucket[1h])))
+            > 1.5 * histogram_quantile(0.95, sum by (le) (rate(cyberai_http_request_seconds_bucket[1h] offset 1d)))
+        for: 30m
+        labels: {severity: info}
+        annotations:
+          summary: "p95 request latency is 50% higher than at the same time yesterday"
+
+      - alert: CyberAIStageErrors
+        expr: sum by (stage) (increase(cyberai_stage_errors_total[15m])) > 5
+        labels: {severity: warning}
+        annotations:
+          summary: "Stage {{ $labels.stage }} raised more than 5 errors in 15 minutes"
+
+      - alert: CyberAISlowLocalModel
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(cyberai_stage_seconds_bucket{stage="llm.grade"}[15m]))) > 10
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "p95 of local model grading is above 10 s (CPU saturated?)"
