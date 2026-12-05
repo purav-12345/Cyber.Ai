@@ -276,6 +276,29 @@ def test_chat_parse_eval_renders_every_format_and_measures_recall():
     assert cp.render(text, "degraded scan .pdf")[1] == ".pdf"
 
 
+def test_redaction_eval_plants_values_at_known_spans():
+    from cyberai_eval import redaction_eval as re_
+
+    doc = {
+        "doc_id": "d",
+        "text": "Access is reviewed.\n\nBackups run nightly.\n\nLogs are kept.\n\nPatches are applied.",
+        "passages": [{"id": "p1", "start": 21, "end": 41, "control_id": None}],
+    }
+    planted, gold = re_.plant(doc, "test", seed=3)
+    assert len(gold) == 3  # one per paragraph break
+    assert all(planted["text"][g["start"] : g["end"]] == g["value"] for g in gold)
+    p = planted["passages"][0]
+    assert planted["text"][p["start"] : p["end"]] == "Backups run nightly."
+
+    class F:
+        def __init__(self, s, e):
+            self.start, self.end = s, e
+
+    g = gold[0]
+    s = re_.score(gold, [F(g["start"], g["end"]), F(0, 3)])
+    assert s["removed"] == 1 and s["true_spans"] == 1 and s["spans"] == 2
+
+
 def test_contradiction_decision_rules_and_metrics():
     from cyberai_eval import contradiction_eval as ce
 

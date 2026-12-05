@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import io
 import logging
+import shutil
+import tempfile
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 
 from app.auth import Principal
 from app.ratelimit import rate_limit
-from app.services import jobs, knowledge, llm, parsing, securebert, uploads
+from app.services import jobs, knowledge, llm, parsing, redaction, securebert, uploads
 from app.services import text_analysis as ta
 
 router = APIRouter(tags=["documents"], dependencies=[Depends(rate_limit)])
@@ -47,6 +50,7 @@ async def upload_file(
         "chunks": doc.chunks,
         "pages": doc.pages,
         "parser": doc.parser,
+        "redactions": doc.redactions,
     }
 
 
@@ -66,18 +70,23 @@ async def delete_document(document_id: str, principal: Principal = Depends(rate_
 
 @router.post("/summarize")
 async def summarize(file: UploadFile = File(...), principal: Principal = Depends(rate_limit)) -> dict:
-    name, extension, content = await uploads.read_validated(file)
-    stored = uploads.store(principal, name, extension, content)
+    """Summarise a document. The model sees its text with personal data and secrets redacted."""
+    _, extension, content = await uploads.read_validated(file)
     try:
-        with uploads.plaintext_copy(stored) as (folder, filename):
-            return {"summary": llm.summarize_document(folder, filename)}
+        parsed = parsing.parse(content, extension)
+    except parsing.ParseError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    folder = Path(tempfile.mkdtemp(prefix="cyberai-"))
+    try:
+        (folder / "document.txt").write_text(redaction.redact_text(parsed.text))
+        return {"summary": llm.summarize_document(folder, "document.txt")}
     except llm.LLMUnavailable as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Exception as exc:
-        logger.exception("Summarisation failed for upload %s", stored.id)
+        logger.exception("Summarisation failed for tenant %s", principal.tenant_id)
         raise HTTPException(status_code=500, detail="Summarisation failed") from exc
     finally:
-        stored.path.unlink(missing_ok=True)
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 @router.post("/vulnerabilities/")
@@ -88,6 +97,7 @@ async def extract_vulnerabilities(pdf: UploadFile = File(...)) -> dict:
         doc_text = ta.extract_text_from_pdf(io.BytesIO(content))
     except Exception as exc:
         raise HTTPException(status_code=400, detail="Could not read PDF") from exc
+    doc_text = redaction.redact_text(doc_text)
     vulnerabilities, top_candidates = securebert.analyse(doc_text, ta.SECURITY_TERMS_CORPUS)
     return {"vulnerabilities": vulnerabilities, "top_candidates": top_candidates}
 

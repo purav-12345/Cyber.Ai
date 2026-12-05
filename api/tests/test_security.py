@@ -161,14 +161,16 @@ def test_csv_export_neutralises_formula_injection(client):
             assert not cell.strip('"').startswith(("=", "+", "-", "@"))
 
 
-def test_errors_do_not_leak_internal_details(client, monkeypatch):
+def test_errors_do_not_leak_internal_details(client, monkeypatch, pdf_bytes):
     from app.services import llm
 
     def boom(folder, name):
         raise RuntimeError("/srv/secret/path password=hunter2")
 
     monkeypatch.setattr(llm, "summarize_document", boom)
-    r = client.post("/summarize", files={"file": ("a.pdf", b"%PDF-1.4\n%%EOF", "application/pdf")})
+    r = client.post(
+        "/summarize", files={"file": ("a.pdf", pdf_bytes("Access is reviewed every quarter."), "application/pdf")}
+    )
     assert r.status_code == 500
     assert "hunter2" not in r.text and "/srv/secret" not in r.text
 

@@ -115,6 +115,10 @@ class Settings:
     ocr_dpi: int = field(default_factory=lambda: int(os.getenv("OCR_DPI", "200")))
     parse_workers: int = field(default_factory=lambda: int(os.getenv("PARSE_WORKERS", "1")))
     enable_chat_llm: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_CHAT_LLM"), True))
+    # Redaction (feature 21): remove personal data and secrets before indexing and before any model sees text.
+    enable_redaction: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_REDACTION"), True))
+    redaction_threshold: float = field(default_factory=lambda: float(os.getenv("REDACTION_THRESHOLD", "0.4")))
+    redaction_spacy_model: str = field(default_factory=lambda: os.getenv("REDACTION_SPACY_MODEL", "en_core_web_lg"))
     # Knowledge graph (feature 7): Neo4j when set, otherwise an in-memory graph.
     neo4j_uri: str = field(default_factory=lambda: os.getenv("NEO4J_URI", ""))
     neo4j_user: str = field(default_factory=lambda: os.getenv("NEO4J_USER", "neo4j"))

@@ -418,3 +418,16 @@ class ChatMessage(Base):
     first_token_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
     total_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+
+
+class DocumentRedaction(Base):
+    """How many values of each type were redacted from a document before indexing (feature 21).
+
+    Only counts are kept; the redacted values themselves are never stored.
+    """
+
+    __tablename__ = "document_redactions"
+
+    document_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(String(128), index=True)
+    counts_json: Mapped[str] = mapped_column(String, default="{}")

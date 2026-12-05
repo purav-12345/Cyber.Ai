@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import threading
 from dataclasses import dataclass
 
@@ -11,8 +12,8 @@ from sqlalchemy import delete, select
 from app.config import get_settings
 from app.db import session_scope
 from app.models import Chunk as ChunkRow
-from app.models import Document
-from app.services import crypto
+from app.models import Document, DocumentRedaction
+from app.services import crypto, redaction
 from app.services.parsing import ParsedDocument
 from app.services.retrieval import Chunk, HybridIndex, SearchHit, chunk_text
 
@@ -28,6 +29,7 @@ class IndexedDocument:
     pages: int | None
     characters: int
     parser: str
+    redactions: dict[str, int] | None = None
 
 
 def _dense_enabled() -> bool:
@@ -44,6 +46,11 @@ def default_mode() -> str:
 def add_document(
     tenant_id: str, document_id: str, filename: str, extension: str, size: int, parsed: ParsedDocument
 ) -> IndexedDocument:
+    # Personal data and secrets are replaced before chunking, so search, embeddings, chat and evidence
+    # quotes only ever see placeholders. Page offsets are moved to match the redacted text.
+    red = redaction.redact(parsed.text)
+    page_starts = [red.map_offset(p) for p in parsed.page_starts] if parsed.page_starts else parsed.page_starts
+    parsed = ParsedDocument(red.text, page_starts, parsed.parser)
     chunks = chunk_text(parsed.text, document_id, parsed.page_starts, meta={"filename": filename})
     index = HybridIndex(chunks, dense=_dense_enabled())
     with session_scope() as session:
@@ -58,6 +65,9 @@ def add_document(
                 characters=len(parsed.text),
                 parser=parsed.parser,
             )
+        )
+        session.add(
+            DocumentRedaction(document_id=document_id, tenant_id=tenant_id, counts_json=json.dumps(red.counts()))
         )
         session.flush()
         for i, c in enumerate(chunks):
@@ -77,7 +87,9 @@ def add_document(
                 )
             )
     invalidate(tenant_id)
-    return IndexedDocument(document_id, filename, len(chunks), parsed.pages, len(parsed.text), parsed.parser)
+    return IndexedDocument(
+        document_id, filename, len(chunks), parsed.pages, len(parsed.text), parsed.parser, red.counts()
+    )
 
 
 def list_documents(tenant_id: str) -> list[dict]:
@@ -85,6 +97,10 @@ def list_documents(tenant_id: str) -> list[dict]:
         rows = session.scalars(
             select(Document).where(Document.tenant_id == tenant_id).order_by(Document.created_at.desc())
         ).all()
+        counts = {
+            r.document_id: json.loads(r.counts_json)
+            for r in session.scalars(select(DocumentRedaction).where(DocumentRedaction.tenant_id == tenant_id))
+        }
         return [
             {
                 "id": d.id,
@@ -92,6 +108,7 @@ def list_documents(tenant_id: str) -> list[dict]:
                 "pages": d.pages,
                 "characters": d.characters,
                 "parser": d.parser,
+                "redactions": counts.get(d.id, {}),
                 "created_at": d.created_at.isoformat(),
             }
             for d in rows
@@ -104,6 +121,7 @@ def delete_document(tenant_id: str, document_id: str) -> bool:
         if doc is None or doc.tenant_id != tenant_id:
             return False
         session.execute(delete(ChunkRow).where(ChunkRow.document_id == document_id))
+        session.execute(delete(DocumentRedaction).where(DocumentRedaction.document_id == document_id))
         session.delete(doc)
     invalidate(tenant_id)
     return True

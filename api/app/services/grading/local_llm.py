@@ -89,9 +89,12 @@ def _messages(question: str, answer: str, context: str | None = None) -> list[di
     for q, a, out in EXAMPLES:
         messages.append({"role": "user", "content": f"Question: {q}\nAnswer: {a}"})
         messages.append({"role": "assistant", "content": json.dumps(out)})
-    user = f"Question: {question}\nAnswer: {answer}"
+    from app.services.redaction import redact_text
+
+    user = f"Question: {question}\nAnswer: {redact_text(answer)}"
     if context:
-        user += f"\n\nRelevant excerpt from the organisation's policy (may be incomplete):\n{context[:1500]}"
+        excerpt = redact_text(context[:1500])
+        user += f"\n\nRelevant excerpt from the organisation's policy (may be incomplete):\n{excerpt}"
     messages.append({"role": "user", "content": user})
     return messages
 

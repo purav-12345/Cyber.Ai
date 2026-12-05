@@ -122,12 +122,13 @@ def delete_session(tenant_id: str, user_id: str, session_id: str) -> None:
 
 def _llm_tokens(question: str, passages: list[str], history: list[dict]) -> Iterator[str]:
     from app.services.grading import local_llm
+    from app.services.redaction import redact_text
 
     model = local_llm.load_model()  # raises LocalLLMUnavailable
     context = "\n\n".join(f"[{i}] {p}" for i, p in enumerate(passages, start=1))
     msgs = [{"role": "system", "content": SYSTEM}]
-    msgs += [{"role": m["role"], "content": m["content"]} for m in history[-2 * HISTORY_TURNS :]]
-    msgs.append({"role": "user", "content": f"Passages:\n{context}\n\nQuestion: {question}"})
+    msgs += [{"role": m["role"], "content": redact_text(m["content"])} for m in history[-2 * HISTORY_TURNS :]]
+    msgs.append({"role": "user", "content": f"Passages:\n{context}\n\nQuestion: {redact_text(question)}"})
     with local_llm._lock:
         for chunk in model.create_chat_completion(messages=msgs, stream=True, temperature=0.2, max_tokens=MAX_TOKENS):
             token = chunk["choices"][0]["delta"].get("content")

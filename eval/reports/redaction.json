@@ -1,0 +1,291 @@
+{
+  "tuning_documents": 60,
+  "tuning": [
+    {
+      "model": "en_core_web_sm",
+      "threshold": 0.3,
+      "recall": 0.98125,
+      "precision": 0.8584392014519057,
+      "false_redactions_per_1000_words": 1.5518373356146669,
+      "ms_per_document": 379.28567936666394
+    },
+    {
+      "model": "en_core_web_sm",
+      "threshold": 0.4,
+      "recall": 0.98125,
+      "precision": 0.8584392014519057,
+      "false_redactions_per_1000_words": 1.5518373356146669,
+      "ms_per_document": 264.6390726666444
+    },
+    {
+      "model": "en_core_web_sm",
+      "threshold": 0.5,
+      "recall": 0.9729166666666667,
+      "precision": 0.8574040219378428,
+      "false_redactions_per_1000_words": 1.5518373356146669,
+      "ms_per_document": 264.4036544666354
+    },
+    {
+      "model": "en_core_web_sm",
+      "threshold": 0.6,
+      "recall": 0.9729166666666667,
+      "precision": 0.8574040219378428,
+      "false_redactions_per_1000_words": 1.5518373356146669,
+      "ms_per_document": 263.8254790835011
+    },
+    {
+      "model": "en_core_web_sm",
+      "threshold": 0.7,
+      "recall": 0.8875,
+      "precision": 0.8458498023715415,
+      "false_redactions_per_1000_words": 1.5518373356146669,
+      "ms_per_document": 267.4629574166981
+    },
+    {
+      "model": "en_core_web_sm",
+      "threshold": 0.85,
+      "recall": 0.8833333333333333,
+      "precision": 0.8452380952380952,
+      "false_redactions_per_1000_words": 1.5518373356146669,
+      "ms_per_document": 270.65608521670583
+    },
+    {
+      "model": "en_core_web_md",
+      "threshold": 0.3,
+      "recall": 0.9833333333333333,
+      "precision": 0.9854469854469855,
+      "false_redactions_per_1000_words": 0.13926745319618805,
+      "ms_per_document": 294.59875684992767
+    },
+    {
+      "model": "en_core_web_md",
+      "threshold": 0.4,
+      "recall": 0.9833333333333333,
+      "precision": 0.9854469854469855,
+      "false_redactions_per_1000_words": 0.13926745319618805,
+      "ms_per_document": 283.7121897166223
+    },
+    {
+      "model": "en_core_web_md",
+      "threshold": 0.5,
+      "recall": 0.975,
+      "precision": 0.9853249475890985,
+      "false_redactions_per_1000_words": 0.13926745319618805,
+      "ms_per_document": 300.0930328834177
+    },
+    {
+      "model": "en_core_web_md",
+      "threshold": 0.6,
+      "recall": 0.975,
+      "precision": 0.9853249475890985,
+      "false_redactions_per_1000_words": 0.13926745319618805,
+      "ms_per_document": 285.7795510166852
+    },
+    {
+      "model": "en_core_web_md",
+      "threshold": 0.7,
+      "recall": 0.8895833333333333,
+      "precision": 0.9839449541284404,
+      "false_redactions_per_1000_words": 0.13926745319618805,
+      "ms_per_document": 287.90734824997344
+    },
+    {
+      "model": "en_core_web_md",
+      "threshold": 0.85,
+      "recall": 0.8854166666666666,
+      "precision": 0.9838709677419355,
+      "false_redactions_per_1000_words": 0.13926745319618805,
+      "ms_per_document": 274.96287110000895
+    },
+    {
+      "model": "en_core_web_lg",
+      "threshold": 0.3,
+      "recall": 0.9916666666666667,
+      "precision": 0.9979123173277662,
+      "false_redactions_per_1000_words": 0.019895350456598293,
+      "ms_per_document": 329.37990553327836
+    },
+    {
+      "model": "en_core_web_lg",
+      "threshold": 0.4,
+      "recall": 0.9916666666666667,
+      "precision": 0.9979123173277662,
+      "false_redactions_per_1000_words": 0.019895350456598293,
+      "ms_per_document": 292.522343366727
+    },
+    {
+      "model": "en_core_web_lg",
+      "threshold": 0.5,
+      "recall": 0.9833333333333333,
+      "precision": 0.9978947368421053,
+      "false_redactions_per_1000_words": 0.019895350456598293,
+      "ms_per_document": 285.49944861667126
+    },
+    {
+      "model": "en_core_web_lg",
+      "threshold": 0.6,
+      "recall": 0.9833333333333333,
+      "precision": 0.9978947368421053,
+      "false_redactions_per_1000_words": 0.019895350456598293,
+      "ms_per_document": 311.2505391666673
+    },
+    {
+      "model": "en_core_web_lg",
+      "threshold": 0.7,
+      "recall": 0.8979166666666667,
+      "precision": 0.9976958525345622,
+      "false_redactions_per_1000_words": 0.019895350456598293,
+      "ms_per_document": 309.8966469832855
+    },
+    {
+      "model": "en_core_web_lg",
+      "threshold": 0.85,
+      "recall": 0.89375,
+      "precision": 0.9976851851851852,
+      "false_redactions_per_1000_words": 0.019895350456598293,
+      "ms_per_document": 282.50375683328457
+    }
+  ],
+  "model": "en_core_web_lg",
+  "entity_types": 18,
+  "test": {
+    "documents": 240,
+    "threshold": 0.4,
+    "planted": 1920,
+    "recall": 0.99375,
+    "partial": 0.0010416666666666667,
+    "precision": 0.9994767137624281,
+    "false_redactions_per_1000_words": 0.005207546776788923,
+    "false_redaction_types": {
+      "PERSON": 1
+    },
+    "by_type": {
+      "API_TOKEN": {
+        "gold": 155,
+        "removed": 155,
+        "partial": 0,
+        "recall": 1.0
+      },
+      "AWS_KEY": {
+        "gold": 157,
+        "removed": 157,
+        "partial": 0,
+        "recall": 1.0
+      },
+      "CREDIT_CARD": {
+        "gold": 168,
+        "removed": 168,
+        "partial": 0,
+        "recall": 1.0
+      },
+      "EMAIL": {
+        "gold": 158,
+        "removed": 158,
+        "partial": 0,
+        "recall": 1.0
+      },
+      "IBAN": {
+        "gold": 168,
+        "removed": 168,
+        "partial": 0,
+        "recall": 1.0
+      },
+      "IP_ADDRESS": {
+        "gold": 163,
+        "removed": 163,
+        "partial": 0,
+        "recall": 1.0
+      },
+      "JWT": {
+        "gold": 158,
+        "removed": 158,
+        "partial": 0,
+        "recall": 1.0
+      },
+      "PASSWORD": {
+        "gold": 152,
+        "removed": 152,
+        "partial": 0,
+        "recall": 1.0
+      },
+      "PERSON": {
+        "gold": 156,
+        "removed": 148,
+        "partial": 2,
+        "recall": 0.9487179487179487
+      },
+      "PHONE": {
+        "gold": 168,
+        "removed": 164,
+        "partial": 0,
+        "recall": 0.9761904761904762
+      },
+      "PRIVATE_KEY": {
+        "gold": 156,
+        "removed": 156,
+        "partial": 0,
+        "recall": 1.0
+      },
+      "US_SSN": {
+        "gold": 161,
+        "removed": 161,
+        "partial": 0,
+        "recall": 1.0
+      }
+    },
+    "ms_per_document": 277.34485982918693,
+    "retrieval": {
+      "unredacted": {
+        "n_queries": 8095,
+        "k": 5,
+        "recall_at_1": 0.6831377393452749,
+        "recall_at_5": 0.844224830142063,
+        "mrr": 0.75055178093473,
+        "ndcg_at_5": 0.7743197077843463,
+        "ms_per_query": 0.15079813477450527
+      },
+      "redacted": {
+        "n_queries": 8095,
+        "k": 5,
+        "recall_at_1": 0.6820259419394689,
+        "recall_at_5": 0.8428659666460778,
+        "mrr": 0.7490714432777403,
+        "ndcg_at_5": 0.7728611561648321,
+        "ms_per_query": 0.1534741140210112
+      }
+    }
+  },
+  "real_documents": {
+    "documents": 31,
+    "words": 156112,
+    "redactions": 153,
+    "per_1000_words": 0.9800655939325612,
+    "by_type": {
+      "PERSON": 105,
+      "EMAIL": 28,
+      "PHONE": 14,
+      "IP_ADDRESS": 5,
+      "PASSWORD": 1
+    }
+  },
+  "test_by_model": {
+    "en_core_web_sm": {
+      "recall": 0.9895833333333334,
+      "precision": 0.8583671628326568,
+      "false_redactions_per_1000_words": 1.6455847814652995,
+      "ms_per_document": 285.0731813500375
+    },
+    "en_core_web_md": {
+      "recall": 0.9927083333333333,
+      "precision": 0.9911688311688311,
+      "false_redactions_per_1000_words": 0.0937358419822006,
+      "ms_per_document": 270.6158442833119
+    },
+    "en_core_web_lg": {
+      "recall": 0.99375,
+      "precision": 0.9994767137624281,
+      "false_redactions_per_1000_words": 0.005207546776788923,
+      "ms_per_document": 266.13818381665243
+    }
+  }
+}
