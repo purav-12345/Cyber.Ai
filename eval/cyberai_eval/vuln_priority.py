@@ -40,6 +40,16 @@ def average_precision(ranked: list[bool]) -> float:
     return total / hits if hits else 0.0
 
 
+def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    """95% Wilson score interval for a proportion k / n."""
+    if n == 0:
+        return 0.0, 0.0
+    p = k / n
+    centre = (p + z * z / (2 * n)) / (1 + z * z / n)
+    half = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / (1 + z * z / n)
+    return max(0.0, centre - half), min(1.0, centre + half)
+
+
 def score(ranked: list[bool]) -> dict:
     n, positives = len(ranked), sum(ranked)
     out = {"average_precision": average_precision(ranked)}
@@ -47,11 +57,12 @@ def score(ranked: list[bool]) -> dict:
         k = max(1, round(n * b))
         found = sum(ranked[:k])
         out[f"recall_at_{b:.0%}"] = found / positives if positives else 0.0
+        out[f"recall_at_{b:.0%}_ci95"] = wilson(found, positives)
         out[f"precision_at_{b:.0%}"] = found / k
     return out
 
 
-def run(nvd: list[dict], kev_raw: bytes, epss_raw: bytes, cutoff: str, seed: int = 0) -> dict:
+def run(nvd: list[dict], kev_raw: bytes, epss_raw: bytes, cutoff: str, seeds: int = 20) -> dict:
     from app.services.risk import vulns
 
     kev = vulns.parse_kev(kev_raw)
@@ -64,15 +75,27 @@ def run(nvd: list[dict], kev_raw: bytes, epss_raw: bytes, cutoff: str, seed: int
     kev_at_cutoff = {c: v for c, v in kev.items() if c in known}
     findings = vulns.enrich([{"cve": r["cve"], "cvss": r["cvss"]} for r in rows], kev=kev_at_cutoff, epss=epss)
     label = {f.cve: f.cve in later for f in findings}
-    rng = random.Random(seed)
-    tiebreak = {f.cve: rng.random() for f in findings}  # ties broken randomly, not by CVE id
-    rankings = {
-        "random": sorted(findings, key=lambda f: tiebreak[f.cve]),
-        "cvss": sorted(findings, key=lambda f: (-(f.cvss or 0), tiebreak[f.cve])),
-        "critical-first": sorted(findings, key=lambda f: ((f.cvss or 0) < 9.0, -(f.epss or 0), tiebreak[f.cve])),
-        "epss": sorted(findings, key=lambda f: (-(f.epss or 0), tiebreak[f.cve])),
-        "cyberai": sorted(findings, key=lambda f: (*f.priority_key()[:-1], tiebreak[f.cve])),
-    }
+    names = ("random", "cvss", "critical-first", "epss", "cyberai")
+    runs: dict[str, list[dict]] = {n: [] for n in names}
+    for seed in range(seeds):  # ties (common in CVSS) broken at random; results averaged over seeds
+        rng = random.Random(seed)
+        tiebreak = {f.cve: rng.random() for f in findings}
+        keys = {
+            "random": lambda f, t=tiebreak: t[f.cve],
+            "cvss": lambda f, t=tiebreak: (-(f.cvss or 0), t[f.cve]),
+            "critical-first": lambda f, t=tiebreak: ((f.cvss or 0) < 9.0, -(f.epss or 0), t[f.cve]),
+            "epss": lambda f, t=tiebreak: (-(f.epss or 0), t[f.cve]),
+            "cyberai": lambda f, t=tiebreak: (*f.priority_key()[:-1], t[f.cve]),
+        }
+        for n in names:
+            runs[n].append(score([label[f.cve] for f in sorted(findings, key=keys[n])]))
+    positives = sum(label.values())
+    systems = {}
+    for n in names:
+        mean = {k: sum(r[k] for r in runs[n]) / seeds for k in runs[n][0] if not k.endswith("ci95")}
+        for b in BUDGETS:
+            mean[f"recall_at_{b:.0%}_ci95"] = wilson(round(mean[f"recall_at_{b:.0%}"] * positives), positives)
+        systems[n] = mean
     return {
         "cutoff": cutoff,
         "kev_catalog": catalog,
@@ -82,7 +105,8 @@ def run(nvd: list[dict], kev_raw: bytes, epss_raw: bytes, cutoff: str, seed: int
         "kev_known_at_cutoff_excluded": sum(1 for r in nvd if r["cve"] in known),
         "missing_epss": sum(f.epss is None for f in findings),
         "critical_share": sum((f.cvss or 0) >= 9.0 for f in findings) / len(findings),
-        "systems": {name: score([label[f.cve] for f in ranked]) for name, ranked in rankings.items()},
+        "tie_break_seeds": seeds,
+        "systems": systems,
     }
 
 
@@ -96,15 +120,23 @@ def to_markdown(report: dict) -> str:
         f"{report['kev_known_at_cutoff_excluded']} already in KEV were excluded. "
         f"{report['missing_epss']} had no EPSS score on the cut-off date (scored 0).",
         "",
-        "| Ranking | Later-KEV found in top 1% | top 5% | top 10% | Precision @10% | Average precision |",
+        "| Ranking | Later-KEV found in top 1% | top 5% | top 10% (95% CI) | Precision @10% | Average precision |",
         "|---|---|---|---|---|---|",
     ]
     for name, s in report["systems"].items():
         lines.append(
-            f"| {name} | {s['recall_at_1%']:.1%} | {s['recall_at_5%']:.1%} | {s['recall_at_10%']:.1%} | "
+            f"| {name} | {s['recall_at_1%']:.1%} | {s['recall_at_5%']:.1%} | {s['recall_at_10%']:.1%} "
+            f"({s['recall_at_10%_ci95'][0]:.0%}-{s['recall_at_10%_ci95'][1]:.0%}) | "
             f"{s['precision_at_10%']:.2%} | {s['average_precision']:.3f} |"
         )
-    lines += ["", f"{report['critical_share']:.1%} of the population is CVSS 9.0 or higher.", ""]
+    lines += [
+        "",
+        f"{report['critical_share']:.1%} of the population is CVSS 9.0 or higher. Ties (common in CVSS) are broken "
+        f"at random; figures are means over {report['tie_break_seeds']} tie-break seeds, intervals are Wilson 95% "
+        "intervals on the number found. CVSS scores are NVD's current ones, which may include rescoring after the "
+        "cut-off; that can only favour the CVSS ranking.",
+        "",
+    ]
     return "\n".join(lines)
 
 
