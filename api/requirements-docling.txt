@@ -1,0 +1,5 @@
+# Optional layout-aware parser (PARSER_BACKEND=docling). Heavy: installs torch (~1.5 GB).
+# Recovers headings and table rows from PDFs whose text layer has no structure,
+# at roughly 50-100x the parse time of pypdf on CPU (see eval/README.md).
+-r requirements.txt
+docling==2.156.0

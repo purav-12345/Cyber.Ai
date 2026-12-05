@@ -76,7 +76,79 @@ class FlagEverythingSystem:
         return {"needs_follow_up": True}
 
 
+class RetrievalSystem:
+    """Feature 3: structure-aware chunking + BM25 / dense / hybrid (RRF) / reranked search.
+
+    The document is chunked exactly as an upload would be; each returned chunk is
+    mapped to the labelled passages it overlaps (largest overlap first), so a
+    system is credited only for text it actually shows the user. Mean chunk
+    length is reported alongside, so larger chunks cannot inflate recall unseen.
+    """
+
+    mode = "hybrid_rerank"
+
+    def __init__(self) -> None:
+        self._cache: dict[str, object] = {}
+        self.chunk_lengths: list[int] = []
+
+    def _index(self, doc: dict):
+        from app.services.retrieval import HybridIndex, chunk_text
+
+        index = self._cache.get(doc["doc_id"])
+        if index is None:
+            self._cache.clear()  # one document at a time keeps memory flat
+            chunks = chunk_text(doc["text"], doc["doc_id"])
+            self.chunk_lengths.extend(len(c.text) for c in chunks)
+            index = HybridIndex(chunks, dense=self.mode != "bm25")
+            self._cache[doc["doc_id"]] = index
+        return index
+
+    def retrieve(self, doc: dict, question: str, k: int) -> list[str]:
+        hits = self._index(doc).search(question, k=k, mode=self.mode)
+        ranked: list[str] = []
+        for hit in hits:
+            c = hit.chunk
+            overlaps = sorted(
+                (
+                    (min(c.end, p["end"]) - max(c.start, p["start"]), p["id"])
+                    for p in doc["passages"]
+                    if min(c.end, p["end"]) > max(c.start, p["start"])
+                ),
+                reverse=True,
+            )
+            ranked.extend(pid for _, pid in overlaps if pid not in ranked)
+        return ranked
+
+    def stats(self) -> dict:
+        n = len(self.chunk_lengths)
+        return {"chunks": n, "mean_chunk_chars": sum(self.chunk_lengths) / n if n else 0.0}
+
+
+class BM25System(RetrievalSystem):
+    name = "bm25"
+    description = "Feature 3: structure-aware chunks, BM25 keyword search"
+    mode = "bm25"
+
+
+class DenseSystem(RetrievalSystem):
+    name = "dense"
+    description = "Feature 3: structure-aware chunks, bge-small-en-v1.5 embeddings (local ONNX)"
+    mode = "dense"
+
+
+class HybridSystem(RetrievalSystem):
+    name = "hybrid"
+    description = "Feature 3: BM25 + dense fused with Reciprocal Rank Fusion (k=60)"
+    mode = "hybrid"
+
+
+class HybridRerankSystem(RetrievalSystem):
+    name = "hybrid-rerank"
+    description = "Feature 3: hybrid top-20 reranked by ms-marco-MiniLM-L-6-v2 cross-encoder (local ONNX)"
+    mode = "hybrid_rerank"
+
+
 SYSTEMS = {
-    CurrentSystem.name: CurrentSystem,
-    FlagEverythingSystem.name: FlagEverythingSystem,
+    cls.name: cls
+    for cls in (CurrentSystem, FlagEverythingSystem, BM25System, DenseSystem, HybridSystem, HybridRerankSystem)
 }

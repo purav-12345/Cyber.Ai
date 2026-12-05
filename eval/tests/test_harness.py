@@ -91,3 +91,20 @@ def test_current_system_baseline_runs():
     assert result["n_pairs"] == 36
     graded = CurrentSystem().grade("Q?", "We don't have MFA.")
     assert graded["needs_follow_up"] is False  # the keyword check misses sentence negation
+
+
+def test_bm25_system_maps_chunks_to_passages():
+    from cyberai_eval.systems import BM25System
+
+    text = "# Policy\n\nAll remote access requires multi-factor authentication.\n\nBackups are taken nightly."
+    doc = {
+        "doc_id": "t",
+        "text": text,
+        "passages": [
+            {"id": "p1", "start": text.index("All"), "end": text.index("authentication.") + 15},
+            {"id": "p2", "start": text.index("Backups"), "end": len(text)},
+        ],
+    }
+    system = BM25System()
+    assert system.retrieve(doc, "How often are backups taken?", 5)[0] == "p2"
+    assert system.stats()["chunks"] == 2

@@ -33,14 +33,6 @@ def _llmware():
         raise LLMUnavailable("llmware is not installed; install requirements-ml.txt") from exc
 
 
-def parse_file(folder: Path, filename: str) -> list[dict]:
-    """Parse a document into text chunks with metadata."""
-    _llmware()
-    from llmware.parsers import Parser
-
-    return Parser().parse_one(str(folder), filename, save_history=False)
-
-
 @lru_cache(maxsize=1)
 def load_reranker_model() -> Any:
     """Load the reranker model used in the RAG process."""

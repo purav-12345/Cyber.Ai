@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import __version__
 from app.config import get_settings
 from app.middleware import SecurityMiddleware
-from app.routers import assessment, documents, health
+from app.routers import assessment, documents, health, search
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +44,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(assessment.router)
     app.include_router(documents.router)
+    app.include_router(search.router)
     return app
 
 
