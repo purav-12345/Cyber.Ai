@@ -558,6 +558,7 @@ Throughput levels off at about 6 searches/s because embedding the query and rera
 On one machine, the separate worker does not protect search latency. OCR and search compete for the same four CPUs either way. The worker keeps parsing out of the API process (a crash or a long OCR job cannot take the API down) and lets workers run on other hosts. Those effects were not measured here.
 
 **How the numbers got here.** The first load test ran with caches on, and every arm drew its queries from the same 220 sentences. Later arms therefore hit the cache, and searches looked faster while parsing than when quiet (17 ms against 160 ms). The load test now runs with caches off. One rerun overlapped with the API test suite and was discarded. The figures above come from a run with nothing else on the machine.
+
 ## Feature 2: questionnaire pre-filled from policies
 
 `python -m cyberai_eval.run --systems prefill-bm25-rules --tasks prefill --split holdout`. Results are in `reports/prefill-holdout-*.json`.
