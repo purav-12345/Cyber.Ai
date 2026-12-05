@@ -131,3 +131,61 @@ def real_seeded_gaps(system, real_docs: list[dict]) -> dict:
         "covered_domains": covered_total,
         "seconds": time.perf_counter() - started,
     }
+
+
+_GENERIC_HEADINGS = {
+    "purpose",
+    "scope",
+    "policy",
+    "definitions",
+    "overview",
+    "introduction",
+    "references",
+    "revision history",
+    "contents",
+    "table of contents",
+    "authority",
+    "applicability",
+}
+
+
+def real_section_retrieval(system, real_docs: list[dict], per_doc: int = 10, k: int = 5) -> dict:
+    """Real documents, proxy labels: a section heading is the query, its chunks are relevant.
+
+    The heading text itself is not part of any chunk, so a system has to match the
+    section's content. Generic headings ("Purpose", "Scope", ...) and sections
+    without body text are skipped. Labels are exact given the chunker's sections,
+    but the task is easier than a user's question; read it as a check that the
+    ranking transfers to real writing, not as an absolute score.
+    """
+    import re
+
+    from app.services.retrieval import HybridIndex, chunk_text
+
+    recalls, rrs, n = [], [], 0
+    started = time.perf_counter()
+    for doc in real_docs:
+        chunks = chunk_text(doc["text"], doc["doc_id"])
+        by_section: dict[str, set[str]] = {}
+        for c in chunks:
+            if c.section:
+                by_section.setdefault(c.section.split(" > ")[-1], set()).add(c.id)
+        queries = []
+        for heading, ids in by_section.items():
+            query = re.sub(r"^[\d.]+\s*", "", heading).strip()
+            if len(query.split()) >= 2 and query.lower() not in _GENERIC_HEADINGS and len(ids) < len(chunks) / 2:
+                queries.append((query, ids))
+        if not queries:
+            continue
+        index = HybridIndex(chunks, dense=system.mode != "bm25")
+        for query, relevant in queries[:per_doc]:
+            ranked = [h.chunk.id for h in index.search(query, k=k, mode=system.mode)]
+            recalls.append(1.0 if relevant & set(ranked) else 0.0)
+            rrs.append(m.reciprocal_rank(relevant, ranked))
+            n += 1
+    return {
+        "n_queries": n,
+        "hit_at_5": m.mean(recalls),
+        "mrr": m.mean(rrs),
+        "ms_per_query": 1000 * (time.perf_counter() - started) / max(n, 1),
+    }

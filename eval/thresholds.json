@@ -3,5 +3,9 @@
   "current": {
     "gap_detection.micro.f1": 0.56,
     "answer_grading.follow_up_accuracy": 0.40
+  },
+  "bm25": {
+    "retrieval.recall_at_5": 0.85,
+    "retrieval.mrr": 0.75
   }
 }

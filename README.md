@@ -99,6 +99,25 @@ The API listens on http://localhost:8000 (`/docs` for OpenAPI, `/health` for hea
 | `RATE_LIMIT_PER_MINUTE` | `60` | Requests per user per minute (Redis-backed when `REDIS_URL` is set) |
 | `MAX_UPLOAD_MB` | `20` | Maximum upload size |
 | `ENABLE_DOCS` | `1` | Serve `/docs` and `/openapi.json` |
+| `ENABLE_DENSE` | `1` | Dense (embedding) search; `0` = BM25 keyword search only, no model download |
+| `ENABLE_RERANK` | `1` | Rerank the top 20 hybrid results with a cross-encoder (better order, slower) |
+| `EMBEDDING_MODEL` | `BAAI/bge-small-en-v1.5` | Local ONNX embedding model (fastembed) |
+| `RERANKER_MODEL` | `Xenova/ms-marco-MiniLM-L-6-v2` | Local ONNX cross-encoder |
+| `MODEL_CACHE_DIR` | `DATA_DIR/models` | Where the models are downloaded once (~130 MB) |
+| `PARSER_BACKEND` | `pypdf` | `docling` for layout-aware PDF/DOCX parsing (`requirements-docling.txt`) |
+
+**Document search and cited answers**
+
+Uploads (PDF, DOCX, TXT, images via OCR) are parsed with page offsets, cleaned of running headers and footers, and split into chunks along the document's own structure (headings, paragraphs, list items). Every chunk keeps its section path, page and character span. Search combines BM25 keyword matching with dense embeddings through Reciprocal Rank Fusion, then optionally reranks the top 20 with a cross-encoder. All models run locally (ONNX on CPU), so no document text leaves the server.
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /upload` | Parse, chunk, embed and index a document; returns `document_id`, `chunks`, `pages` |
+| `GET /documents`, `DELETE /documents/{id}` | List or remove the organisation's documents (and their chunks) |
+| `POST /search` `{query, k, mode}` | Ranked passages with citations (`document`, `page`, `section`, `start`/`end`, `quote`) |
+| `POST /ask` `{question}` | Answer from the documents with citations (local LLM when available, otherwise the cited passages verbatim) |
+
+Follow-up questions in `/answer` are now grounded in the passages most relevant to the question, not in the whole last upload. See `eval/README.md` for retrieval measurements.
 
 See [SECURITY.md](SECURITY.md) for the security model.
 

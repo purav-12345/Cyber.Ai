@@ -7,11 +7,10 @@ import csv
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from app import state
 from app.auth import Principal
 from app.data.questions import sorted_questions
 from app.ratelimit import rate_limit
-from app.services import llm, uploads
+from app.services import knowledge, llm, uploads
 
 router = APIRouter(tags=["assessment"], dependencies=[Depends(rate_limit)])
 
@@ -43,7 +42,8 @@ async def process_answer(request: AnswerRequest, principal: Principal = Depends(
     if request.answer.strip().lower() in NEGATIVE_ANSWERS:
         reason = f"{request.question} received a negative response."
         try:
-            follow_up = llm.generate_follow_up_question(reason, state.get_parser_output(principal.tenant_id))
+            hits = knowledge.search(principal.tenant_id, request.question, k=3)
+            follow_up = llm.generate_follow_up_question(reason, knowledge.sources_for_llm(hits))
         except llm.LLMUnavailable as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         return {"follow_up_question": follow_up}

@@ -20,11 +20,13 @@ from cyberai_eval.paths import ANSWERS_PATH, REPORTS_DIR, SYNTH_DIR
 from cyberai_eval.real import load_real
 from cyberai_eval.systems import SYSTEMS
 
-TASKS = ("gap_detection", "answer_grading", "retrieval", "real_seeded_gaps")
+TASKS = ("gap_detection", "answer_grading", "retrieval", "real_seeded_gaps", "real_section_retrieval")
 SPLITS = {
-    # docs, retrieval controls per doc (None = all)
-    "ci": (60, 8),
-    "full": (None, None),
+    # (first doc, last doc, retrieval controls per doc (None = all)).
+    # "ci" doubles as the tuning set; "holdout" was never used for tuning.
+    "ci": (0, 60, 8),
+    "holdout": (60, None, None),
+    "full": (0, None, None),
 }
 
 
@@ -36,10 +38,10 @@ def _git_sha() -> str:
 
 
 def run(system_names: list[str], task_names: list[str], split: str) -> dict:
-    n_docs, controls_per_doc = SPLITS[split]
-    docs = synth.load_corpus(SYNTH_DIR)[:n_docs]
+    first, last, controls_per_doc = SPLITS[split]
+    docs = synth.load_corpus(SYNTH_DIR)[first:last]
     answer_items = answers_mod.load_answers(ANSWERS_PATH)
-    real_docs = load_real() if split == "full" else []
+    real_docs = load_real() if split in ("full", "holdout") else []
     report = {
         "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "git_sha": _git_sha(),
@@ -59,18 +61,23 @@ def run(system_names: list[str], task_names: list[str], split: str) -> dict:
                 "answer_grading": "grade",
                 "retrieval": "retrieve",
                 "real_seeded_gaps": "domain_gaps",
+                "real_section_retrieval": "mode",
             }[task]
-            if getattr(system, method, None) is None or (task == "real_seeded_gaps" and not real_docs):
+            if getattr(system, method, None) is None or (task.startswith("real_") and not real_docs):
                 continue
             started = time.perf_counter()
             if task == "gap_detection":
                 result[task] = tasks.gap_detection(system, docs)
             elif task == "real_seeded_gaps":
                 result[task] = tasks.real_seeded_gaps(system, real_docs)
+            elif task == "real_section_retrieval":
+                result[task] = tasks.real_section_retrieval(system, real_docs)
             elif task == "answer_grading":
                 result[task] = tasks.answer_grading(system, answer_items)
             else:
                 result[task] = tasks.retrieval(system, docs, controls_per_doc=controls_per_doc)
+                if hasattr(system, "stats"):
+                    result[task].update(system.stats())
             result[task]["wall_seconds"] = round(time.perf_counter() - started, 2)
         report["systems"][name] = result
     return report
@@ -102,6 +109,29 @@ def to_markdown(report: dict) -> str:
             f"| {f(ag.get('label_kappa'))} | {f(rt.get('recall_at_5'))} | {f(rt.get('mrr'))} "
             f"| {f(rs.get('seeded_gap_recall'))} | {f(rs.get('false_gap_rate'))} |"
         )
+    retrieval_rows = [
+        (n, r.get("retrieval", {}))
+        for n, r in report["systems"].items()
+        if r.get("retrieval") or r.get("real_section_retrieval")
+    ]
+    if retrieval_rows:
+        lines += [
+            "",
+            "**Retrieval: which chunk answers a control's question?**",
+            "",
+            "| System | Recall@1 | Recall@5 | MRR | nDCG@5 | ms/query | Mean chunk chars "
+            "| Real docs: section hit@5 | Real docs: section MRR | Real docs: ms/query |",
+            "|---|---|---|---|---|---|---|---|---|---|",
+        ]
+        for name, rt in retrieval_rows:
+            chars = rt.get("mean_chunk_chars")
+            real = report["systems"][name].get("real_section_retrieval", {})
+            real_ms = f"{real['ms_per_query']:.0f}" if real else "–"
+            lines.append(
+                f"| {name} | {f(rt.get('recall_at_1'))} | {f(rt.get('recall_at_5'))} | {f(rt.get('mrr'))} "
+                f"| {f(rt.get('ndcg_at_5'))} | {rt.get('ms_per_query', 0):.1f} | {'–' if chars is None else f'{chars:.0f}'} "
+                f"| {f(real.get('hit_at_5'))} | {f(real.get('mrr'))} | {real_ms} |"
+            )
     for name, r in report["systems"].items():
         ag = r.get("answer_grading")
         if ag:

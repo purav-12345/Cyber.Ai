@@ -67,16 +67,13 @@ def test_alg_none_token_rejected(anon_client):
 # --- V12: files and resources ------------------------------------------------
 
 
-def test_upload_filename_cannot_escape_data_dir(client, monkeypatch, tmp_path):
-    from app.services import llm
-
-    monkeypatch.setattr(llm, "parse_file", lambda folder, name: [])
+def test_upload_filename_cannot_escape_data_dir(client, tmp_path):
     escape_target = tmp_path / "escaped.pdf"
     r = client.post(
         "/upload",
         files={"file": ("../../escaped.pdf", b"%PDF-1.4\n%%EOF", "application/pdf")},
     )
-    assert r.status_code in (200, 400, 415)
+    assert r.status_code in (200, 400, 415, 422)
     assert not escape_target.exists()
     assert not (tmp_path / "data" / "escaped.pdf").exists()
 
@@ -103,32 +100,27 @@ def test_upload_enforces_size_limit(client, monkeypatch):
     assert r.status_code == 413
 
 
-def test_uploaded_files_are_encrypted_at_rest(client, monkeypatch):
+def test_uploaded_files_are_encrypted_at_rest(client, pdf_bytes):
     from app.config import get_settings
-    from app.services import llm
 
-    seen = {}
-
-    def fake_parse(folder, name):
-        seen["plaintext"] = (folder / name).read_bytes()
-        return [{"text": "chunk"}]
-
-    monkeypatch.setattr(llm, "parse_file", fake_parse)
-    marker = b"%PDF-1.4\nSECRET-NETWORK-DIAGRAM\n%%EOF"
-    assert client.post("/upload", files={"file": ("net.pdf", marker, "application/pdf")}).status_code == 200
-    assert seen["plaintext"] == marker  # the parser still sees the real document
+    marker = "SECRETNETWORKDIAGRAM firewall segmentation rules for the payments zone"
+    r = client.post("/upload", files={"file": ("net.pdf", pdf_bytes(marker), "application/pdf")})
+    assert r.status_code == 200
+    assert r.json()["chunks"] >= 1  # the parser still sees the real document
     stored = [p for p in get_settings().data_dir.rglob("*") if p.is_file()]
-    assert stored, "upload was not persisted"
-    assert all(b"SECRET-NETWORK-DIAGRAM" not in p.read_bytes() for p in stored)
+    assert any("uploads" in p.parts for p in stored), "upload was not persisted"
+    assert any(p.suffix == ".db" for p in stored), "index was not persisted"
+    # Neither the stored file nor the search index (chunk text) holds the content in clear.
+    assert all(b"SECRETNETWORKDIAGRAM" not in p.read_bytes() for p in stored)
+    assert client.post("/search", json={"query": "payments zone"}).json()["results"]
 
 
 # --- V4: access control / tenant isolation -----------------------------------
 
 
-def test_tenants_cannot_see_each_others_documents(make_client, monkeypatch):
+def test_tenants_cannot_see_each_others_documents(make_client, monkeypatch, pdf_bytes):
     from app.services import llm
 
-    monkeypatch.setattr(llm, "parse_file", lambda folder, name: [{"text": "Org A firewall rules"}])
     seen_sources = []
     monkeypatch.setattr(
         llm, "generate_follow_up_question", lambda reason, sources=None: seen_sources.append(sources) or "?"
@@ -136,12 +128,15 @@ def test_tenants_cannot_see_each_others_documents(make_client, monkeypatch):
     org_a = make_client(org_id="org_a")
     org_b = make_client(org_id="org_b")
 
-    org_a.post("/upload", files={"file": ("a.pdf", b"%PDF-1.4\n%%EOF", "application/pdf")})
+    doc = pdf_bytes("Org A firewall rules deny all inbound traffic by default.")
+    assert org_a.post("/upload", files={"file": ("a.pdf", doc, "application/pdf")}).status_code == 200
     org_b.post("/answer", json={"question": "Firewall?", "answer": "no"})
     org_a.post("/answer", json={"question": "Firewall?", "answer": "no"})
 
     assert seen_sources[0] in (None, [])  # org B sees nothing from org A
-    assert seen_sources[1] == [{"text": "Org A firewall rules"}]
+    assert "Org A firewall rules" in seen_sources[1][0]["text"]
+    assert org_b.post("/search", json={"query": "firewall rules"}).json()["results"] == []
+    assert org_b.get("/documents").json()["documents"] == []
 
 
 def test_saved_results_are_scoped_per_tenant(make_client):

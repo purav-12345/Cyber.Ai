@@ -66,12 +66,26 @@ class Settings:
     max_upload_mb: int = field(default_factory=lambda: _int(os.getenv("MAX_UPLOAD_MB"), 20))
     rate_limit_per_minute: int = field(default_factory=lambda: _int(os.getenv("RATE_LIMIT_PER_MINUTE"), 60))
 
+    # --- Retrieval ---
+    # Local ONNX models (fastembed). Downloaded once into model_cache_dir.
+    embedding_model: str = field(default_factory=lambda: os.getenv("EMBEDDING_MODEL", "BAAI/bge-small-en-v1.5"))
+    reranker_model: str = field(default_factory=lambda: os.getenv("RERANKER_MODEL", "Xenova/ms-marco-MiniLM-L-6-v2"))
+    enable_dense: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_DENSE"), True))
+    enable_rerank: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_RERANK"), True))
+    # "builtin" (pypdf / python-docx) or "docling" (layout-aware, needs requirements-docling.txt)
+    parser_backend: str = field(default_factory=lambda: os.getenv("PARSER_BACKEND", "builtin"))
+    model_cache_dir_override: str | None = field(default_factory=lambda: _env("MODEL_CACHE_DIR"))
+
     # --- Encryption at rest (Fernet key, 32 url-safe base64-encoded bytes) ---
     data_encryption_key: str | None = field(default_factory=lambda: _env("DATA_ENCRYPTION_KEY"))
 
     @property
     def max_upload_bytes(self) -> int:
         return self.max_upload_mb * 1024 * 1024
+
+    @property
+    def model_cache_dir(self) -> Path:
+        return Path(self.model_cache_dir_override) if self.model_cache_dir_override else self.data_dir / "models"
 
     @property
     def sqlalchemy_url(self) -> str:

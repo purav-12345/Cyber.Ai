@@ -72,22 +72,14 @@ def test_vulnerabilities_rejects_corrupt_pdf(client):
     assert r.status_code == 400
 
 
-def test_upload_without_llm_returns_503(client, monkeypatch, pdf_bytes):
+def test_upload_works_without_llm(client, monkeypatch, pdf_bytes):
     monkeypatch.setenv("ENABLE_LLM", "0")
     from app.config import get_settings
 
     get_settings.cache_clear()
-    r = client.post("/upload", files={"file": ("doc.pdf", pdf_bytes("hello"), "application/pdf")})
-    assert r.status_code == 503
-
-
-def test_upload_stores_parser_output(client, monkeypatch, pdf_bytes):
-    from app import state
-
-    monkeypatch.setattr(llm, "parse_file", lambda folder, name: [{"text": "a"}, {"text": "b"}])
-    r = client.post("/upload", files={"file": ("doc.pdf", pdf_bytes("hello"), "application/pdf")})
-    assert r.json()["message"] == "Document Parsed and Ready - 2 chunks"
-    assert state.get_parser_output("org_test") == [{"text": "a"}, {"text": "b"}]
+    r = client.post("/upload", files={"file": ("doc.pdf", pdf_bytes("Backups are tested monthly."), "application/pdf")})
+    assert r.status_code == 200
+    assert r.json()["chunks"] == 1
 
 
 def test_summarize(client, monkeypatch, pdf_bytes):

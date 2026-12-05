@@ -1,4 +1,4 @@
-"""Document upload, summarisation and vulnerability extraction."""
+"""Document upload, listing, summarisation and vulnerability extraction."""
 
 from __future__ import annotations
 
@@ -7,10 +7,9 @@ import logging
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 
-from app import state
 from app.auth import Principal
 from app.ratelimit import rate_limit
-from app.services import llm, securebert, uploads
+from app.services import knowledge, llm, parsing, securebert, uploads
 from app.services import text_analysis as ta
 
 router = APIRouter(tags=["documents"], dependencies=[Depends(rate_limit)])
@@ -19,18 +18,36 @@ logger = logging.getLogger(__name__)
 
 @router.post("/upload")
 async def upload_file(file: UploadFile = File(...), principal: Principal = Depends(rate_limit)) -> dict:
+    """Store (encrypted), parse and index a document for search and question answering."""
     name, extension, content = await uploads.read_validated(file)
     stored = uploads.store(principal, name, extension, content)
     try:
-        with uploads.plaintext_copy(stored) as (folder, filename):
-            chunks = llm.parse_file(folder, filename)
-    except llm.LLMUnavailable as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    except Exception as exc:
-        logger.exception("Parsing failed for upload %s", stored.id)
-        raise HTTPException(status_code=422, detail="The document could not be parsed") from exc
-    state.set_parser_output(principal.tenant_id, chunks)
-    return {"message": f"Document Parsed and Ready - {len(chunks)} chunks", "document_id": stored.id}
+        parsed = parsing.parse(content, extension)
+    except parsing.ParseError as exc:
+        stored.path.unlink(missing_ok=True)
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    doc = knowledge.add_document(principal.tenant_id, stored.id, name, extension, len(content), parsed)
+    return {
+        "message": f"Document Parsed and Ready - {doc.chunks} chunks",
+        "document_id": doc.id,
+        "chunks": doc.chunks,
+        "pages": doc.pages,
+        "parser": doc.parser,
+    }
+
+
+@router.get("/documents")
+async def list_documents(principal: Principal = Depends(rate_limit)) -> dict:
+    return {"documents": knowledge.list_documents(principal.tenant_id)}
+
+
+@router.delete("/documents/{document_id}")
+async def delete_document(document_id: str, principal: Principal = Depends(rate_limit)) -> dict:
+    if not knowledge.delete_document(principal.tenant_id, document_id):
+        raise HTTPException(status_code=404, detail="Document not found")
+    for path in uploads.tenant_dir(principal, "uploads").glob(f"{document_id}*"):
+        path.unlink(missing_ok=True)
+    return {"deleted": document_id}
 
 
 @router.post("/summarize")
