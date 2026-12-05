@@ -87,6 +87,9 @@ def _reset_caches():
     from app.services import contradictions
 
     contradictions.reset()
+    from app.services import generation
+
+    generation.reset()
     models.reset()
     local_llm.reset()
     try:
