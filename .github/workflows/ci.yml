@@ -35,6 +35,23 @@ jobs:
           name: api-coverage
           path: api/coverage.xml
 
+  security:
+    name: Security scans (Semgrep + Bandit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install semgrep bandit
+      - name: Semgrep (fails on any finding)
+        run: >-
+          semgrep scan --error --metrics=off
+          --config p/python --config p/fastapi --config p/owasp-top-ten --config p/secrets
+          api
+      - name: Bandit
+        run: bandit -r api/app api/main.py
+
   frontend:
     name: Frontend (lint + typecheck + build)
     runs-on: ubuntu-latest
@@ -59,7 +76,7 @@ jobs:
   docker:
     name: Docker images build
     runs-on: ubuntu-latest
-    needs: [api, frontend]
+    needs: [api, security, frontend]
     steps:
       - uses: actions/checkout@v4
       - run: docker compose build

@@ -48,7 +48,8 @@ def test_save_results_writes_csv(client, tmp_path):
     assert r.status_code == 200
     from app.config import get_settings
 
-    rows = list(csv.reader((get_settings().data_dir / "questions_answers.csv").open()))
+    path = next(get_settings().data_dir.rglob("questions_answers.csv"))
+    rows = list(csv.reader(path.open()))
     assert rows == [["Question", "Answer"], ["Q1", "Yes"], ["Q2", "No"]]
 
 
@@ -63,6 +64,11 @@ def test_vulnerabilities_fallback(client, pdf_file):
 
 def test_vulnerabilities_rejects_non_pdf(client):
     r = client.post("/vulnerabilities/", files={"pdf": ("x.pdf", b"not a pdf", "application/pdf")})
+    assert r.status_code == 415
+
+
+def test_vulnerabilities_rejects_corrupt_pdf(client):
+    r = client.post("/vulnerabilities/", files={"pdf": ("x.pdf", b"%PDF-1.4 garbage", "application/pdf")})
     assert r.status_code == 400
 
 
@@ -76,12 +82,12 @@ def test_upload_without_llm_returns_503(client, monkeypatch, pdf_bytes):
 
 
 def test_upload_stores_parser_output(client, monkeypatch, pdf_bytes):
-    from app.state import store
+    from app import state
 
     monkeypatch.setattr(llm, "parse_file", lambda folder, name: [{"text": "a"}, {"text": "b"}])
     r = client.post("/upload", files={"file": ("doc.pdf", pdf_bytes("hello"), "application/pdf")})
-    assert r.json() == {"message": "Document Parsed and Ready - 2 chunks"}
-    assert store.parser_output == [{"text": "a"}, {"text": "b"}]
+    assert r.json()["message"] == "Document Parsed and Ready - 2 chunks"
+    assert state.get_parser_output("org_test") == [{"text": "a"}, {"text": "b"}]
 
 
 def test_summarize(client, monkeypatch, pdf_bytes):

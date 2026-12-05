@@ -87,8 +87,18 @@ The API listens on http://localhost:8000 (`/docs` for OpenAPI, `/health` for hea
 | `DATA_DIR` | `./data` | Uploaded files and generated artefacts |
 | `DATABASE_URL` | unset | SQLAlchemy URL (Postgres in compose) |
 | `REDIS_URL` | unset | Redis URL |
-| `CORS_ORIGINS` | `*` | Comma-separated allowed origins |
+| `CORS_ORIGINS` | `http://localhost:3000` | Comma-separated allowed origins (`*` is rejected) |
 | `ENABLE_LLM` | `1` | Use llmware models (needs `requirements-ml.txt`) |
 | `ENABLE_SECUREBERT` | `0` | Load SecureBERT (needs torch + transformers) |
+| `CLERK_JWKS_URL` / `CLERK_JWT_KEY` | unset | Verify Clerk session tokens (JWKS URL or PEM public key) |
+| `CLERK_ISSUER` | unset | Expected token issuer (your Clerk Frontend API URL) |
+| `CLERK_AUTHORIZED_PARTIES` | unset | Allowed frontend origins (`azp` claim) |
+| `AUTH_DISABLED` | `0` | Local development only: accept requests without a token |
+| `DATA_ENCRYPTION_KEY` | dev key file | Fernet key encrypting uploaded documents at rest |
+| `RATE_LIMIT_PER_MINUTE` | `60` | Requests per user per minute (Redis-backed when `REDIS_URL` is set) |
+| `MAX_UPLOAD_MB` | `20` | Maximum upload size |
+| `ENABLE_DOCS` | `1` | Serve `/docs` and `/openapi.json` |
+
+See [SECURITY.md](SECURITY.md) for the security model.
 
 CI (GitHub Actions) runs API lint and tests, the frontend lint, type check and build, and builds the Docker images on every pull request.
