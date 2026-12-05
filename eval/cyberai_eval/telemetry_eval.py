@@ -77,9 +77,11 @@ def run(n_orgs: int, answers_per_org: int, tracing: bool) -> dict:
         get_settings.cache_clear()
         from app import db
         from app.services import knowledge
+        from app.services.retrieval import models
 
         db.reset()
         knowledge.reset()
+        models._caches.cache_clear()  # each organisation starts with cold caches, in both arms
         client = TestClient(app, raise_server_exceptions=False)
         exporter.clear()
         w, cpu = time.perf_counter(), time.process_time()
@@ -135,6 +137,31 @@ def run(n_orgs: int, answers_per_org: int, tracing: bool) -> dict:
     }
 
 
+def span_cost(n: int = 20000) -> dict:
+    """CPU microseconds per traced stage (span + metrics), with tracing off and on.
+
+    "On" exports through a BatchSpanProcessor, as in production, to an in-memory exporter (no network).
+    """
+    from app import telemetry
+    from app.config import get_settings
+    from opentelemetry.sdk.trace.export import BatchSpanProcessor
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+    out = {}
+    for tracing in (False, True, False, True):  # alternated, so warm-up and drift hit both
+        os.environ["ENABLE_TRACING"] = "1" if tracing else "0"
+        get_settings.cache_clear()
+        telemetry._extra_processors[:] = [BatchSpanProcessor(InMemorySpanExporter())] if tracing else []
+        telemetry.reset()
+        cpu = time.process_time()
+        for _ in range(n):
+            with telemetry.stage("bench", items=3):
+                pass
+        out.setdefault("on" if tracing else "off", []).append(1e6 * (time.process_time() - cpu) / n)
+    telemetry._extra_processors[:] = []
+    return {k: round(min(v), 1) for k, v in out.items()}
+
+
 def to_markdown(r: dict) -> str:
     on, off = r["on"], r.get("off")
     m = on["per_assessment_mean"]
@@ -169,12 +196,24 @@ def to_markdown(r: dict) -> str:
             f"- At ${price}/vCPU-hour: ${m['cpu_seconds'] * price / 3600:.4f} per assessment "
             f"(${m['llm_cpu_seconds'] * price / 3600:.4f} of it in the model)."
         )
+    sc = r.get("span_cost")
+    if sc:
+        extra = (sc["on"] - sc["off"]) * m["spans"] / 1e6
+        lines += [
+            "",
+            "## Overhead of tracing",
+            "",
+            f"One traced stage costs {sc['off']:.0f} µs of CPU with tracing off (metrics only) and {sc['on']:.0f} µs "
+            f"with tracing on: {extra:.2f} s for the {m['spans']:.0f} spans of an assessment "
+            f"({extra / m['cpu_seconds']:.3%} of its CPU).",
+        ]
     if off:
         mo = off["per_assessment_mean"]
         lines += [
             "",
-            f"Tracing overhead: CPU per assessment {mo['cpu_seconds']:.1f} s with tracing off vs "
-            f"{m['cpu_seconds']:.1f} s on ({(m['cpu_seconds'] / mo['cpu_seconds'] - 1):+.1%}).",
+            f"End to end, CPU per assessment was {mo['cpu_seconds']:.1f} s with tracing off and "
+            f"{m['cpu_seconds']:.1f} s on ({(m['cpu_seconds'] / mo['cpu_seconds'] - 1):+.1%}); the arms ran one after "
+            "the other, so this difference also contains run order and is not the cost of tracing.",
         ]
     return "\n".join(lines) + "\n"
 
@@ -185,10 +224,19 @@ def main() -> None:
     p.add_argument("--answers", type=int, default=10)
     p.add_argument("--price", type=float, action="append", default=[], help="example $ per vCPU-hour (repeatable)")
     p.add_argument("--no-overhead", action="store_true", help="skip the tracing-off comparison")
+    p.add_argument("--span-cost-only", action="store_true", help="add the span cost to an existing --out report")
     p.add_argument("--out", type=Path)
     a = p.parse_args()
     run(1, a.answers, tracing=False)  # warm-up (model loading), not counted
-    report = {"on": run(a.orgs, a.answers, tracing=True), "prices": a.price}
+    if a.span_cost_only:
+        old = json.loads(a.out.read_text())
+        old["span_cost"] = span_cost()
+        md = to_markdown(old)
+        print(md)
+        a.out.write_text(json.dumps(old, indent=2) + "\n")
+        a.out.with_suffix(".md").write_text(md)
+        return
+    report = {"on": run(a.orgs, a.answers, tracing=True), "prices": a.price, "span_cost": span_cost()}
     if not a.no_overhead:
         report["off"] = run(a.orgs, a.answers, tracing=False)
     md = to_markdown(report)
