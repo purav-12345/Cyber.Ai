@@ -13,7 +13,7 @@ from app.services.uploads import UploadTooLarge, read_limited
 
 router = APIRouter(prefix="/vendors", tags=["vendors"], dependencies=[Depends(rate_limit)])
 portal = APIRouter(prefix="/vendor-portal", tags=["vendor portal"], dependencies=[Depends(rate_limit_anonymous)])
-TOKEN = r"^[A-Za-z0-9_-]{20,64}$"
+TOKEN = r"^[A-Za-z0-9_-]{20,64}$"  # nosec B105 - a pattern for link tokens, not a password
 
 
 class NewVendor(BaseModel):
