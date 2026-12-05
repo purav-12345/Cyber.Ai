@@ -326,3 +326,18 @@ The spaCy model matters most for false redactions (held-out, same threshold):
 **Real policies.** The 31 real policies (156,112 words) have no gold labels. A first run made 756 redactions, mostly false: section numbers such as `3.4.7.1` read as IP addresses, `r2`/`A6` read as driver's licence numbers, and capitalised headings and list items ("a. Develop", "Data Breaches") read as people. After the fixes (section-number check, no driver's licence recogniser, names must be at least two proper nouns, phone numbers need 10 digits, NHS numbers need the word "NHS" nearby), 153 redactions remain (0.98 per 1,000 words). I checked a random sample of 80 of them by hand: 61 (76%) were personal data (people's names, email addresses, phone numbers). The other 19 were headings, section and rule numbers, and one company name. Those cost a few words of evidence text but leak nothing. Because these fixes were made while looking at the same documents, 76% is optimistic for new documents. Recall on real documents was not measured.
 
 **Limits.** The planted values are synthetic and appear in short sentences. Names inside tables, names written in lower case, and single first names are not tested and are likely missed. Only English is supported.
+
+## Feature 17: human review of AI grades
+
+`cyberai_eval/review_eval.py` (report: `reports/review.md`). It uses the 118 hand-written held-out answers. Each grade's confidence decides whether it is sent for review. A reviewer is assumed to correct every grade they see, so these figures are an upper bound on what review can fix.
+
+| Grader | Accuracy | Calibration error (ECE) | Reviewed below 0.7 (deployed) | Errors caught | Accuracy after review |
+|---|---|---|---|---|---|
+| rules | 78.0% | 0.106 | 52.5% | 73.1% | 94.1% |
+| cascade (rules, then local LLM) | 90.7% | 0.102 | 0% | 0% | 90.7% |
+
+- **Rules grader.** Confidence separates right from wrong. Grades below 0.6 are 69% accurate, and grades from 0.7 upward are 87.5% accurate. Reviewing the low-confidence half catches about three quarters of the errors.
+- **Cascade.** Every grade under 0.7 goes to the LLM, and the cascade reports its confidences between 0.73 and 0.85. The deployed threshold therefore sends nothing to review. At 0.8 it sends 13.6% of grades to review and catches 18% of the errors (90.7% to 92.4%). The cascade's confidence barely tracks correctness: grades in the 0.7–0.8 band are 87.5% accurate and grades in the 0.8–0.9 band are 91.2% accurate. With the cascade, review should be driven by sampling or by the cues, not by confidence alone.
+- **Explanations.** Every grade from both graders carries at least one reasoning cue.
+
+**Not measured here.** The override rate, how it changes over time, and time spent reviewing come from use (`GET /review/metrics`). None of them are simulated.
