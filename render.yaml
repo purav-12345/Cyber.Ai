@@ -11,4 +11,14 @@ services:
         value: "0"
       - key: PYTHON_VERSION
         value: "3.11.10"
+      - key: CORS_ORIGINS
+        sync: false
+      - key: CLERK_JWKS_URL
+        sync: false
+      - key: CLERK_ISSUER
+        sync: false
+      - key: CLERK_AUTHORIZED_PARTIES
+        sync: false
+      - key: DATA_ENCRYPTION_KEY
+        sync: false
     healthCheckPath: /health

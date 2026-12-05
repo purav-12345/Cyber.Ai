@@ -3,56 +3,59 @@
 from __future__ import annotations
 
 import io
-import os
+import logging
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 
-from app.config import get_settings
-from app.services import llm, securebert
+from app import state
+from app.auth import Principal
+from app.ratelimit import rate_limit
+from app.services import llm, securebert, uploads
 from app.services import text_analysis as ta
-from app.state import store
 
-router = APIRouter(tags=["documents"])
+router = APIRouter(tags=["documents"], dependencies=[Depends(rate_limit)])
+logger = logging.getLogger(__name__)
 
 
 @router.post("/upload")
-async def upload_file(file: UploadFile = File(...)) -> dict:
-    folder = get_settings().data_dir / "uploads"
-    folder.mkdir(parents=True, exist_ok=True)
-    file_path = os.path.join(folder, file.filename)
-    with open(file_path, "wb") as buffer:
-        buffer.write(await file.read())
+async def upload_file(file: UploadFile = File(...), principal: Principal = Depends(rate_limit)) -> dict:
+    name, extension, content = await uploads.read_validated(file)
+    stored = uploads.store(principal, name, extension, content)
     try:
-        store.parser_output = llm.parse_file(folder, file.filename)
-    except llm.LLMUnavailable as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    return {"message": f"Document Parsed and Ready - {len(store.parser_output)} chunks"}
-
-
-@router.post("/summarize")
-async def summarize(file: UploadFile = File(...)) -> dict:
-    folder = get_settings().data_dir / "tmp"
-    folder.mkdir(parents=True, exist_ok=True)
-    file_path = os.path.join(folder, file.filename)
-    with open(file_path, "wb") as buffer:
-        buffer.write(await file.read())
-    try:
-        return {"summary": llm.summarize_document(folder, file.filename)}
+        with uploads.plaintext_copy(stored) as (folder, filename):
+            chunks = llm.parse_file(folder, filename)
     except llm.LLMUnavailable as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"An error occurred: {exc}") from exc
+        logger.exception("Parsing failed for upload %s", stored.id)
+        raise HTTPException(status_code=422, detail="The document could not be parsed") from exc
+    state.set_parser_output(principal.tenant_id, chunks)
+    return {"message": f"Document Parsed and Ready - {len(chunks)} chunks", "document_id": stored.id}
+
+
+@router.post("/summarize")
+async def summarize(file: UploadFile = File(...), principal: Principal = Depends(rate_limit)) -> dict:
+    name, extension, content = await uploads.read_validated(file)
+    stored = uploads.store(principal, name, extension, content)
+    try:
+        with uploads.plaintext_copy(stored) as (folder, filename):
+            return {"summary": llm.summarize_document(folder, filename)}
+    except llm.LLMUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.exception("Summarisation failed for upload %s", stored.id)
+        raise HTTPException(status_code=500, detail="Summarisation failed") from exc
     finally:
-        if os.path.exists(file_path):
-            os.remove(file_path)
+        stored.path.unlink(missing_ok=True)
 
 
 @router.post("/vulnerabilities/")
 async def extract_vulnerabilities(pdf: UploadFile = File(...)) -> dict:
     """Extract candidate vulnerability terms from a PDF."""
+    _, _, content = await uploads.read_validated(pdf, allowed=uploads.PDF_ONLY)
     try:
-        doc_text = ta.extract_text_from_pdf(io.BytesIO(await pdf.read()))
+        doc_text = ta.extract_text_from_pdf(io.BytesIO(content))
     except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"Could not read PDF: {exc}") from exc
+        raise HTTPException(status_code=400, detail="Could not read PDF") from exc
     vulnerabilities, top_candidates = securebert.analyse(doc_text, ta.SECURITY_TERMS_CORPUS)
     return {"vulnerabilities": vulnerabilities, "top_candidates": top_candidates}

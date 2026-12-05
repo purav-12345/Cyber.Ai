@@ -4,8 +4,7 @@ import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Send, Upload, ChevronLeft, ChevronRight, Maximize2, Minimize2, Shield, Bell, Download } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import axios from 'axios'
-import { API_BASE_URL } from '@/lib/config'
+import { useApi } from '@/lib/api'
 import Link from 'next/link'
 import VulnerabilityReport from '../../components/VulnerabilityReport'
 import { Button } from "@/components/ui/button"
@@ -14,6 +13,7 @@ import { Progress } from "@/components/ui/progress"
 import { UserButton } from '@clerk/nextjs'
 
 const BizBot = ({ onComplete, onVulnerabilityReportGenerated }) => {
+  const api = useApi()
   const [file, setFile] = useState(null)
   const [questions, setQuestions] = useState([])
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
@@ -30,7 +30,7 @@ const BizBot = ({ onComplete, onVulnerabilityReportGenerated }) => {
   const fetchQuestions = async () => {
     setIsLoading(true)
     try {
-      const response = await axios.get(`${API_BASE_URL}/questions`)
+      const response = await api.get(`/questions`)
       setQuestions(Array.isArray(response.data.questions) ? response.data.questions : [])
       setConversation([
         { type: 'bot', content: 'Welcome to Cyber Bot! What is your name?' },
@@ -51,7 +51,7 @@ const BizBot = ({ onComplete, onVulnerabilityReportGenerated }) => {
 
     setIsLoading(true)
     try {
-      const response = await axios.post(`${API_BASE_URL}/vulnerabilities/`, formData, {
+      const response = await api.post(`/vulnerabilities/`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       })
       setVulnerabilityReport(response.data.vulnerabilities)
@@ -95,7 +95,7 @@ const BizBot = ({ onComplete, onVulnerabilityReportGenerated }) => {
       setIsLoading(true)
 
       try {
-        const response = await axios.post(`${API_BASE_URL}/answer`, {
+        const response = await api.post(`/answer`, {
           question: currentQuestion,
           answer: answer
         })

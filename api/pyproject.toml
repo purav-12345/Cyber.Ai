@@ -2,6 +2,7 @@
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q"
+markers = ["security: OWASP ASVS-oriented security regression tests"]
 
 [tool.ruff]
 line-length = 120

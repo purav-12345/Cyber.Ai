@@ -9,20 +9,37 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
 from app.config import get_settings
+from app.middleware import SecurityMiddleware
 from app.routers import assessment, documents, health
+
+logger = logging.getLogger(__name__)
 
 
 def create_app() -> FastAPI:
     settings = get_settings()
     logging.basicConfig(level=logging.INFO)
+    if settings.auth_disabled:
+        logger.warning("AUTH_DISABLED is set: unauthenticated requests are accepted. Never use in production.")
 
-    app = FastAPI(title="Cyber.AI API", version=__version__)
+    docs = settings.enable_docs
+    app = FastAPI(
+        title="Cyber.AI API",
+        version=__version__,
+        docs_url="/docs" if docs else None,
+        redoc_url="/redoc" if docs else None,
+        openapi_url="/openapi.json" if docs else None,
+    )
+    origins = [o for o in settings.cors_origins if o != "*"]
+    if len(origins) != len(settings.cors_origins):
+        logger.warning("Ignoring '*' in CORS_ORIGINS: wildcard origins are not allowed with credentials")
+    app.add_middleware(SecurityMiddleware)
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=settings.cors_origins,
+        allow_origins=origins,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+        max_age=600,
     )
     app.include_router(health.router)
     app.include_router(assessment.router)

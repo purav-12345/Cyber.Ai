@@ -20,20 +20,62 @@ def _list(value: str | None, default: list[str]) -> list[str]:
     return [item.strip() for item in value.split(",") if item.strip()]
 
 
+def _int(value: str | None, default: int) -> int:
+    try:
+        return int(value) if value else default
+    except ValueError:
+        return default
+
+
+def _env(name: str) -> str | None:
+    return os.getenv(name) or None
+
+
 @dataclass(frozen=True)
 class Settings:
     # Where uploaded files and generated artefacts are written.
     data_dir: Path = field(default_factory=lambda: Path(os.getenv("DATA_DIR", "./data")).resolve())
-    # Optional SQL database (Postgres in docker-compose, unset for local dev).
-    database_url: str | None = field(default_factory=lambda: os.getenv("DATABASE_URL") or None)
-    # Optional Redis (job queue / cache).
-    redis_url: str | None = field(default_factory=lambda: os.getenv("REDIS_URL") or None)
-    # Origins allowed by CORS.
-    cors_origins: list[str] = field(default_factory=lambda: _list(os.getenv("CORS_ORIGINS"), ["*"]))
+    # SQL database. Defaults to SQLite inside DATA_DIR; Postgres in docker-compose.
+    database_url: str | None = field(default_factory=lambda: _env("DATABASE_URL"))
+    # Optional Redis (rate limiting, job queue, cache).
+    redis_url: str | None = field(default_factory=lambda: _env("REDIS_URL"))
+    # Origins allowed by CORS. Never "*" together with credentials.
+    cors_origins: list[str] = field(default_factory=lambda: _list(os.getenv("CORS_ORIGINS"), ["http://localhost:3000"]))
     # Load SecureBERT for masked-term prediction (needs torch + transformers).
     enable_securebert: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_SECUREBERT")))
     # Load llmware models for RAG / summarisation (needs requirements-ml.txt).
     enable_llm: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_LLM"), True))
+    # Expose /docs and /openapi.json.
+    enable_docs: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_DOCS"), True))
+
+    # --- Authentication (Clerk session JWTs) ---
+    # Local development only: accept requests without a token as a fixed dev user.
+    auth_disabled: bool = field(default_factory=lambda: _bool(os.getenv("AUTH_DISABLED")))
+    # PEM public key for networkless verification (Clerk "JWT public key").
+    clerk_jwt_key: str | None = field(default_factory=lambda: _env("CLERK_JWT_KEY"))
+    # JWKS endpoint, e.g. https://<instance>.clerk.accounts.dev/.well-known/jwks.json
+    clerk_jwks_url: str | None = field(default_factory=lambda: _env("CLERK_JWKS_URL"))
+    # Expected issuer (Frontend API URL). Optional but recommended.
+    clerk_issuer: str | None = field(default_factory=lambda: _env("CLERK_ISSUER"))
+    # Allowed `azp` values (frontend origins). Empty = do not check.
+    clerk_authorized_parties: list[str] = field(
+        default_factory=lambda: _list(os.getenv("CLERK_AUTHORIZED_PARTIES"), [])
+    )
+
+    # --- Abuse protection ---
+    max_upload_mb: int = field(default_factory=lambda: _int(os.getenv("MAX_UPLOAD_MB"), 20))
+    rate_limit_per_minute: int = field(default_factory=lambda: _int(os.getenv("RATE_LIMIT_PER_MINUTE"), 60))
+
+    # --- Encryption at rest (Fernet key, 32 url-safe base64-encoded bytes) ---
+    data_encryption_key: str | None = field(default_factory=lambda: _env("DATA_ENCRYPTION_KEY"))
+
+    @property
+    def max_upload_bytes(self) -> int:
+        return self.max_upload_mb * 1024 * 1024
+
+    @property
+    def sqlalchemy_url(self) -> str:
+        return self.database_url or f"sqlite:///{self.data_dir / 'cyberai.db'}"
 
 
 @lru_cache

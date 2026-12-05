@@ -1,0 +1,327 @@
+{
+  "_note": "Public security policy documents used for evaluation. Fetched by `python -m cyberai_eval.real fetch`; raw files are not committed.",
+  "documents": [
+    {
+      "id": "oxford-isp",
+      "type": "university",
+      "publisher": "University of Oxford",
+      "url": "https://infosec.ox.ac.uk/sites/default/files/infosec/documents/media/information_security_policy.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "toledo-isp",
+      "type": "university",
+      "publisher": "University of Toledo",
+      "url": "https://www.utoledo.edu/policies/draft_policies/pdfs/3364-65-02.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "pitt-ao48",
+      "type": "university",
+      "publisher": "University of Pittsburgh",
+      "url": "https://www.policy.pitt.edu/sites/default/files/Policies/01-Administrative_and_Organization/Policy_AO_48_Information_Security.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "uportland-isp",
+      "type": "university",
+      "publisher": "University of Portland",
+      "url": "https://www.up.edu/is/files/policy-informationsecurity.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "cmu-isp",
+      "type": "university",
+      "publisher": "Carnegie Mellon University",
+      "url": "https://www.cmu.edu/iso/governance/policies/docs/InformationSecurityPolicy_FINALv1.0.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "cmu-irp",
+      "type": "university",
+      "publisher": "Carnegie Mellon University",
+      "url": "https://www.cmu.edu/iso/governance/procedures/incidentresponseplanv17.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "umanitoba-isproc",
+      "type": "university",
+      "publisher": "University of Manitoba",
+      "url": "https://umanitoba.ca/governance/sites/governance/files/2021-06/Information%20Security%20Procedure%20-%202020_02_03_0.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "unt-14002",
+      "type": "university",
+      "publisher": "University of North Texas",
+      "url": "https://policy.unt.edu/sites/default/files/14.002%20Information%20Security_0.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "londonmet-itsp",
+      "type": "university",
+      "publisher": "London Metropolitan University",
+      "url": "https://www.londonmet.ac.uk/media/london-metropolitan-university/london-met-documents/professional-service-departments/policies/IT-Security-Policy-v3.0--(1).pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "usu-irp",
+      "type": "university",
+      "publisher": "Utah State University",
+      "url": "https://www.usu.edu/compliance/privacy/files/incident-response-plan.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "wright-irp",
+      "type": "university",
+      "publisher": "Wright State University",
+      "url": "https://www.wright.edu/sites/www.wright.edu/files/page/attachments/incident-response-plan.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "ucd-irproc",
+      "type": "university",
+      "publisher": "University College Dublin",
+      "url": "https://www.ucd.ie/itservices/t4media/IT%20Security%20Incident%20Response%20Procedure%20v1.2.docx.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "case-irp",
+      "type": "university",
+      "publisher": "Case Western Reserve University",
+      "url": "https://case.edu/utech/sites/case.edu.utech/files/2018-05/Case_IR_Plan.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "berkeley-mssnd",
+      "type": "university",
+      "publisher": "UC Berkeley",
+      "url": "https://security.berkeley.edu/minimum-security-standards-networked-devices-mssnd",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "uis-isp",
+      "type": "university",
+      "publisher": "University of Illinois",
+      "url": "https://www.uis.edu/policy/information-security-policy-university-illinois",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "buffalo-irp",
+      "type": "university",
+      "publisher": "University at Buffalo",
+      "url": "https://www.buffalo.edu/ubit/policies/guidance-documents/incident-response-plan.html",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "michigan-1340",
+      "type": "us_state",
+      "publisher": "State of Michigan",
+      "url": "https://www.michigan.gov/documents/dmb/1340_193162_7.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "indiana-isf",
+      "type": "us_state",
+      "publisher": "State of Indiana",
+      "url": "https://www.in.gov/iot/files/State_of_Indiana_Information_Security_Framework_32520261224PM.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "minnesota-isps",
+      "type": "us_state",
+      "publisher": "State of Minnesota (MNIT)",
+      "url": "https://mn.gov/mnit/assets/Information%20Security%20Program%20Standard_tcm38-323782.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "arizona-8120-std",
+      "type": "us_state",
+      "publisher": "State of Arizona",
+      "url": "https://azdohs.gov/sites/default/files/statewide_standard_8120_information_security_program_v1_2.docx_0.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "arizona-p8120",
+      "type": "us_state",
+      "publisher": "State of Arizona",
+      "url": "https://azdohs.gov/sites/default/files/az_policy_p8120_-_information_security_program_0.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "nj-1802",
+      "type": "us_state",
+      "publisher": "State of New Jersey",
+      "url": "https://www.nj.gov/it/docs/ps/18-02-NJOIT_Information_Security_Policy.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "nj-1703",
+      "type": "us_state",
+      "publisher": "State of New Jersey",
+      "url": "https://nj.gov/it/docs/ps/17-03-NJOIT-Enterprise_Information_Security_Governance_Management_Policy.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "california-simm5305a",
+      "type": "us_state",
+      "publisher": "State of California (CDT)",
+      "url": "https://cdt.ca.gov/wp-content/uploads/2025/08/SIMM-5305-A-Information-Security-Program-Management-Standard-20250918-FINAL.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "oregon-plan",
+      "type": "us_state",
+      "publisher": "State of Oregon",
+      "url": "https://www.oregon.gov/eis/cyber-security-services/documents/statewideinformationsecurityplan.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "oregon-107-004-052",
+      "type": "us_state",
+      "publisher": "State of Oregon",
+      "url": "https://www.oregon.gov/eis/Documents/107-004-052%20Cyber%20Info%20Security%2020251202-policy.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "sc-program-policy",
+      "type": "us_state",
+      "publisher": "State of South Carolina",
+      "url": "https://admin.sc.gov/sites/admin/files/Documents/PMOOTIS/SC%20Statewide%20Information%20Security%20Program%20Policy.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "sc-scdis201-ir",
+      "type": "us_state",
+      "publisher": "State of South Carolina",
+      "url": "https://www.admin.sc.gov/sites/admin/files/Documents/PMOOTIS/SCDIS-201_Information_Security_and_Privacy_Incident_Response_Standards.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "nevada-s30202",
+      "type": "us_state",
+      "publisher": "State of Nevada",
+      "url": "https://www.it.nv.gov/siteassets/itnew.nv.gov/content/governance/security/s.3.02.02---information-security-policy-statement.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "washington-policies",
+      "type": "us_state",
+      "publisher": "State of Washington (WaTech)",
+      "url": "https://watech.wa.gov/sites/default/files/2024-09/03%20Policy%20and%20Standards%20Documents.pdf",
+      "license": "Publicly available; not redistributed (fetched at build time)"
+    },
+    {
+      "id": "usda-fsis-13061",
+      "type": "us_federal",
+      "publisher": "USDA FSIS",
+      "url": "https://www.fsis.usda.gov/sites/default/files/media_file/2020-07/1306.1.pdf",
+      "license": "US federal government work (public domain, 17 U.S.C. 105)"
+    },
+    {
+      "id": "fbi-irp",
+      "type": "us_federal",
+      "publisher": "FBI",
+      "url": "https://www.fbi.gov/file-repository/incident-response-policy.pdf",
+      "license": "US federal government work (public domain, 17 U.S.C. 105)"
+    },
+    {
+      "id": "gsa-ir",
+      "type": "us_federal",
+      "publisher": "GSA",
+      "url": "https://gsa.gov/system/files/Incident-Response%20%28IR%29-%5BCIO-IT-Security-01-02-Rev-21%5D-pdf.pdf",
+      "license": "US federal government work (public domain, 17 U.S.C. 105)"
+    },
+    {
+      "id": "ed-ir-2025",
+      "type": "us_federal",
+      "publisher": "US Department of Education",
+      "url": "https://www.ed.gov/media/document/2025-incident-response-standard-signed-109739.pdf",
+      "license": "US federal government work (public domain, 17 U.S.C. 105)"
+    },
+    {
+      "id": "ed-ir-2024",
+      "type": "us_federal",
+      "publisher": "US Department of Education",
+      "url": "https://ed.gov/fund/contract/about/acs/2024-ir-incident-response-standard.pdf",
+      "license": "US federal government work (public domain, 17 U.S.C. 105)"
+    },
+    {
+      "id": "ed-cyber-2023",
+      "type": "us_federal",
+      "publisher": "US Department of Education",
+      "url": "https://www2.ed.gov/fund/contract/about/acs/2023-cybersecurity-policy.pdf",
+      "license": "US federal government work (public domain, 17 U.S.C. 105)"
+    },
+    {
+      "id": "epa-cio-2150",
+      "type": "us_federal",
+      "publisher": "EPA",
+      "url": "https://19january2021snapshot.epa.gov/sites/static/files/2013-11/documents/cio-2150-3-p-01-1.pdf",
+      "license": "US federal government work (public domain, 17 U.S.C. 105)"
+    },
+    {
+      "id": "nasa-npr-2810",
+      "type": "us_federal",
+      "publisher": "NASA",
+      "url": "https://nodis3.gsfc.nasa.gov/npg_img/N_PR_2810_001F_/N_PR_2810_001F_.pdf",
+      "license": "US federal government work (public domain, 17 U.S.C. 105)"
+    },
+    {
+      "id": "gitlab-security",
+      "type": "company",
+      "publisher": "GitLab",
+      "url": "https://handbook.gitlab.com/handbook/security/",
+      "license": "GitLab Handbook, CC BY-SA 4.0 (fetched at build time)"
+    },
+    {
+      "id": "gitlab-incident-response",
+      "type": "company",
+      "publisher": "GitLab",
+      "url": "https://handbook.gitlab.com/handbook/security/security-operations/sirt/sec-incident-response/",
+      "license": "GitLab Handbook, CC BY-SA 4.0 (fetched at build time)"
+    },
+    {
+      "id": "gitlab-data-classification",
+      "type": "company",
+      "publisher": "GitLab",
+      "url": "https://handbook.gitlab.com/handbook/security/data-classification-standard/",
+      "license": "GitLab Handbook, CC BY-SA 4.0 (fetched at build time)"
+    },
+    {
+      "id": "gitlab-password-guidelines",
+      "type": "company",
+      "publisher": "GitLab",
+      "url": "https://handbook.gitlab.com/handbook/security/password-guidelines/",
+      "license": "GitLab Handbook, CC BY-SA 4.0 (fetched at build time)"
+    },
+    {
+      "id": "gitlab-access-management",
+      "type": "company",
+      "publisher": "GitLab",
+      "url": "https://handbook.gitlab.com/handbook/security/access-management-policy/",
+      "license": "GitLab Handbook, CC BY-SA 4.0 (fetched at build time)"
+    },
+    {
+      "id": "gitlab-controlled-docs",
+      "type": "company",
+      "publisher": "GitLab",
+      "url": "https://handbook.gitlab.com/handbook/security/controlled-document-procedure/",
+      "license": "GitLab Handbook, CC BY-SA 4.0 (fetched at build time)"
+    },
+    {
+      "id": "gitlab-vuln-management",
+      "type": "company",
+      "publisher": "GitLab",
+      "url": "https://handbook.gitlab.com/handbook/security/product-security/vulnerability-management/",
+      "license": "GitLab Handbook, CC BY-SA 4.0 (fetched at build time)"
+    },
+    {
+      "id": "gitlab-bcp",
+      "type": "company",
+      "publisher": "GitLab",
+      "url": "https://handbook.gitlab.com/handbook/business-technology/gitlab-business-continuity-plan/",
+      "license": "GitLab Handbook, CC BY-SA 4.0 (fetched at build time)"
+    }
+  ]
+}

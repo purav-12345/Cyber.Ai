@@ -4,26 +4,33 @@ from __future__ import annotations
 
 import csv
 
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
 
-from app.config import get_settings
+from app import state
+from app.auth import Principal
 from app.data.questions import sorted_questions
-from app.services import llm
-from app.state import store
+from app.ratelimit import rate_limit
+from app.services import llm, uploads
 
-router = APIRouter(tags=["assessment"])
+router = APIRouter(tags=["assessment"], dependencies=[Depends(rate_limit)])
 
 NEGATIVE_ANSWERS = {"no", "not", "none", "never", "nope", "negative"}
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
 
 class AnswerRequest(BaseModel):
-    question: str
-    answer: str
+    question: str = Field(max_length=2000)
+    answer: str = Field(max_length=10000)
 
 
 class SaveResultsRequest(BaseModel):
-    results: dict[str, str]
+    results: dict[str, str] = Field(max_length=500)
+
+
+def csv_safe(value: str) -> str:
+    """Neutralise spreadsheet formula injection (OWASP CSV injection)."""
+    return f"'{value}" if value.startswith(_FORMULA_PREFIXES) else value
 
 
 @router.get("/questions")
@@ -32,11 +39,11 @@ async def get_questions() -> dict:
 
 
 @router.post("/answer")
-async def process_answer(request: AnswerRequest) -> dict:
+async def process_answer(request: AnswerRequest, principal: Principal = Depends(rate_limit)) -> dict:
     if request.answer.strip().lower() in NEGATIVE_ANSWERS:
         reason = f"{request.question} received a negative response."
         try:
-            follow_up = llm.generate_follow_up_question(reason, store.parser_output or [])
+            follow_up = llm.generate_follow_up_question(reason, state.get_parser_output(principal.tenant_id))
         except llm.LLMUnavailable as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         return {"follow_up_question": follow_up}
@@ -44,10 +51,10 @@ async def process_answer(request: AnswerRequest) -> dict:
 
 
 @router.post("/save_results")
-async def save_results(request: SaveResultsRequest) -> dict:
-    path = get_settings().data_dir / "questions_answers.csv"
+async def save_results(request: SaveResultsRequest, principal: Principal = Depends(rate_limit)) -> dict:
+    path = uploads.tenant_dir(principal) / "questions_answers.csv"
     with path.open("w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow(["Question", "Answer"])
-        writer.writerows(request.results.items())
+        writer.writerows((csv_safe(q), csv_safe(a)) for q, a in request.results.items())
     return {"message": f"Results saved to {path.name}"}
