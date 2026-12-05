@@ -11,6 +11,7 @@ Two local graders, no external API:
 
 from __future__ import annotations
 
+import copy
 import logging
 
 from app.config import get_settings
@@ -57,7 +58,7 @@ def grade(question: str, answer: str, context: str | None = None, strategy: str 
         if withheld:
             logger.warning("Possible prompt injection in a policy excerpt; withheld from the LLM")
     try:
-        second = local_llm.grade(question, answer, context)
+        second = _cached_llm_grade(question, answer, context)
     except local_llm.LocalLLMUnavailable as exc:
         logger.warning("%s; using rule-based grade", exc)
         return first
@@ -66,3 +67,20 @@ def grade(question: str, answer: str, context: str | None = None, strategy: str 
         return first
     second.cues = [*second.cues, f"rules suggested {first.label} ({first.confidence:.2f})"]
     return second
+
+
+def _cached_llm_grade(question: str, answer: str, context: str | None) -> Grade:
+    """The local LLM's grade, cached (feature 23): re-drafting or re-grading unchanged text costs nothing.
+
+    The key covers everything that changes the model's input or the model itself. Errors are not cached.
+    """
+    from app.services.retrieval import models
+
+    s = get_settings()
+    cache = models._caches()["grade"]
+    key = models._key("\x1f".join((s.grader_model_repo, s.grader_model_file, question, answer, context or "")))
+    hit = cache.get(key)
+    if hit is None:
+        hit = local_llm.grade(question, answer, context)
+        cache.put(key, hit)
+    return copy.deepcopy(hit)

@@ -1,0 +1,300 @@
+{
+  "machine": {
+    "cpus": 4,
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "python": "3.11.18"
+  },
+  "id": "d5066119",
+  "quant": [
+    {
+      "file": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+      "size_mb": 1066,
+      "load_seconds": 3.43,
+      "rss_mb": 1796,
+      "tokens_per_second": 18.6,
+      "answers": 118,
+      "accuracy": 0.9067796610169492,
+      "invalid_outputs": 0,
+      "grade_seconds_median": 2.7,
+      "grade_seconds_p95": 3.59
+    },
+    {
+      "file": "qwen2.5-1.5b-instruct-q5_k_m.gguf",
+      "size_mb": 1226,
+      "load_seconds": 6.77,
+      "rss_mb": 1360,
+      "tokens_per_second": 15.8,
+      "answers": 118,
+      "accuracy": 0.9322033898305084,
+      "invalid_outputs": 0,
+      "grade_seconds_median": 3.08,
+      "grade_seconds_p95": 3.94
+    },
+    {
+      "file": "qwen2.5-1.5b-instruct-q8_0.gguf",
+      "size_mb": 1807,
+      "load_seconds": 9.85,
+      "rss_mb": 1941,
+      "tokens_per_second": 11.4,
+      "answers": 118,
+      "accuracy": 0.923728813559322,
+      "invalid_outputs": 0,
+      "grade_seconds_median": 3.41,
+      "grade_seconds_p95": 4.28
+    },
+    {
+      "file": "qwen2.5-1.5b-instruct-fp16.gguf",
+      "size_mb": 3395,
+      "load_seconds": 15.17,
+      "rss_mb": 2879,
+      "tokens_per_second": 8.8,
+      "answers": 118,
+      "accuracy": 0.9322033898305084,
+      "invalid_outputs": 0,
+      "grade_seconds_median": 4.42,
+      "grade_seconds_p95": 5.61
+    }
+  ],
+  "assessment": {
+    "off": {
+      "caches": false,
+      "steps": [
+        {
+          "step": "upload document 1",
+          "seconds": 10.8,
+          "cpu_seconds": 11.93
+        },
+        {
+          "step": "upload document 2",
+          "seconds": 0.76,
+          "cpu_seconds": 1.78
+        },
+        {
+          "step": "upload document 3",
+          "seconds": 0.46,
+          "cpu_seconds": 1.32
+        },
+        {
+          "step": "coverage heat map",
+          "seconds": 15.14,
+          "cpu_seconds": 20.95
+        },
+        {
+          "step": "draft answers (prefill)",
+          "seconds": 208.33,
+          "cpu_seconds": 231.94
+        },
+        {
+          "step": "coverage heat map again",
+          "seconds": 11.18,
+          "cpu_seconds": 14.81
+        },
+        {
+          "step": "upload one more document",
+          "seconds": 0.73,
+          "cpu_seconds": 1.81
+        },
+        {
+          "step": "coverage after the new document",
+          "seconds": 16.88,
+          "cpu_seconds": 22.09
+        },
+        {
+          "step": "draft answers again",
+          "seconds": 222.86,
+          "cpu_seconds": 247.4
+        }
+      ],
+      "total_seconds": 487.1,
+      "total_cpu_seconds": 554.0,
+      "cache_stats": {
+        "passage": {
+          "entries": 0,
+          "capacity": 0,
+          "hits": 0,
+          "misses": 1159,
+          "hit_rate": 0.0
+        },
+        "query": {
+          "entries": 0,
+          "capacity": 0,
+          "hits": 0,
+          "misses": 96,
+          "hit_rate": 0.0
+        },
+        "rerank": {
+          "entries": 0,
+          "capacity": 0,
+          "hits": 0,
+          "misses": 1920,
+          "hit_rate": 0.0
+        },
+        "grade": {
+          "entries": 0,
+          "capacity": 0,
+          "hits": 0,
+          "misses": 44,
+          "hit_rate": 0.0
+        }
+      }
+    },
+    "on": {
+      "caches": true,
+      "steps": [
+        {
+          "step": "upload document 1",
+          "seconds": 9.93,
+          "cpu_seconds": 10.86
+        },
+        {
+          "step": "upload document 2",
+          "seconds": 0.7,
+          "cpu_seconds": 1.62
+        },
+        {
+          "step": "upload document 3",
+          "seconds": 0.37,
+          "cpu_seconds": 0.93
+        },
+        {
+          "step": "coverage heat map",
+          "seconds": 15.51,
+          "cpu_seconds": 21.16
+        },
+        {
+          "step": "draft answers (prefill)",
+          "seconds": 222.5,
+          "cpu_seconds": 246.89
+        },
+        {
+          "step": "coverage heat map again",
+          "seconds": 10.6,
+          "cpu_seconds": 10.93
+        },
+        {
+          "step": "upload one more document",
+          "seconds": 0.75,
+          "cpu_seconds": 1.7
+        },
+        {
+          "step": "coverage after the new document",
+          "seconds": 14.65,
+          "cpu_seconds": 16.82
+        },
+        {
+          "step": "draft answers again",
+          "seconds": 75.66,
+          "cpu_seconds": 82.5
+        }
+      ],
+      "total_seconds": 350.7,
+      "total_cpu_seconds": 393.4,
+      "cache_stats": {
+        "passage": {
+          "entries": 730,
+          "capacity": 50000,
+          "hits": 371,
+          "misses": 788,
+          "hit_rate": 0.32
+        },
+        "query": {
+          "entries": 48,
+          "capacity": 10000,
+          "hits": 48,
+          "misses": 48,
+          "hit_rate": 0.5
+        },
+        "rerank": {
+          "entries": 1050,
+          "capacity": 50000,
+          "hits": 735,
+          "misses": 1185,
+          "hit_rate": 0.383
+        },
+        "grade": {
+          "entries": 28,
+          "capacity": 20000,
+          "hits": 16,
+          "misses": 28,
+          "hit_rate": 0.364
+        }
+      }
+    },
+    "documents": [
+      "syn-0060",
+      "syn-0061",
+      "syn-0062",
+      "syn-0063"
+    ],
+    "words": 3165
+  },
+  "load": {
+    "levels": [
+      {
+        "concurrency": 1,
+        "requests": 80,
+        "errors": 0,
+        "per_second": 5.28,
+        "ms_median": 158,
+        "ms_p95": 192
+      },
+      {
+        "concurrency": 4,
+        "requests": 80,
+        "errors": 0,
+        "per_second": 6.03,
+        "ms_median": 595,
+        "ms_p95": 686
+      },
+      {
+        "concurrency": 16,
+        "requests": 80,
+        "errors": 0,
+        "per_second": 5.48,
+        "ms_median": 2837,
+        "ms_p95": 2933
+      }
+    ],
+    "during_parsing": {
+      "thread": {
+        "quiet": {
+          "concurrency": 4,
+          "requests": 80,
+          "errors": 0,
+          "per_second": 5.59,
+          "ms_median": 652,
+          "ms_p95": 734
+        },
+        "while_parsing": {
+          "concurrency": 4,
+          "requests": 80,
+          "errors": 0,
+          "per_second": 3.42,
+          "ms_median": 1064,
+          "ms_p95": 1531
+        },
+        "scans_parsed": 5
+      },
+      "rq": {
+        "quiet": {
+          "concurrency": 4,
+          "requests": 80,
+          "errors": 0,
+          "per_second": 5.78,
+          "ms_median": 619,
+          "ms_p95": 792
+        },
+        "while_parsing": {
+          "concurrency": 4,
+          "requests": 80,
+          "errors": 0,
+          "per_second": 3.1,
+          "ms_median": 1225,
+          "ms_p95": 1636
+        },
+        "scans_parsed": 2
+      }
+    }
+  },
+  "peak_rss_mb_this_process": 119
+}

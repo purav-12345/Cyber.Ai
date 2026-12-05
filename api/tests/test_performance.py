@@ -89,7 +89,7 @@ def test_cache_size_limits_and_switch_off(fakes, monkeypatch):
 
 def test_performance_endpoint(client):
     body = client.get("/health/performance").json()
-    assert set(body["caches"]) == {"passage", "query", "rerank"}
+    assert set(body["caches"]) == {"passage", "query", "rerank", "grade"}
     assert body["job_queue"]["backend"] == "thread" and body["process"]["cpu_seconds"] > 0
 
 
@@ -133,3 +133,28 @@ def test_worker_refuses_paths_outside_the_data_dir(client):
         session.add(ParseJob(id="evil", tenant_id="org_test", filename="a.txt", status="queued", extension=".txt"))
     jobs.run_queued("evil", "org_test", "u", "a.txt", ".txt", "../../etc/passwd")
     assert client.get("/jobs/evil").json()["status"] == "failed"
+
+
+def test_llm_grades_are_cached_but_errors_are_not(monkeypatch):
+    from app.services import grading
+    from app.services.grading import local_llm
+    from app.services.retrieval import models
+
+    calls = []
+
+    def fake(question, answer, context=None):
+        calls.append(answer)
+        if answer.startswith("bad"):
+            raise local_llm.InvalidOutput("nope")
+        return grading.Grade("partial", 2, 0.8, method="local_llm", cues=["c"])
+
+    models.reset()
+    monkeypatch.setattr(local_llm, "grade", fake)
+    a = grading.grade("Do you review access?", "We look at it sometimes.", strategy="llm")
+    a.cues.append("changed by the caller")
+    b = grading.grade("Do you review access?", "We look at it sometimes.", strategy="llm")
+    assert b.label == "partial" and "changed by the caller" not in b.cues and len(calls) == 1
+    grading.grade("Do you review access?", "bad output", strategy="llm")
+    grading.grade("Do you review access?", "bad output", strategy="llm")
+    assert len(calls) == 3 and models.cache_stats()["grade"]["hits"] == 1
+    models.reset()

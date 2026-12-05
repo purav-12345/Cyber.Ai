@@ -9,7 +9,7 @@ Three measurements, each on held-out data:
 * ``assessment``: one organisation's assessment through the API, step by step
   (upload and index documents, coverage heat map, drafted answers, a repeat
   view, then one more document and a re-assessment), with the embedding and
-  reranker caches on and off. Reports wall time and CPU seconds per step.
+  reranker and grade caches on and off. Reports wall time and CPU seconds per step.
 * ``load``: the API under concurrent searches, served by uvicorn in its own
   process. Then the same searches while scanned PDFs are OCR'd in the
   background, once with parsing in the API process (``JOB_QUEUE=thread``) and
@@ -163,6 +163,7 @@ def assessment_once(caches: bool, docs: list[dict]) -> dict:
             "DATA_DIR": tempfile.mkdtemp(prefix="perf-"),
             "EMBED_CACHE_SIZE": "50000" if caches else "0",
             "RERANK_CACHE_SIZE": "50000" if caches else "0",
+            "GRADE_CACHE_SIZE": "20000" if caches else "0",
         }
     )
     get_settings.cache_clear()
@@ -245,6 +246,11 @@ class _Server:
             "RATE_LIMIT_PER_MINUTE": "1000000",
             "DATA_DIR": self.data,
             "JOB_QUEUE": queue,
+            # Caches off: every arm reuses sentences from the same documents, and cached answers from an
+            # earlier arm would make later arms look faster.
+            "EMBED_CACHE_SIZE": "0",
+            "RERANK_CACHE_SIZE": "0",
+            "GRADE_CACHE_SIZE": "0",
             "PYTHONPATH": str(API_DIR),
             "NO_PROXY": "127.0.0.1,localhost",
         }
@@ -333,14 +339,17 @@ def _searches(server: _Server, queries: list[str], concurrency: int) -> dict:
     }
 
 
-def _queries(docs: list[dict], n: int, seed: int) -> list[str]:
+def _queries(docs: list[dict], n: int, part: int) -> list[str]:
+    """The ``part``-th block of ``n`` sentences from a fixed shuffle (blocks overlap when the pool is short;
+    the load server runs with caches off, so repeats cost the same)."""
     import random
 
     from app.services.coverage import sentences
 
     pool = [s for d in docs for s in sentences(d["text"]) if 6 <= len(s.split()) <= 25]
-    random.Random(seed).shuffle(pool)
-    return pool[:n]
+    random.Random(0).shuffle(pool)
+    start = (part * n) % max(1, len(pool) - n + 1)
+    return pool[start : start + n]
 
 
 def _scan_pdf(text: str) -> bytes:
@@ -364,9 +373,9 @@ def load(n_requests: int, levels: tuple[int, ...]) -> dict:
             server.http.post("/search", json={"query": "warm up the models"})
             if queue == "thread":  # plain search throughput does not depend on the parse queue
                 for i, c in enumerate(levels):
-                    out["levels"].append(_searches(server, _queries(docs, n_requests, seed=i), c))
+                    out["levels"].append(_searches(server, _queries(docs, n_requests, part=i), c))
                     print(queue, out["levels"][-1], flush=True)
-            quiet = _searches(server, _queries(docs, n_requests, seed=100), 4)
+            quiet = _searches(server, _queries(docs, n_requests, part=len(levels)), 4)
             stop = threading.Event()
             parsed = [0]
 
@@ -382,7 +391,7 @@ def load(n_requests: int, levels: tuple[int, ...]) -> dict:
             t = threading.Thread(target=parse_loop)
             t.start()
             time.sleep(3)
-            busy = _searches(server, _queries(docs, n_requests, seed=200), 4)
+            busy = _searches(server, _queries(docs, n_requests, part=len(levels) + 1), 4)
             stop.set()
             t.join()
             out["during_parsing"][queue] = {"quiet": quiet, "while_parsing": busy, "scans_parsed": parsed[0]}

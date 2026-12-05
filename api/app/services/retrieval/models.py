@@ -98,6 +98,7 @@ def _caches() -> dict[str, _LRU]:
         "passage": _LRU(settings.embed_cache_size),
         "query": _LRU(min(settings.embed_cache_size, 10_000)),
         "rerank": _LRU(settings.rerank_cache_size),
+        "grade": _LRU(settings.grade_cache_size),  # used by app.services.grading
     }
 
 
