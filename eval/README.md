@@ -300,3 +300,29 @@ OCR is fast only with Tesseract limited to one thread. With its default OpenMP t
 The machine was heavily loaded during this run (load average about 10 on 4 cores, with other evaluations running), so the model times are pessimistic. Most of the wait before the first token is the model reading the prompt (passages and history). The first version of the chat prompt made the model answer with a bare citation ("[1]"); the prompt now asks for full sentences. Answer quality was checked by hand on a few answers from tuning documents only, not measured.
 
 Not measured here: parse success on real users' uploads, and chat latency in production. Both are reported live (`GET /jobs/metrics`, `GET /chat/metrics`).
+
+## Feature 21: redaction of personal data and secrets
+
+`cyberai_eval/redaction_eval.py` (report: `reports/redaction.md`).
+
+**Test set.** Eight sentences carrying a personal value or a secret were planted at paragraph breaks of every synthetic policy: 1,920 values in the 240 held-out policies. Values come from Faker (seeded) or random generators in each secret's real format (`ghp_…` and Slack/Stripe tokens, `AKIA…` keys, well-formed JWTs, PEM private keys, Luhn-valid cards). The tuning split (60 policies) uses different sentence templates from the held-out split. The spaCy model and the Presidio threshold were chosen on the tuning split.
+
+| | Recall (fully removed) | Partly removed | Precision | False redactions per 1,000 words of clean text |
+|---|---|---|---|---|
+| Held-out (spaCy `en_core_web_lg`, threshold 0.4) | 99.4% | 0.1% | 99.9% | 0.01 |
+
+Every planted API token, AWS key, card number, email address, IBAN, IP address, JWT, password, private key and SSN was removed; people's names 94.9%, phone numbers 97.6%. Redaction leaves search unaffected: BM25 recall@5 for the control questions is 84.4% unredacted and 84.3% redacted. It takes about 0.27 s per policy.
+
+The spaCy model matters most for false redactions (held-out, same threshold):
+
+| spaCy model | Installed size | Precision | False redactions per 1,000 words |
+|---|---|---|---|
+| `en_core_web_sm` | 15 MB | 85.8% | 1.65 |
+| `en_core_web_md` | 55 MB | 99.1% | 0.09 |
+| `en_core_web_lg` (default) | 425 MB | 99.9% | 0.01 |
+
+**How the numbers got here.** The first held-out run removed 96.2% of planted values. Payment cards (73%) and phone numbers (88%) were the weak types. Looking at the misses on the tuning split, Presidio's card pattern predates Mastercard's 2-series and Maestro ranges, `db_password = ...` was missed because of the underscore, and Faker phone numbers with unassigned area codes or extensions were rejected by the phone library. Patterns for those were added, and the held-out set was run again (the figures above). The second run therefore saw held-out results once before; the fixes were made from tuning-split errors only.
+
+**Real policies.** The 31 real policies (156,112 words) have no gold labels. A first run made 756 redactions, mostly false: section numbers such as `3.4.7.1` read as IP addresses, `r2`/`A6` read as driver's licence numbers, and capitalised headings and list items ("a. Develop", "Data Breaches") read as people. After the fixes (section-number check, no driver's licence recogniser, names must be at least two proper nouns, phone numbers need 10 digits, NHS numbers need the word "NHS" nearby), 153 redactions remain (0.98 per 1,000 words). I checked a random sample of 80 of them by hand: 61 (76%) were personal data (people's names, email addresses, phone numbers). The other 19 were headings, section and rule numbers, and one company name. Those cost a few words of evidence text but leak nothing. Because these fixes were made while looking at the same documents, 76% is optimistic for new documents. Recall on real documents was not measured.
+
+**Limits.** The planted values are synthetic and appear in short sentences. Names inside tables, names written in lower case, and single first names are not tested and are likely missed. Only English is supported.

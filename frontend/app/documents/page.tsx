@@ -17,6 +17,7 @@ type DocumentInfo = {
   pages: number | null;
   characters: number;
   parser: string;
+  redactions?: Record<string, number>;
   created_at: string;
 };
 
@@ -214,6 +215,21 @@ export default function DocumentsPage() {
                       {doc.pages ? `${doc.pages} pages · ` : ""}
                       {new Date(doc.created_at).toLocaleDateString()}
                     </p>
+                    {doc.redactions &&
+                      Object.keys(doc.redactions).length > 0 && (
+                        <p
+                          className="text-xs text-emerald-700"
+                          title="Replaced with placeholders before indexing; the AI never sees these values"
+                        >
+                          Redacted:{" "}
+                          {Object.entries(doc.redactions)
+                            .map(
+                              ([type, n]) =>
+                                `${n} ${type.toLowerCase().replaceAll("_", " ")}`,
+                            )
+                            .join(", ")}
+                        </p>
+                      )}
                   </div>
                   <Button
                     variant="ghost"
