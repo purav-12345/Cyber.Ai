@@ -16,16 +16,38 @@ import logging
 import os
 import re
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
 from app.config import get_settings
 
+
 # Tesseract's OpenMP threads slow it down badly when the CPU is shared (measured: one scanned page took
 # over 2 minutes with them and about 1 s without on a loaded 4-core host). Parallelism comes from
-# PARSE_WORKERS instead.
-os.environ.setdefault("OMP_THREAD_LIMIT", "1")
+# PARSE_WORKERS instead. The limit is set only in the environment of the tesseract subprocess: set on
+# this process, it would also cap llama.cpp's OpenMP threads and run the local models on one core.
+class _TesseractEnv(Mapping):
+    """os.environ, read live, with OMP_THREAD_LIMIT=1 unless already set."""
+
+    def __getitem__(self, key: str) -> str:
+        if key == "OMP_THREAD_LIMIT":
+            return os.environ.get(key, "1")
+        return os.environ[key]
+
+    def __iter__(self):
+        return iter({*os.environ, "OMP_THREAD_LIMIT"})
+
+    def __len__(self) -> int:
+        return len({*os.environ, "OMP_THREAD_LIMIT"})
+
+
+def _pytesseract():
+    import pytesseract
+
+    pytesseract.pytesseract.environ = _TesseractEnv()  # pytesseract passes this mapping to subprocess
+    return pytesseract
+
 
 logger = logging.getLogger(__name__)
 
@@ -89,7 +111,7 @@ MIN_PAGE_CHARS = 20
 
 
 def _ocr_page(pdf, index: int) -> str:
-    import pytesseract
+    pytesseract = _pytesseract()
 
     page = pdf[index]
     image = page.render(scale=get_settings().ocr_dpi / 72).to_pil()
@@ -178,7 +200,7 @@ def _docx(content: bytes) -> ParsedDocument:
 
 def _image(content: bytes) -> ParsedDocument:
     try:
-        import pytesseract
+        pytesseract = _pytesseract()
         from PIL import Image
 
         text = pytesseract.image_to_string(Image.open(io.BytesIO(content)))
