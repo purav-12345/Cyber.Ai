@@ -198,6 +198,14 @@ Controls are linked to MITRE ATT&CK in a knowledge graph: `(:AssetType)-[:PROTEC
 
 With `NEO4J_URI` set (the Docker stack runs Neo4j 5) the graph is loaded into Neo4j and exposure is computed in Cypher. Without it, the same queries run on an in-memory copy. The ATT&CK / D3FEND extract (`api/app/data/attack/attack_extract.json`) is rebuilt by `api/scripts/build_attack_extract.py`. The control → mitigation mapping (`control_mitigations.json`) is Cyber.AI's own: 32 of 48 controls map to 24 ATT&CK mitigations. Governance, physical-security and response controls have no ATT&CK Enterprise mitigation. MITRE ATT&CK® and D3FEND™ are © The MITRE Corporation, and ATT&CK is used under its [terms of use](https://attack.mitre.org/resources/legal-and-branding/terms-of-use/).
 
+**Risk in money and likelihood**
+
+`POST /risk/assessment` turns the answers into expected annual loss with a FAIR-style Monte Carlo simulation (10,000 simulated years). For each loss scenario (ransomware, account takeover, business email compromise, web application breach, cloud misconfiguration, insider misuse, outage, lost device, physical intrusion), threat event frequency, vulnerability and loss per event are ranges (minimum, most likely, maximum) sampled from PERT distributions. Each control in place lowers the vulnerability of the scenarios it affects ("partial" counts half). The response gives expected annual loss, the P90 and P95 years, a loss exceedance curve, each scenario's share, and every missing control ranked by how much expected loss fixing it would remove. All what-ifs reuse the same random draws, so those differences are not simulation noise.
+
+The default scenario ranges (`api/app/data/risk_scenarios.json`, also at `GET /risk/scenarios`) are illustrative starting points, not industry statistics, and the page says so. Send your own calibrated estimates in the request's `scenarios` to get figures worth quoting.
+
+Technical findings are ranked by evidence of exploitation rather than severity alone. `POST /risk/findings` (JSON) or `POST /risk/findings/upload` (a scanner CSV with `cve` and optional `asset` and `cvss` columns) puts CVEs on CISA's Known Exploited Vulnerabilities catalogue first (ransomware-linked ones first, with CISA's due date), then orders by FIRST EPSS probability of exploitation in the next 30 days, then by CVSS. Both feeds are public and downloaded whole, so no finding leaves the server. Refresh them daily with `python api/scripts/refresh_threat_intel.py` (or set `ENABLE_INTEL_REFRESH=true` to allow `POST /risk/intel/refresh`). `eval/README.md` backtests this ordering against CVSS-only ranking. `/risk` in the frontend shows both.
+
 See [SECURITY.md](SECURITY.md) for the security model.
 
 CI (GitHub Actions) runs API lint and tests, the frontend lint, type check and build, and builds the Docker images on every pull request.

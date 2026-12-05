@@ -5,10 +5,11 @@ from __future__ import annotations
 import csv
 import io
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
 from app.auth import Principal
+from app.config import get_settings
 from app.ratelimit import rate_limit
 from app.services import controls, uploads
 from app.services.risk import fair, vulns
@@ -105,10 +106,12 @@ async def intel_status() -> dict:
 
 
 @router.post("/intel/refresh")
-async def intel_refresh(confirm: bool = Query(default=False)) -> dict:
-    """Download the current CISA KEV catalogue and FIRST EPSS scores."""
-    if not confirm:
-        raise HTTPException(status_code=400, detail="Pass confirm=true to download the KEV and EPSS feeds")
+async def intel_refresh() -> dict:
+    """Download the current CISA KEV catalogue and FIRST EPSS scores (when ENABLE_INTEL_REFRESH is set)."""
+    if not get_settings().enable_intel_refresh:
+        raise HTTPException(
+            status_code=403, detail="Feed refresh is disabled; an operator runs scripts/refresh_threat_intel.py"
+        )
     try:
         return vulns.refresh()
     except OSError as exc:

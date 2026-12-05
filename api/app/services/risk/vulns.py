@@ -134,8 +134,12 @@ class Finding:
         }
 
 
-def enrich(items: list[dict]) -> list[Finding]:
-    kev, epss, _ = _load()
+def enrich(items: list[dict], kev: dict | None = None, epss: dict | None = None) -> list[Finding]:
+    """Attach KEV and EPSS data (the cached feeds unless given) to findings."""
+    if kev is None or epss is None:
+        cached_kev, cached_epss, _ = _load()
+        kev = cached_kev if kev is None else kev
+        epss = cached_epss if epss is None else epss
     out = []
     for item in items:
         cve = str(item.get("cve", "")).strip().upper()

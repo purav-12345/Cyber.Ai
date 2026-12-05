@@ -143,7 +143,7 @@ def test_findings_endpoints(client, intel):
     body = client.post("/risk/findings/upload", files={"file": ("scan.csv", csv_bytes, "text/csv")}).json()
     assert body["findings"][0]["cve"] == "CVE-2023-0002" and body["findings"][0]["asset"] == "db01"
     assert client.post("/risk/findings", json={"findings": [{"cve": "x"}]}).status_code == 422
-    assert client.post("/risk/intel/refresh").status_code == 400
+    assert client.post("/risk/intel/refresh").status_code == 403
     assert client.get("/risk/intel").json()["kev_entries"] == 2
 
 
