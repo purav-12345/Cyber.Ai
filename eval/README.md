@@ -132,3 +132,21 @@ python -m cyberai_eval.vuln_priority --nvd nvd_2023.json --kev kev.json --epss e
 `nvd_2023.json` holds `{"cve", "published", "cvss", "status"}` records fetched from the NVD CVE API 2.0 (published 2023-01-01 to 2023-12-31, primary CVSS v3.x base score). `kev.json` is CISA's catalogue. The EPSS file for a date is `https://epss.empiricalsecurity.com/epss_scores-2024-01-01.csv.gz`.
 
 **Expected annual loss (FAIR).** No ground truth exists for loss figures, so only the simulation itself is checked. With the illustrative default scenarios and no controls in place, expected annual loss is $1.91M (P90 year $3.86M). Across 10 random seeds of 10,000 simulated years, the coefficient of variation is 0.8%. The top three fixes are the same in every seed (VULN-02 patching, AUTH-01 MFA, BCDR-01 offline backups), and they cut expected loss by 47%, to $1.01M. A full assessment with every what-if takes at most 1.5 s. Those amounts follow from the illustrative ranges and are not a measurement of any organisation: calibrate the scenarios before using them.
+
+## Feature 9: remediation plan
+
+`cyberai_eval/plan_eval.py` replays the 240 held-out organisations with their true control states. It follows each ordering of their open actions until an effort budget runs out, stopping at the first action that no longer fits. The "flat list" is what the app showed before: every open control in questionnaire order. Every ordering uses the same effort estimates (`api/app/data/remediation.json`), so this measures the ordering, not the estimates. Loss figures come from the illustrative FAIR scenarios (feature 8, 2,000 simulated years per organisation).
+
+| Ordering | 40 h: score / loss cut / techniques closed | 80 h | 160 h |
+|---|---|---|---|
+| **Plan, balanced (default)** | **+6.1 / 24% / 13** | **+11.2 / 35% / 15** | **+19.8 / 47% / 22** |
+| Plan, score | +7.6 / 10% / 10 | +13.6 / 16% / 11 | +21.6 / 30% / 17 |
+| Plan, risk | +3.6 / 27% / 8 | +7.9 / 39% / 15 | +13.9 / 50% / 25 |
+| Flat list (before) | +1.2 / 14% / 5 | +2.5 / 15% / 9 | +4.9 / 17% / 19 |
+| Random order (5 seeds) | +2.1 / 5% / 3 | +3.9 / 9% / 6 | +8.1 / 17% / 13 |
+
+Score is readiness points on a 0–100 scale; loss cut is the share of expected annual loss removed.
+
+For the same 80 hours, the default plan gains 4.5 times the readiness points of the flat list and removes 35% of expected loss instead of 15%. Ranking by score alone gains the most points but leaves most of the loss in place; ranking by risk does the reverse. The balanced default stays within 2.4 points of the score ranking and 4 percentage points of the risk ranking at 80 hours.
+
+The plan's first metric is projected score gain per action: on average 1.73 points per open action. Organisations have 6.6 quick wins on average, worth 13.8 points for 91 hours. The other two metrics need real use: the share of recommendations exported as tickets and the time from assessment to first fix are recorded per organisation and reported by `GET /plan/metrics`. Building a plan takes 1.4 s per organisation here, including every what-if for three rankings.

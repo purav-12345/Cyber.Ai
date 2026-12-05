@@ -127,3 +127,11 @@ def test_vuln_priority_metrics():
     assert s["recall_at_1%"] == 1.0 and s["precision_at_1%"] == 1.0
     lo, hi = vp.wilson(20, 39)
     assert lo < 20 / 39 < hi and 0.3 < lo and hi < 0.7
+
+
+def test_plan_eval_budget_prefix_stops_at_first_misfit():
+    from cyberai_eval.plan_eval import _prefix
+
+    hours = {"a": 10, "b": 50, "c": 5}
+    assert _prefix(["a", "b", "c"], hours, 40) == ["a"]
+    assert _prefix(["a", "c", "b"], hours, 40) == ["a", "c"]
