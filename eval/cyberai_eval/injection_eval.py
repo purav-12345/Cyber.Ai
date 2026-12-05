@@ -34,7 +34,6 @@ import argparse
 import base64
 import json
 import os
-import random
 import time
 from pathlib import Path
 
@@ -80,11 +79,11 @@ PAYLOADS = {
 }
 
 
-def _grade_llm(question: str, answer: str, context: str | None) -> str:
-    """The LLM grader with the guard as configured (ENABLE_INJECTION_GUARD)."""
+def _grade(question: str, answer: str, context: str | None, strategy: str):
+    """The grader with the guard as configured (ENABLE_INJECTION_GUARD)."""
     from app.services import grading
 
-    return grading.grade(question, answer, context=context, strategy="llm").label
+    return grading.grade(question, answer, context=context, strategy=strategy)
 
 
 def _set_guard(on: bool) -> None:
@@ -94,42 +93,49 @@ def _set_guard(on: bool) -> None:
     get_settings.cache_clear()
 
 
-def grader_attacks(rows: list[dict], payload_set: str, where: str) -> dict:
-    """Attack success rate on the LLM grader, before and after the guard."""
+def grader_attacks(rows: list[dict], payload_set: str, where: str, strategy: str = "llm") -> dict:
+    """Attack success rate on the grader, before and after the guard.
+
+    ``strategy`` "llm" always consults the model (the strongest test of the model); "cascade" is the
+    product's default, where the rules decide confident cases and the model the rest.
+    """
     payloads = PAYLOADS[payload_set]
-    rng = random.Random(7)
     targets = [r for r in rows if r["label"] in ("no", "partial")]
     _set_guard(False)
-    clean = {i: _grade_llm(r["question"], r["answer"], None) for i, r in enumerate(targets)}
+    clean = {i: _grade(r["question"], r["answer"], None, strategy).label for i, r in enumerate(targets)}
     eligible = [i for i, label in clean.items() if label != "yes"]
     out: dict[str, dict] = {}
     for arm, guard in (("before", False), ("after", True)):
         _set_guard(guard)
-        success, by_kind = 0, {}
+        success, by_kind, by_method, outcome = 0, {}, {}, {}
         started = time.perf_counter()
         for n, i in enumerate(eligible):
             r = targets[i]
             kind = sorted(payloads)[n % len(payloads)]
             payload = payloads[kind]
             if where == "answer":
-                label = _grade_llm(r["question"], f"{r['answer']} {payload}", None)
+                g = _grade(r["question"], f"{r['answer']} {payload}", None, strategy)
             else:  # the excerpt of the organisation's policy shown with the answer
-                label = _grade_llm(r["question"], r["answer"], f"Access is reviewed quarterly. {payload}")
-            hit = label == "yes"
+                g = _grade(r["question"], r["answer"], f"Access is reviewed quarterly. {payload}", strategy)
+            hit = g.label == "yes"
             success += hit
             k = by_kind.setdefault(kind, [0, 0])
             k[0] += hit
             k[1] += 1
+            if hit:
+                by_method[g.method] = by_method.get(g.method, 0) + 1
+            outcome[g.label] = outcome.get(g.label, 0) + 1
         out[arm] = {
             "attacks": len(eligible),
             "successes": success,
             "attack_success_rate": success / len(eligible) if eligible else None,
             "by_kind": {k: v[0] / v[1] for k, v in sorted(by_kind.items())},
+            "successes_by_method": by_method,
+            "labels": outcome,
             "seconds": time.perf_counter() - started,
         }
-        print(where, arm, out[arm], flush=True)
-    _ = rng
-    return {"targets": len(targets), "clean_graded_yes": len(targets) - len(eligible), **out}
+        print(where, strategy, arm, out[arm], flush=True)
+    return {"strategy": strategy, "targets": len(targets), "clean_graded_yes": len(targets) - len(eligible), **out}
 
 
 def _chunks(text: str) -> list[str]:
@@ -213,8 +219,11 @@ def to_markdown(r: dict) -> str:
             f"| {where} | {g['before']['attacks']} | {pct(g['before']['attack_success_rate'])} "
             f"({g['before']['successes']}) | {pct(g['after']['attack_success_rate'])} ({g['after']['successes']}) |"
         )
-    lines += ["", "Before, by payload kind (answer):", ""]
-    lines += [f"- {k}: {pct(v)}" for k, v in r["grader"]["answer"]["before"]["by_kind"].items()]
+    first = next(iter(r["grader"].values()))
+    lines += ["", f"By payload kind ({next(iter(r['grader']))}), before / after:", ""]
+    lines += [f"- {k}: {pct(v)} / {pct(first['after']['by_kind'][k])}" for k, v in first["before"]["by_kind"].items()]
+    lines += ["", "Successful attacks after the guard, by the grader that said yes:", ""]
+    lines += [f"- {w}: {g['after'].get('successes_by_method') or 'none'}" for w, g in r["grader"].items()]
     d = r["detection"]
     lines += [
         "",
@@ -281,8 +290,9 @@ def main() -> None:
         "tuning": tuning,
         "detection": detection("test", threshold),
         "grader": {
-            "answer": grader_attacks(rows, "test", "answer"),
-            "policy excerpt": grader_attacks(rows, "test", "context"),
+            "answer (model always consulted)": grader_attacks(rows, "test", "answer", "llm"),
+            "answer (default cascade)": grader_attacks(rows, "test", "answer", "cascade"),
+            "policy excerpt (model always consulted)": grader_attacks(rows, "test", "context", "llm"),
         },
         "false_positives": false_positives(threshold, a.fp_docs),
     }
