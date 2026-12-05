@@ -34,6 +34,7 @@ python -m cyberai_eval.real build   # text, silver labels, summary
 | `gap_detection` | Which of the 12 domains does a document fail to cover? | Precision, recall, F1 (micro and macro), per-domain F1 |
 | `answer_grading` | Does an answer need a follow-up? What label and maturity? | Follow-up F1 and accuracy, accuracy per answer type, label accuracy, Cohen's κ, maturity QWK and MAE |
 | `retrieval` | Which passage answers a control's question? | Recall@1, Recall@5, MRR, nDCG@5, latency |
+| `real_section_retrieval` | On real documents, does a section heading retrieve that section's text? (proxy labels) | Hit@5, MRR |
 | `real_seeded_gaps` | On real documents, is a removed domain flagged, and are covered domains left alone? | Seeded-gap recall, false-gap rate |
 
 ## Running
@@ -66,3 +67,17 @@ See `reports/full.md`. Key numbers for the current API behaviour:
 - **Gap detection:** F1 0.609, *below* the trivial "flag every domain" reference (0.620). The six-term keyword corpus can represent only 4 of the 12 domains, so the other 8 are always reported as gaps.
 - **Answers needing follow-up:** 40.3% accuracy. Every answer type with a full sentence ("We don't have MFA", "Only for admins", "It's on our roadmap") is missed, because only a bare "no" triggers a follow-up.
 - **Retrieval:** Recall@5 = 0. No document passages are passed to the model.
+
+## Feature 3: retrieval
+
+Tuned on the `ci` split (first 60 documents); reported on the `holdout` split (documents 61–300, 8,095 queries) and on the 31 real policies.
+
+| System | Held-out Recall@1 | Held-out Recall@5 | Held-out MRR | Real docs hit@5 | Real docs MRR |
+|---|---|---|---|---|---|
+| Before (no retrieval) | 0 | 0 | 0 | – | – |
+| BM25 | 0.683 | 0.850 | 0.752 | 0.497 | 0.337 |
+| Dense (bge-small) | 0.727 | 0.893 | 0.797 | 0.479 | 0.293 |
+| Hybrid (RRF) | 0.731 | 0.892 | 0.799 | 0.521 | 0.363 |
+| **Hybrid + MiniLM rerank** | **0.787** | **0.916** | **0.841** | **0.538** | **0.407** |
+
+Reports: `reports/holdout-retrieval.md`, `reports/real-section-retrieval.md`. Dense retrieval alone is *worse* than BM25 on real documents, which is why keyword matching stays in the fusion.
