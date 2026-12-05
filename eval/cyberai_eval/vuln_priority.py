@@ -69,9 +69,7 @@ def run(nvd: list[dict], kev_raw: bytes, epss_raw: bytes, cutoff: str, seed: int
     rankings = {
         "random": sorted(findings, key=lambda f: tiebreak[f.cve]),
         "cvss": sorted(findings, key=lambda f: (-(f.cvss or 0), tiebreak[f.cve])),
-        "critical-first": sorted(
-            findings, key=lambda f: ((f.cvss or 0) < 9.0, -(f.epss or 0), tiebreak[f.cve])
-        ),
+        "critical-first": sorted(findings, key=lambda f: ((f.cvss or 0) < 9.0, -(f.epss or 0), tiebreak[f.cve])),
         "epss": sorted(findings, key=lambda f: (-(f.epss or 0), tiebreak[f.cve])),
         "cyberai": sorted(findings, key=lambda f: (*f.priority_key()[:-1], tiebreak[f.cve])),
     }
