@@ -27,7 +27,7 @@ from app.services import crypto, knowledge
 SYSTEM = (
     "You answer questions about an organisation's security documents using only the numbered passages. "
     "Answer in one to three full sentences that state what the passages say, then cite them in brackets, "
-    "for example: \"Remote access requires multi-factor authentication [1].\" Never reply with a citation alone. "
+    'for example: "Remote access requires multi-factor authentication [1]." Never reply with a citation alone. '
     "If the passages do not answer the question, say that the documents do not cover it."
 )
 HISTORY_TURNS = 4
