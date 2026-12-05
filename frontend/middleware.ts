@@ -1,7 +1,7 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
 
-// Marketing and auth pages stay public; everything else requires sign-in.
-const isPublicRoute = createRouteMatcher(['/', '/main(.*)', '/sign-in(.*)', '/sign-up(.*)'])
+// Marketing, auth and vendor questionnaire pages stay public; everything else requires sign-in.
+const isPublicRoute = createRouteMatcher(['/', '/main(.*)', '/sign-in(.*)', '/sign-up(.*)', '/vendor-portal(.*)'])
 
 export default clerkMiddleware((auth, request) => {
   if (!isPublicRoute(request)) {
