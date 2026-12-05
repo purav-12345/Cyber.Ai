@@ -1,0 +1,63 @@
+# Local stack: API + Postgres (pgvector) + Redis + Next.js frontend.
+#   cp .env.example .env   # fill in Clerk keys
+#   docker compose up --build
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: cyberai
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cyberai}
+      POSTGRES_DB: cyberai
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cyberai -d cyberai"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: ./api
+      args:
+        INSTALL_ML: ${INSTALL_ML:-0}
+    environment:
+      DATABASE_URL: postgresql+psycopg://cyberai:${POSTGRES_PASSWORD:-cyberai}@db:5432/cyberai
+      REDIS_URL: redis://redis:6379/0
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      ENABLE_SECUREBERT: ${ENABLE_SECUREBERT:-0}
+      ENABLE_LLM: ${ENABLE_LLM:-1}
+    volumes:
+      - apidata:/data
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000}
+        NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:-}
+    environment:
+      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:-}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  apidata:

@@ -1,13 +1,14 @@
 'use client'
 import { useEffect, useState } from 'react';
 import axios from 'axios';
+import { API_BASE_URL } from '@/lib/config'
 
 export default function Home() {
     const [data, setData] = useState(null);
 
     useEffect(() => {
         const fetchData = async () => {
-            const response = await axios.get('http://127.0.0.1:8000/');
+            const response = await axios.get(`${API_BASE_URL}/`);
             setData(response.data);
         };
 

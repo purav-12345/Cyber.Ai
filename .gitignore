@@ -25,3 +25,18 @@ dist/
 Thumbs.db
 .vscode/
 .idea/
+
+# Node / Next.js
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# Test / tool caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+
+# Runtime data
+api/data/

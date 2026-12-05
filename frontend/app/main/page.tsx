@@ -113,7 +113,7 @@ export default function LandingPage() {
                 transition={{ duration: 0.5 }}
               >
                 Unbreakable security.<br />
-                It's possible. It's CyberGuard.
+                It&apos;s possible. It&apos;s CyberGuard.
               </motion.h1>
               <motion.p 
                 className="text-xl text-gray-800 mb-8"

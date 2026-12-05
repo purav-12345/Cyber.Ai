@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import axios from 'axios'
+import { API_BASE_URL } from '@/lib/config'
 import { motion } from 'framer-motion'
 import { Send, Upload } from 'lucide-react'
 import { Progress } from "@/components/ui/progress"
@@ -26,7 +27,7 @@ const BizBot = () => {
   const fetchQuestions = async () => {
     setIsLoading(true)
     try {
-      const response = await axios.get('http://localhost:8000/questions')
+      const response = await axios.get(`${API_BASE_URL}/questions`)
       setQuestions(response.data.questions)
       setConversation([
         { type: 'bot', content: 'Welcome to BizBot!' },
@@ -49,7 +50,7 @@ const BizBot = () => {
 
     setIsLoading(true)
     try {
-      await axios.post('http://localhost:8000/upload', formData, {
+      await axios.post(`${API_BASE_URL}/upload`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       })
       setConversation(prev => [...prev, { type: 'bot', content: `Great! I've successfully uploaded and parsed the file "${file.name}". Let's continue with our assessment.` }])
@@ -75,7 +76,7 @@ const BizBot = () => {
       setIsLoading(true)
 
       try {
-        const response = await axios.post('http://localhost:8000/answer', {
+        const response = await axios.post(`${API_BASE_URL}/answer`, {
           question: questions[currentQuestionIndex].question,
           answer: answer
         })
