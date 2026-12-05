@@ -23,6 +23,7 @@ from app.routers import (
     prefill,
     risk,
     search,
+    verification,
 )
 
 logger = logging.getLogger(__name__)
@@ -66,6 +67,7 @@ def create_app() -> FastAPI:
     app.include_router(plan.router)
     app.include_router(contradictions.router)
     app.include_router(generation.router)
+    app.include_router(verification.router)
     return app
 
 

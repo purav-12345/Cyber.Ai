@@ -1,4 +1,5 @@
 import json
+from dataclasses import asdict
 
 import pytest
 
@@ -127,6 +128,17 @@ def test_vuln_priority_metrics():
     assert s["recall_at_1%"] == 1.0 and s["precision_at_1%"] == 1.0
     lo, hi = vp.wilson(20, 39)
     assert lo < 20 / 39 < hi and 0.3 < lo and hi < 0.7
+
+
+def test_verification_on_simulated_account():
+    pytest.importorskip("moto")
+    from cyberai_eval import verification_eval as ve
+
+    report = ve.evaluate([asdict(synth.generate_doc(i)) for i in (3, 4)])
+    assert report["truth_answers"]["false_alarm_rate"] == 0.0
+    assert report["truth_answers"]["verdicts"]["consistent"] == 2 * len(ve.SIMULATED)
+    assert set(report["evidence_by_true_state"].get("full", {})) <= {"pass"}
+    assert set(report["evidence_by_true_state"].get("absent", {})) <= {"fail"}
 
 
 def test_contradiction_decision_rules_and_metrics():

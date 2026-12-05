@@ -90,6 +90,9 @@ def _reset_caches():
     from app.services import generation
 
     generation.reset()
+    from app.services import verification
+
+    verification.reset()
     models.reset()
     local_llm.reset()
     try:

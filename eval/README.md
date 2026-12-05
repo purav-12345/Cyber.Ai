@@ -152,6 +152,27 @@ Generated policies average 428 words.
 - 23% of stages use a technique the organisation leaves exposed. The rest are partially mitigated techniques, chosen because they are much more widely used. Many synthetic organisations are well controlled.
 
 **Not measured here.** Expert ratings (1–5) and drafting hours saved come from reviewers through `POST /generate/documents/{id}/review` and `GET /generate/metrics`. No ratings exist yet, and none are simulated.
+
+## Feature 12: answers checked against live systems
+
+**Coverage.** The 20 built-in AWS checks cover 11 of the 48 controls (23% of answers can be verified). Prowler reports cover 28 controls (58%), through 830 mapped checks.
+
+**Simulated accounts.** `cyberai_eval/verification_eval.py` builds one AWS account in [moto](https://github.com/getmoto/moto) for each of the 240 held-out organisations, configured to match the organisation's true state for 9 controls. "Full" means every resource is compliant, "partial" means some are, and "absent" means none are. The built-in checks then scan it. No AWS account is used, and nothing costs money.
+
+| Answers compared | Consistent | Over-claim | Under-claim | Mismatch rate |
+|---|---|---|---|---|
+| True labels | 2,160 | 0 | 0 | 0.0% |
+| Feature 2 drafts (BM25 + rules) | 2,139 | 21 | 0 | 1.0% |
+
+- **Evidence matches the true state every time.** All 792 "full" controls passed and all 1,368 "partial" or "absent" controls failed, so true answers produced no false alarms.
+- **Catching wrong pre-fill drafts.** Pre-fill drafted 288 answers for these controls, and 22 were wrong. Live evidence flagged 21 of the 22 (95.5%) and flagged no correct draft. The one it missed was "no" for a partly implemented control: evidence agrees with "no" whenever a check fails, so understating a control is not caught.
+- **Speed.** Each scan produced 29 check results in 0.49 s on average against moto. Real AWS API latency adds to this.
+
+**Limits.**
+
+- These accounts are built from the same states as the answers, so the test confirms the checks and mapping work end to end. It does not show how often real organisations misstate their controls.
+- Two controls could not be simulated: CLOUD-04, because moto cannot enable root MFA, and IAM-02, because moto cannot backdate access-key use.
+- The Prowler mapping's accuracy (55 of 60 correct on a sample) is reported in the main README.
 ## Feature 10: answers that contradict the policies
 
 `python -m cyberai_eval.contradiction_eval --settings gold e2e e2e-hybrid --out reports/contradictions.json` (report: `reports/contradictions.md`).

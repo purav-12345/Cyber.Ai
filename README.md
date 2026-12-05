@@ -104,6 +104,7 @@ The API listens on http://localhost:8000 (`/docs` for OpenAPI, `/health` for hea
 | `EMBEDDING_MODEL` | `BAAI/bge-small-en-v1.5` | Local ONNX embedding model (fastembed) |
 | `RERANKER_MODEL` | `Xenova/ms-marco-MiniLM-L-6-v2` | Local ONNX cross-encoder |
 | `MODEL_CACHE_DIR` | `DATA_DIR/models` | Where the models are downloaded once (~130 MB) |
+| `ENABLE_AWS_VERIFICATION` | `false` | Allow `POST /verification/aws` to run read-only AWS checks with the server's credentials |
 | `PARSER_BACKEND` | `builtin` | `docling` for layout-aware PDF/DOCX parsing (`requirements-docling.txt`) |
 
 **Document search and cited answers**
@@ -258,6 +259,29 @@ With `ENABLE_NLI=false`, or without the model, only labels are compared. `eval/R
 `POST /generate/tabletop` builds a discussion-based exercise in the structure of CISA's Tabletop Exercise Packages: objectives, participants, scenario, five modules with injects and discussion questions, and a hotwash. The scenario is an attack chain through ATT&CK tactics: initial access → execution → credential theft → lateral movement → exfiltration. Each stage uses the technique most widely used by known threat groups among those your answers leave unmitigated. Each module asks whether the specific missing controls would have stopped that step, for example "Our assessment recorded AUTH-01 as 'no'…".
 
 Both are returned as JSON, Markdown or Word (`?format=docx`) and work without any language model. They are drafts: the page asks the reviewer for a 1–5 rating and how long the document would have taken to write by hand. `GET /generate/metrics` reports generated documents, mean rating and the reviewers' estimated hours saved.
+
+**Answers checked against your live systems**
+
+A questionnaire records what people say is in place, so Cyber.AI checks the answers against configuration evidence. There are two ways to supply it, and both are free:
+
+- **Prowler report.** Run [Prowler](https://github.com/prowler-cloud/prowler) (Apache-2.0) against AWS, Azure, GCP, Microsoft 365, GitHub or Okta, then upload its OCSF JSON or CSV output to `POST /verification/prowler`. The report is compared with your answers and is not stored. `api/app/data/prowler_mapping.json` maps 830 Prowler 5.54 checks to 28 library controls (`api/scripts/build_prowler_mapping.py` builds it, with ordered keyword rules first and embedding similarity as a fallback).
+- **Built-in AWS checks.** `POST /verification/aws` runs 20 read-only checks with boto3 under Prowler's check IDs, covering 11 controls: root and console MFA, password length, S3 public access blocks, admin ports open to the internet, encryption at rest, KMS rotation, CloudTrail, GuardDuty, AWS Config, Security Hub and backups. The checks make only `List`, `Get` and `Describe` calls, which AWS does not charge for. They use the API's own credentials, optionally assuming a role (`role_arn`, `external_id`) that has the AWS-managed `SecurityAudit` policy. No keys are entered in the UI or stored. This endpoint is off unless `ENABLE_AWS_VERIFICATION=true`.
+
+Each control with evidence is marked as one of:
+
+- **over-claim:** answered "yes", but a check fails, with the failing resources listed.
+- **under-claim:** answered "no", but every check passes.
+- **consistent**, or **unanswered**.
+
+A passing cloud check covers only the cloud part of a control, so treat an under-claim as a prompt to review the answer. Muted and manual Prowler results are ignored. Each run is stored encrypted per organisation. `GET /verification/metrics` reports automated checks run, answers verified, mismatch rate and evidence collection time. `/verification` in the frontend runs both checks.
+
+**How accurate is the mapping?** A random sample of 60 mapped checks (seed 31337) was reviewed against each check's description by the mapping's author, not an independent expert: 55 were mapped to the right control (92%). The 5 errors were:
+
+- "Publicly accessible resource" checks sent to network security rather than access control.
+- A Key Vault private-endpoint check.
+- VPC peering route checks.
+
+Review `api/app/data/prowler_mapping_review.csv` before relying on a particular check.
 
 See [SECURITY.md](SECURITY.md) for the security model.
 
