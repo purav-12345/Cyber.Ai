@@ -222,3 +222,44 @@ def _control_ids() -> list[str]:
     from app.services import controls
 
     return [c["id"] for c in controls.controls()]
+
+
+def test_reviewed_answers_feed_the_grading_task(tmp_path):
+    """Answers exported from GET /review/labelled.jsonl are graded like the held-out set (feature 17)."""
+    from cyberai_eval import run as run_mod
+
+    rows = [
+        {"id": "review-1", "category": "reviewed", "control_id": "AUTH-01", "domain": "authentication",
+         "question": "Is MFA enforced?", "answer": "Yes, for everyone, reviewed quarterly.", "label": "yes",
+         "maturity": None, "needs_follow_up": False, "ai_label": "yes", "ai_confidence": 0.8, "decision": "accepted"},
+        {"id": "review-2", "category": "reviewed", "control_id": "BCDR-01", "domain": "backup",
+         "question": "Are backups tested?", "answer": "No.", "label": "no", "maturity": None,
+         "needs_follow_up": True, "ai_label": "no", "ai_confidence": 0.95, "decision": "accepted"},
+    ]  # fmt: skip
+    path = tmp_path / "reviewed.jsonl"
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    report = run_mod.run(["grader-rules"], ["answer_grading_reviewed"], "ci", reviewed=path)
+    assert report["dataset"]["reviewed_answers"] == 2
+    assert report["systems"]["grader-rules"]["answer_grading_reviewed"]["follow_up_accuracy"] == 1.0
+    assert (
+        "answer_grading_reviewed"
+        not in run_mod.run(["grader-rules"], ["answer_grading_reviewed"], "ci")["systems"]["grader-rules"]
+    )
+
+
+def test_review_eval_calibration_and_routing():
+    from cyberai_eval import review_eval as rv
+
+    items = [
+        {"gold": "yes", "label": "yes", "confidence": 0.95, "cues": 1},
+        {"gold": "no", "label": "yes", "confidence": 0.65, "cues": 1},
+        {"gold": "partial", "label": "partial", "confidence": 0.65, "cues": 0},
+        {"gold": "no", "label": "partial", "confidence": 0.85, "cues": 1},
+    ]
+    cal = rv.calibration(items)
+    assert [b["n"] for b in cal["bands"]] == [2, 1, 1] and 0 <= cal["ece"] <= 1
+    r = {x["threshold"]: x for x in rv.routing(items)}
+    assert (
+        r[0.7]["reviewed_share"] == 0.5 and r[0.7]["errors_caught"] == 0.5 and r[0.7]["accuracy_after_review"] == 0.75
+    )
+    assert r[1.01]["errors_caught"] == 1.0 and r[1.01]["accuracy_not_reviewed"] is None

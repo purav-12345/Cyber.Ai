@@ -1,0 +1,81 @@
+"""Human review and explanations (feature 17)."""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime, timedelta
+
+
+def _answer(client, cid: str, text: str) -> dict:
+    r = client.post("/answer", json={"question": "Q?", "control_id": cid, "answer": text})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_queue_shows_reasoning_confidence_and_orders_low_confidence_first(client):
+    _answer(client, "AUTH-01", "Yes, MFA is enforced for all staff via Okta and reviewed quarterly.")
+    _answer(client, "BCDR-01", "Partly, only some servers are backed up.")
+    q = client.get("/review").json()
+    assert [r["control_id"] for r in q] == ["BCDR-01", "AUTH-01"]  # lower confidence first
+    auth = q[1]
+    assert auth["label"] == "yes" and auth["reasoning"] and 0 < auth["confidence"] <= 1
+    assert auth["method"] == "rules" and auth["answer"].startswith("Yes, MFA") and auth["question"]
+    assert not auth["reviewed"] and auth["evidence"] == []
+
+
+def test_accept_override_and_labelled_examples(client):
+    _answer(client, "AUTH-01", "Yes, MFA is enforced for all staff via Okta and reviewed quarterly.")
+    _answer(client, "BCDR-01", "Partly, only some servers are backed up.")
+    assert client.post("/review/AUTH-01", json={"decision": "accepted"}).json()["decision"] == "accepted"
+    assert client.post("/review/BCDR-01", json={"decision": "overridden"}).status_code == 422  # needs a label
+    r = client.post(
+        "/review/BCDR-01", json={"decision": "overridden", "label": "no", "comment": "Backups were never tested."}
+    ).json()
+    assert r["decision"] == "overridden" and r["ai"]["label"] == "partial" and r["label"] == "no"
+
+    # the override is the score-bearing answer now
+    readiness_label = {x["control_id"]: x for x in client.get("/review").json()}["BCDR-01"]
+    assert readiness_label["label"] == "no" and readiness_label["method"] == "reviewer" and readiness_label["reviewed"]
+    assert readiness_label["review"]["comment"] == "Backups were never tested."
+    assert client.post("/review/BCDR-01", json={"decision": "accepted"}).status_code == 409
+    assert client.post("/review/NET-01", json={"decision": "accepted"}).status_code == 404
+
+    rows = [json.loads(line) for line in client.get("/review/labelled.jsonl").text.splitlines()]
+    assert [(x["control_id"], x["label"], x["ai_label"], x["decision"]) for x in rows] == [
+        ("AUTH-01", "yes", "yes", "accepted"),
+        ("BCDR-01", "no", "partial", "overridden"),
+    ]
+    assert rows[1]["answer"] == "Partly, only some servers are backed up." and rows[1]["needs_follow_up"]
+    assert {"id", "question", "domain", "maturity", "category"} <= rows[0].keys()  # eval answers format
+
+
+def test_choosing_the_ai_label_counts_as_acceptance(client):
+    _answer(client, "AUTH-01", "No, we do not use MFA.")
+    r = client.post("/review/AUTH-01", json={"decision": "overridden", "label": "no"}).json()
+    assert r["decision"] == "accepted"
+
+
+def test_metrics_and_override_trend(client):
+    from app.db import session_scope
+    from app.models import ReviewDecision
+
+    for cid in ("AUTH-01", "AUTH-02", "BCDR-01"):
+        _answer(client, cid, "Partly, only for some teams.")
+    client.post("/review/AUTH-01", json={"decision": "overridden", "label": "no"})
+    client.post("/review/AUTH-02", json={"decision": "accepted"})
+    with session_scope() as s:
+        first = s.query(ReviewDecision).order_by(ReviewDecision.id).first()
+        first.created_at = datetime.now(UTC) - timedelta(weeks=2)
+    m = client.get("/review/metrics").json()
+    assert m["decisions"] == m["labelled_examples"] == 2 and m["acceptance_rate"] == m["override_rate"] == 0.5
+    assert m["override_rate_by_week"] == [
+        {"weeks_ago": 2, "decisions": 1, "override_rate": 1.0},
+        {"weeks_ago": 0, "decisions": 1, "override_rate": 0.0},
+    ]
+
+
+def test_review_is_per_tenant(client, make_client):
+    _answer(client, "AUTH-01", "Yes, always.")
+    other = make_client(org_id="org_other")
+    assert other.get("/review").json() == []
+    assert other.post("/review/AUTH-01", json={"decision": "accepted"}).status_code == 404

@@ -24,6 +24,7 @@ TASKS = (
     "gap_detection",
     "answer_grading",
     "answer_grading_heldout",
+    "answer_grading_reviewed",
     "retrieval",
     "real_seeded_gaps",
     "real_section_retrieval",
@@ -52,12 +53,15 @@ def run(
     split: str,
     limit_docs: int | None = None,
     limit_real: int | None = None,
+    reviewed: Path | None = None,
 ) -> dict:
     """``limit_docs`` / ``limit_real`` keep the first N documents of the split (for slow systems)."""
     first, last, controls_per_doc = SPLITS[split]
     docs = synth.load_corpus(SYNTH_DIR)[first:last][:limit_docs]
     answer_items = answers_mod.load_answers(ANSWERS_PATH)
     heldout_answers = answers_mod.load_answers(HELDOUT_ANSWERS_PATH)
+    # analysts' review decisions exported from GET /review/labelled.jsonl (feature 17)
+    reviewed_answers = answers_mod.load_answers(reviewed) if reviewed else []
     real_docs = (load_real() if split in ("full", "holdout") else [])[:limit_real]
     report = {
         "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
@@ -70,6 +74,7 @@ def run(
             "synthetic_docs": len(docs),
             "answers": len(answer_items),
             "heldout_answers": len(heldout_answers),
+            "reviewed_answers": len(reviewed_answers),
             "real_docs": len(real_docs),
         },
         "systems": {},
@@ -84,13 +89,18 @@ def run(
                 "gap_detection": "domain_gaps",
                 "answer_grading": "grade",
                 "answer_grading_heldout": "grade",
+                "answer_grading_reviewed": "grade",
                 "retrieval": "retrieve",
                 "real_seeded_gaps": "domain_gaps",
                 "real_section_retrieval": "mode",
                 "prefill": "draft",
                 "adaptive": "assess",
             }[task]
-            if getattr(system, method, None) is None or (task.startswith("real_") and not real_docs):
+            if (
+                getattr(system, method, None) is None
+                or (task.startswith("real_") and not real_docs)
+                or (task == "answer_grading_reviewed" and not reviewed_answers)
+            ):
                 continue
             started = time.perf_counter()
             if task == "gap_detection":
@@ -107,6 +117,8 @@ def run(
                 result[task] = tasks.answer_grading(system, answer_items)
             elif task == "answer_grading_heldout":
                 result[task] = tasks.answer_grading(system, heldout_answers)
+            elif task == "answer_grading_reviewed":
+                result[task] = tasks.answer_grading(system, reviewed_answers)
             else:
                 result[task] = tasks.retrieval(system, docs, controls_per_doc=controls_per_doc)
                 if hasattr(system, "stats"):
@@ -187,9 +199,12 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=None)
     parser.add_argument("--limit-docs", type=int, default=None, help="first N synthetic documents of the split")
     parser.add_argument("--limit-real", type=int, default=None, help="first N real documents")
+    parser.add_argument(
+        "--reviewed", type=Path, default=None, help="answers labelled by reviewers (GET /review/labelled.jsonl)"
+    )
     args = parser.parse_args()
 
-    report = run(args.systems, args.tasks, args.split, args.limit_docs, args.limit_real)
+    report = run(args.systems, args.tasks, args.split, args.limit_docs, args.limit_real, args.reviewed)
     out = args.out or REPORTS_DIR / f"{args.split}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")

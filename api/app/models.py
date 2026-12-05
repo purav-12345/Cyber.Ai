@@ -305,3 +305,30 @@ class AssessmentSnapshot(Base):
     score: Mapped[float] = mapped_column(Float)
     domains_json: Mapped[str] = mapped_column(String)
     frameworks_json: Mapped[str] = mapped_column(String)
+
+
+class ResponseExplanation(Base):
+    """Why the grader gave a response its label: the cues it matched (feature 17)."""
+
+    __tablename__ = "response_explanations"
+
+    response_id: Mapped[int] = mapped_column(ForeignKey("control_responses.id"), primary_key=True)
+    cues_json: Mapped[str] = mapped_column(String)
+
+
+class ReviewDecision(Base):
+    """An analyst accepting or overriding an AI grade; overrides are labelled examples for evaluation."""
+
+    __tablename__ = "review_decisions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    tenant_id: Mapped[str] = mapped_column(String(128), index=True)
+    control_id: Mapped[str] = mapped_column(String(32), index=True)
+    response_id: Mapped[int] = mapped_column(ForeignKey("control_responses.id"), index=True)
+    reviewer: Mapped[str] = mapped_column(String(128))
+    decision: Mapped[str] = mapped_column(String(16))  # accepted | overridden
+    ai_label: Mapped[str] = mapped_column(String(16))
+    ai_confidence: Mapped[float] = mapped_column(Float)
+    final_label: Mapped[str] = mapped_column(String(16))
+    comment_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))

@@ -135,17 +135,21 @@ def record_response(tenant_id: str, control_id: str, answer: str, grade: Grade) 
     control(control_id)  # validates the id
     ensure_seeded()
     with session_scope() as session:
-        session.add(
-            ControlResponse(
-                tenant_id=tenant_id,
-                control_id=control_id,
-                answer_encrypted=crypto.encrypt(answer.encode()),
-                label=grade.label,
-                maturity=grade.maturity,
-                confidence=grade.confidence,
-                method=grade.method,
-            )
+        row = ControlResponse(
+            tenant_id=tenant_id,
+            control_id=control_id,
+            answer_encrypted=crypto.encrypt(answer.encode()),
+            label=grade.label,
+            maturity=grade.maturity,
+            confidence=grade.confidence,
+            method=grade.method,
         )
+        session.add(row)
+        if grade.cues:
+            from app.models import ResponseExplanation
+
+            session.flush()
+            session.add(ResponseExplanation(response_id=row.id, cues_json=json.dumps(grade.cues)))
 
 
 def latest_responses(tenant_id: str) -> dict[str, dict]:
