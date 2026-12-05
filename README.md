@@ -53,6 +53,7 @@ We think that a right exit strategy is equally important as to determine when to
 | `api/app/` | FastAPI application (`main.py` app factory, `routers/`, `services/`, `config.py`) |
 | `api/tests/` | pytest suite |
 | `frontend/` | Next.js 14 app (Clerk auth, shadcn/ui) |
+| `eval/` | Evaluation harness, labelled datasets and reports (see `eval/README.md`) |
 | `docker-compose.yml` | Local stack: API, Postgres (pgvector), Redis, frontend |
 
 **Run the API locally**

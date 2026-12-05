@@ -1,0 +1,68 @@
+# Evaluation harness
+
+Measures every AI feature on the same labelled data, so each pull request can report before/after numbers and CI can block regressions.
+
+## Datasets
+
+| Dataset | Size | Labels | Committed |
+|---|---|---|---|
+| Synthetic policy documents (`data/synthetic/`) | 300 documents, 13,354 labelled passages, 3,600 document-domain pairs (1,619 gaps) | Exact by construction: state of each of 48 controls (`full` / `partial` / `absent` / `omitted`), domain coverage and gap label, character span of every policy statement | Yes (regenerate with `python -m cyberai_eval.build`) |
+| Answer-grading set (`data/answers/answers.jsonl`) | 864 answers to the 48 control questions | `yes` / `partial` / `no` / `unknown`, maturity 0-5, needs-follow-up; 9 answer types including sentence negation, partial scope, plans, double negatives and "don't know" | Yes |
+| Real public policies (`data/real/`) | 31 documents (12 university, 10 US state, 3 US federal, 6 GitLab handbook), 1.13 M characters | Silver domain labels (automatic lexicon, need review); seeded-gap variants exact by construction | Manifest, fetch report and labels only. The documents themselves are downloaded by the fetch command. |
+
+### How the synthetic documents are built
+`cyberai_eval/controls.py` holds 48 controls (4 for each of the 12 domains in `knowledge_base.json`). Each control has a question, several realistic policy statements that implement it fully, statements that implement it partially (limited scope, "should", informal), and statements that **mention the topic but say it is not in place** ("A rollout of MFA is being considered…"), the case a keyword matcher gets wrong.
+
+For each document the generator picks an organisation (industry, size, maturity tier low/medium/high), draws a state for every control from the tier's distribution, removes 0–3 whole domains, then writes a Markdown policy with varied headings, numbering, bullet styles, modal verbs and filler sections. Every statement's character offsets are recorded, so retrieval and citation accuracy can be scored exactly.
+
+A domain is a **gap** when the mean score of its controls (full = 1, partial = 0.5, absent/omitted = 0) is below 0.5.
+
+### Real documents
+`data/real/manifest.json` lists 46 public security policies (universities, US states, US federal agencies, the GitLab handbook) with their licences. `fetch_report.json` records what could be downloaded: 32 succeeded; the others were stale links (404) or sites that refuse automated downloads (403), which are respected rather than worked around. One scanned PDF had no extractable text.
+
+```bash
+python -m cyberai_eval.real fetch   # downloads into data/real/raw (git-ignored)
+python -m cyberai_eval.real build   # text, silver labels, summary
+```
+
+**Seeded gaps:** for each domain a real document covers, a variant is produced with every paragraph about that domain removed. That domain is then a gap *by construction*, which gives an exact test on real-world writing.
+
+## Tasks and metrics
+
+| Task | Question | Metrics |
+|---|---|---|
+| `gap_detection` | Which of the 12 domains does a document fail to cover? | Precision, recall, F1 (micro and macro), per-domain F1 |
+| `answer_grading` | Does an answer need a follow-up? What label and maturity? | Follow-up F1 and accuracy, accuracy per answer type, label accuracy, Cohen's κ, maturity QWK and MAE |
+| `retrieval` | Which passage answers a control's question? | Recall@1, Recall@5, MRR, nDCG@5, latency |
+| `real_seeded_gaps` | On real documents, is a removed domain flagged, and are covered domains left alone? | Seeded-gap recall, false-gap rate |
+
+## Running
+
+```bash
+cd eval
+pip install -r ../api/requirements-dev.txt
+python -m cyberai_eval.run --systems current flag-everything --split full   # writes reports/full.json and .md
+python -m cyberai_eval.run --split ci --out reports/ci.json                  # 60-document subset used in CI
+python -m cyberai_eval.gate reports/ci.json thresholds.json                  # fails below the minimums
+pytest
+```
+
+New features add a system to `cyberai_eval/systems.py` (implementing `domain_gaps`, `grade` and/or `retrieve`) and raise the matching minimums in `thresholds.json`.
+
+## Human review
+
+```bash
+python -m cyberai_eval.review sample --n 50   # review/review_sheet.csv
+# fill in human_label, then:
+python -m cyberai_eval.review score           # agreement and Cohen's kappa per item type
+```
+
+Report κ from this review alongside any number that relies on silver labels.
+
+## Baseline (system before the AI features)
+
+See `reports/full.md`. Key numbers for the current API behaviour:
+
+- **Gap detection:** F1 0.609, *below* the trivial "flag every domain" reference (0.620). The six-term keyword corpus can represent only 4 of the 12 domains, so the other 8 are always reported as gaps.
+- **Answers needing follow-up:** 40.3% accuracy. Every answer type with a full sentence ("We don't have MFA", "Only for admins", "It's on our roadmap") is missed, because only a bare "no" triggers a follow-up.
+- **Retrieval:** Recall@5 = 0. No document passages are passed to the model.

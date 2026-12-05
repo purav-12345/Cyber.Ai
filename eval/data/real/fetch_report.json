@@ -1,0 +1,342 @@
+[
+  {
+    "id": "oxford-isp",
+    "url": "https://infosec.ox.ac.uk/sites/default/files/infosec/documents/media/information_security_policy.pdf",
+    "status": "error",
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+  },
+  {
+    "id": "toledo-isp",
+    "url": "https://www.utoledo.edu/policies/draft_policies/pdfs/3364-65-02.pdf",
+    "status": "ok",
+    "bytes": 67994,
+    "sha256": "984169cfdaec591cf5b7a43d057f3e33c8715b869d1b4e08cf86c6597997047e",
+    "format": "html"
+  },
+  {
+    "id": "pitt-ao48",
+    "url": "https://www.policy.pitt.edu/sites/default/files/Policies/01-Administrative_and_Organization/Policy_AO_48_Information_Security.pdf",
+    "status": "error",
+    "error": "HTTPError: HTTP Error 404: Not Found"
+  },
+  {
+    "id": "uportland-isp",
+    "url": "https://www.up.edu/is/files/policy-informationsecurity.pdf",
+    "status": "error",
+    "error": "HTTPError: HTTP Error 404: Not Found"
+  },
+  {
+    "id": "cmu-isp",
+    "url": "https://www.cmu.edu/iso/governance/policies/docs/InformationSecurityPolicy_FINALv1.0.pdf",
+    "status": "ok",
+    "bytes": 96958,
+    "sha256": "46bf7b66702c618cffd253a0d86da005f3dbdc5dad9b145310d2e281b79fcfa8",
+    "format": "pdf"
+  },
+  {
+    "id": "cmu-irp",
+    "url": "https://www.cmu.edu/iso/governance/procedures/incidentresponseplanv17.pdf",
+    "status": "ok",
+    "bytes": 286955,
+    "sha256": "511fb6f7bb3fd0513b9ff785bffa77c5cd29435f5ba487252ff97921bd7ef524",
+    "format": "pdf"
+  },
+  {
+    "id": "umanitoba-isproc",
+    "url": "https://umanitoba.ca/governance/sites/governance/files/2021-06/Information%20Security%20Procedure%20-%202020_02_03_0.pdf",
+    "status": "ok",
+    "bytes": 183722,
+    "sha256": "3a7b75f34a0d6fbf44e19c3d4eff47c2f2a062b71cd25d8d23c0823555c002c8",
+    "format": "pdf"
+  },
+  {
+    "id": "unt-14002",
+    "url": "https://policy.unt.edu/sites/default/files/14.002%20Information%20Security_0.pdf",
+    "status": "ok",
+    "bytes": 196613,
+    "sha256": "62c2bb865cf5e47a8764c06d53b7eed9334b30ac41b1d0277621e3bc2e3d9145",
+    "format": "pdf"
+  },
+  {
+    "id": "londonmet-itsp",
+    "url": "https://www.londonmet.ac.uk/media/london-metropolitan-university/london-met-documents/professional-service-departments/policies/IT-Security-Policy-v3.0--(1).pdf",
+    "status": "ok",
+    "bytes": 293062,
+    "sha256": "3a0faff67f43ccbea0efd32c5d4db24781c222e8560fc2eb74453c29844c969b",
+    "format": "pdf"
+  },
+  {
+    "id": "usu-irp",
+    "url": "https://www.usu.edu/compliance/privacy/files/incident-response-plan.pdf",
+    "status": "ok",
+    "bytes": 417406,
+    "sha256": "f106dc883fe5859a6bd29c79628c93e63920c466d480e15c9983349b158e95f3",
+    "format": "pdf"
+  },
+  {
+    "id": "wright-irp",
+    "url": "https://www.wright.edu/sites/www.wright.edu/files/page/attachments/incident-response-plan.pdf",
+    "status": "ok",
+    "bytes": 311571,
+    "sha256": "404b6e34bf468a0a84e20fe67af196d6cb3bd753a112d0482079e8bc4143effc",
+    "format": "pdf"
+  },
+  {
+    "id": "ucd-irproc",
+    "url": "https://www.ucd.ie/itservices/t4media/IT%20Security%20Incident%20Response%20Procedure%20v1.2.docx.pdf",
+    "status": "ok",
+    "bytes": 449074,
+    "sha256": "f428e78c391f2db96cfabe79366627e55eda27053998b48be87bf73b02d08c68",
+    "format": "pdf"
+  },
+  {
+    "id": "case-irp",
+    "url": "https://case.edu/utech/sites/case.edu.utech/files/2018-05/Case_IR_Plan.pdf",
+    "status": "ok",
+    "bytes": 1326821,
+    "sha256": "10477bf1cebcbe86adbd3c82fb1370731269af99435d1223bb3785ab4806ef2d",
+    "format": "pdf"
+  },
+  {
+    "id": "berkeley-mssnd",
+    "url": "https://security.berkeley.edu/minimum-security-standards-networked-devices-mssnd",
+    "status": "ok",
+    "bytes": 57069,
+    "sha256": "de72318c99cf7b4b874bf6f3770a5fff38455f3f7c669b3c91a670f6f6f03493",
+    "format": "html"
+  },
+  {
+    "id": "uis-isp",
+    "url": "https://www.uis.edu/policy/information-security-policy-university-illinois",
+    "status": "ok",
+    "bytes": 85941,
+    "sha256": "b804f82091984ba2b2d08d483f785d5aa6a2bba6519a28be4839513603c09e17",
+    "format": "html"
+  },
+  {
+    "id": "buffalo-irp",
+    "url": "https://www.buffalo.edu/ubit/policies/guidance-documents/incident-response-plan.html",
+    "status": "error",
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+  },
+  {
+    "id": "michigan-1340",
+    "url": "https://www.michigan.gov/documents/dmb/1340_193162_7.pdf",
+    "status": "ok",
+    "bytes": 318505,
+    "sha256": "0878cfd00ae50d685bccef0b11eed4456655e1e1cbc17d475953cbee0a3ed762",
+    "format": "pdf"
+  },
+  {
+    "id": "indiana-isf",
+    "url": "https://www.in.gov/iot/files/State_of_Indiana_Information_Security_Framework_32520261224PM.pdf",
+    "status": "ok",
+    "bytes": 1941262,
+    "sha256": "96d7e10cc6b70a463e347a95ba5ce1d67f757e5f623a9aa2f04753936e8d13a9",
+    "format": "pdf"
+  },
+  {
+    "id": "minnesota-isps",
+    "url": "https://mn.gov/mnit/assets/Information%20Security%20Program%20Standard_tcm38-323782.pdf",
+    "status": "ok",
+    "bytes": 17945,
+    "sha256": "084f6c48fd38b3adde162930db85d77897295ced5e30d1f3e37abf850ab25f50",
+    "format": "html"
+  },
+  {
+    "id": "arizona-8120-std",
+    "url": "https://azdohs.gov/sites/default/files/statewide_standard_8120_information_security_program_v1_2.docx_0.pdf",
+    "status": "error",
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+  },
+  {
+    "id": "arizona-p8120",
+    "url": "https://azdohs.gov/sites/default/files/az_policy_p8120_-_information_security_program_0.pdf",
+    "status": "error",
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+  },
+  {
+    "id": "nj-1802",
+    "url": "https://www.nj.gov/it/docs/ps/18-02-NJOIT_Information_Security_Policy.pdf",
+    "status": "ok",
+    "bytes": 191772,
+    "sha256": "87569d07a8d38e21109f603f5471401440851056de8bd6603c0061cf812f186d",
+    "format": "pdf"
+  },
+  {
+    "id": "nj-1703",
+    "url": "https://nj.gov/it/docs/ps/17-03-NJOIT-Enterprise_Information_Security_Governance_Management_Policy.pdf",
+    "status": "ok",
+    "bytes": 344477,
+    "sha256": "550ef35c4ce0f3359a02fd89d14c1d8e99883c7bf19414319d59f1e5fdc5d2b3",
+    "format": "pdf"
+  },
+  {
+    "id": "california-simm5305a",
+    "url": "https://cdt.ca.gov/wp-content/uploads/2025/08/SIMM-5305-A-Information-Security-Program-Management-Standard-20250918-FINAL.pdf",
+    "status": "error",
+    "error": "HTTPError: HTTP Error 404: Not Found"
+  },
+  {
+    "id": "oregon-plan",
+    "url": "https://www.oregon.gov/eis/cyber-security-services/documents/statewideinformationsecurityplan.pdf",
+    "status": "ok",
+    "bytes": 667846,
+    "sha256": "58075cec86a3a9dc0238e3263698fa3644110df5284e37253d7a7cc24f577905",
+    "format": "pdf"
+  },
+  {
+    "id": "oregon-107-004-052",
+    "url": "https://www.oregon.gov/eis/Documents/107-004-052%20Cyber%20Info%20Security%2020251202-policy.pdf",
+    "status": "ok",
+    "bytes": 273528,
+    "sha256": "34e8b0fe5ddeed8ac058032e7c6753d59b5682d514a4735c7144466eedaeb33d",
+    "format": "pdf"
+  },
+  {
+    "id": "sc-program-policy",
+    "url": "https://admin.sc.gov/sites/admin/files/Documents/PMOOTIS/SC%20Statewide%20Information%20Security%20Program%20Policy.pdf",
+    "status": "ok",
+    "bytes": 1111187,
+    "sha256": "96f945c08709c0c6a9385ea7d736b60297c12eb8152dcd312da67c09a936ae91",
+    "format": "pdf"
+  },
+  {
+    "id": "sc-scdis201-ir",
+    "url": "https://www.admin.sc.gov/sites/admin/files/Documents/PMOOTIS/SCDIS-201_Information_Security_and_Privacy_Incident_Response_Standards.pdf",
+    "status": "ok",
+    "bytes": 185732,
+    "sha256": "9b1c2522fe42a4d1760eb5d2b9078dbf89d48eaca1c9a81fc5eb8321fef0a51e",
+    "format": "pdf"
+  },
+  {
+    "id": "nevada-s30202",
+    "url": "https://www.it.nv.gov/siteassets/itnew.nv.gov/content/governance/security/s.3.02.02---information-security-policy-statement.pdf",
+    "status": "ok",
+    "bytes": 65536,
+    "sha256": "077833dd5db05f917b9059c1c5805b5f673a726741e9acab9443650f4a66ec44",
+    "format": "pdf"
+  },
+  {
+    "id": "washington-policies",
+    "url": "https://watech.wa.gov/sites/default/files/2024-09/03%20Policy%20and%20Standards%20Documents.pdf",
+    "status": "ok",
+    "bytes": 418259,
+    "sha256": "f52a1945ac6a794c3c48d117463cb7deea3e07aafb1775996d87dc5a02a6a475",
+    "format": "pdf"
+  },
+  {
+    "id": "usda-fsis-13061",
+    "url": "https://www.fsis.usda.gov/sites/default/files/media_file/2020-07/1306.1.pdf",
+    "status": "error",
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+  },
+  {
+    "id": "fbi-irp",
+    "url": "https://www.fbi.gov/file-repository/incident-response-policy.pdf",
+    "status": "ok",
+    "bytes": 297768,
+    "sha256": "742aaeb2a52a9ca2490c21806a9452f71aa5d9f1c17f1155bd0bb8212a3c8674",
+    "format": "pdf"
+  },
+  {
+    "id": "gsa-ir",
+    "url": "https://gsa.gov/system/files/Incident-Response%20%28IR%29-%5BCIO-IT-Security-01-02-Rev-21%5D-pdf.pdf",
+    "status": "error",
+    "error": "HTTPError: HTTP Error 404: Not Found"
+  },
+  {
+    "id": "ed-ir-2025",
+    "url": "https://www.ed.gov/media/document/2025-incident-response-standard-signed-109739.pdf",
+    "status": "error",
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+  },
+  {
+    "id": "ed-ir-2024",
+    "url": "https://ed.gov/fund/contract/about/acs/2024-ir-incident-response-standard.pdf",
+    "status": "error",
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+  },
+  {
+    "id": "ed-cyber-2023",
+    "url": "https://www2.ed.gov/fund/contract/about/acs/2023-cybersecurity-policy.pdf",
+    "status": "error",
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+  },
+  {
+    "id": "epa-cio-2150",
+    "url": "https://19january2021snapshot.epa.gov/sites/static/files/2013-11/documents/cio-2150-3-p-01-1.pdf",
+    "status": "ok",
+    "bytes": 344430,
+    "sha256": "29aa1b61f76b32e3804a689a89aaa626c772a40709c898f72197cfc8e5565a2e",
+    "format": "pdf"
+  },
+  {
+    "id": "nasa-npr-2810",
+    "url": "https://nodis3.gsfc.nasa.gov/npg_img/N_PR_2810_001F_/N_PR_2810_001F_.pdf",
+    "status": "ok",
+    "bytes": 1694920,
+    "sha256": "d3f02fa177589ec4a80bcb7d1cfa34de5ba09e3fb659342666793f48ffc24929",
+    "format": "pdf"
+  },
+  {
+    "id": "gitlab-security",
+    "url": "https://handbook.gitlab.com/handbook/security/",
+    "status": "ok",
+    "bytes": 2307070,
+    "sha256": "c1fdd107ca061e6fe5b2d18ace825296315337d64e3f37702368f5bd79abaacf",
+    "format": "html"
+  },
+  {
+    "id": "gitlab-incident-response",
+    "url": "https://handbook.gitlab.com/handbook/security/security-operations/sirt/sec-incident-response/",
+    "status": "ok",
+    "bytes": 2310432,
+    "sha256": "caf9cf99fbc9258f003d09cde262ecd403c317072d6d0a2894d542811ebaa81f",
+    "format": "html"
+  },
+  {
+    "id": "gitlab-data-classification",
+    "url": "https://handbook.gitlab.com/handbook/security/data-classification-standard/",
+    "status": "ok",
+    "bytes": 2305639,
+    "sha256": "540dd0c9cc6bde0253f61e3d10199c2b6c6a2ca33a35c6a5386f8bc7b24636f1",
+    "format": "html"
+  },
+  {
+    "id": "gitlab-password-guidelines",
+    "url": "https://handbook.gitlab.com/handbook/security/password-guidelines/",
+    "status": "ok",
+    "bytes": 2323052,
+    "sha256": "7f793f20b05b2df760592e542ffa84b5323a2ec23d1be1aa6cf2658c2fa9b48c",
+    "format": "html"
+  },
+  {
+    "id": "gitlab-access-management",
+    "url": "https://handbook.gitlab.com/handbook/security/access-management-policy/",
+    "status": "error",
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+  },
+  {
+    "id": "gitlab-controlled-docs",
+    "url": "https://handbook.gitlab.com/handbook/security/controlled-document-procedure/",
+    "status": "ok",
+    "bytes": 2298537,
+    "sha256": "2c63b12ec19f29266963d557aa01d230264c559d0d97c4859de5aed5ed506244",
+    "format": "html"
+  },
+  {
+    "id": "gitlab-vuln-management",
+    "url": "https://handbook.gitlab.com/handbook/security/product-security/vulnerability-management/",
+    "status": "ok",
+    "bytes": 2312085,
+    "sha256": "7f3a9649a383e1d6c467b3f2e1e5945ce2e61c63507216ac25b511031fe0a6ff",
+    "format": "html"
+  },
+  {
+    "id": "gitlab-bcp",
+    "url": "https://handbook.gitlab.com/handbook/business-technology/gitlab-business-continuity-plan/",
+    "status": "error",
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+  }
+]
