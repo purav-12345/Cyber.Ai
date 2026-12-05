@@ -112,6 +112,26 @@ Task `adaptive`: simulated assessments on synthetic organisations, each answerin
 
 The default threshold was chosen as the fewest questions with domain-gap κ ≥ 0.8 on the tuning split; on held-out organisations κ is 0.757, below that target, so use 0.15 when domain-level gap decisions matter more than assessment length. Choosing the next question by information gain beats questionnaire order at short budgets: at 16.8 questions it scores readiness ρ 0.936 vs 0.894 and domain-gap κ 0.716 vs 0.641. With 38 or more questions the two are equivalent. Caveat: the organisations are synthetic, generated from maturity tiers with whole domains sometimes missing, which is close to the model's own assumptions; real answer sets are needed to confirm the reduction.
 
+## Feature 8: risk quantification
+
+**Prioritising CVEs by exploitation evidence.** `cyberai_eval/vuln_priority.py` is a point-in-time backtest on public data (not committed): every CVE published in 2023 with an NVD CVSS v3 score is ranked using only what was known on 2024-01-01 (CVSS, that day's FIRST EPSS scores, and the KEV entries added before it). The outcome is whether CISA later added the CVE to the Known Exploited Vulnerabilities catalogue. CVEs already in KEV on the cut-off date are excluded, because every ranking puts them first. The score is the share of later-exploited CVEs found within a fixed remediation budget at the top of the list.
+
+| Ranking | Later-KEV found in top 1% | top 5% | top 10% (95% CI) | Average precision |
+|---|---|---|---|---|
+| Random | 1.7% | 5.9% | 10.5% (4–24%) | 0.002 |
+| CVSS only (how most scanners sort) | 3.6% | 10.8% | 21.5% (11–36%) | 0.003 |
+| CVSS ≥ 9 first, then EPSS | 15.4% | 25.6% | 31.8% (19–46%) | 0.012 |
+| **Cyber.AI (KEV, then EPSS, then CVSS)** | **23.1%** | **41.0%** | **51.3% (36–66%)** | **0.018** |
+
+Population: 28,686 CVEs, of which 39 were added to KEV after the cut-off (catalog 2026.12.04); 129 already in KEV were excluded. EPSS on 2024-01-01 was model v2023.03.01. Figures are means over 20 random tie-break orders, and intervals are Wilson 95% intervals on the number found. Fixing the top 10% by exploitation evidence would have caught 2.4 times as many later-exploited CVEs as fixing the top 10% by severity. With KEV entries excluded, the Cyber.AI order equals EPSS order. In use, KEV entries known at the time go first as well. The sample is small (39 positives), so treat the size of the gap as approximate; the intervals overlap only at their edges. NVD's CVSS scores are current values, which may include rescoring after the cut-off; that can only help the CVSS ranking. Reproduce with:
+
+```bash
+python -m cyberai_eval.vuln_priority --nvd nvd_2023.json --kev kev.json --epss epss_2024-01-01.csv.gz --out reports/vuln-priority.json
+```
+
+`nvd_2023.json` holds `{"cve", "published", "cvss", "status"}` records fetched from the NVD CVE API 2.0 (published 2023-01-01 to 2023-12-31, primary CVSS v3.x base score). `kev.json` is CISA's catalogue. The EPSS file for a date is `https://epss.empiricalsecurity.com/epss_scores-2024-01-01.csv.gz`.
+
+**Expected annual loss (FAIR).** No ground truth exists for loss figures, so only the simulation itself is checked. With the illustrative default scenarios and no controls in place, expected annual loss is $1.91M (P90 year $3.86M). Across 10 random seeds of 10,000 simulated years, the coefficient of variation is 0.8%. The top three fixes are the same in every seed (VULN-02 patching, AUTH-01 MFA, BCDR-01 offline backups), and they cut expected loss by 47%, to $1.01M. A full assessment with every what-if takes at most 1.5 s. Those amounts follow from the illustrative ranges and are not a measurement of any organisation: calibrate the scenarios before using them.
 ## Feature 7: ATT&CK knowledge graph
 
 `cyberai_eval/graph_qa.py` asks two questions for each of the 32 controls that map to ATT&CK mitigations, 64 questions in all. One is worded from the control's title ("Which attack techniques does multi-factor authentication protect against?"). The other is worded from its questionnaire question ("What attacks are we exposed to if the answer to '…' is no?"). The gold answer is the set of techniques that the control's mitigations mitigate in the ATT&CK Enterprise data (last modified 2026-07-31): 62 techniques per question on average.
