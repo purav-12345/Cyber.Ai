@@ -179,6 +179,12 @@ The thresholds were chosen on the evaluation tuning split as the setting with th
 
 The methods, and the SecureBERT masking it replaces, are benchmarked in `eval/README.md`.
 
+**Adaptive questioning**
+
+`GET /assessment/next` returns the most informative question to ask next, or `done`. A latent-class model of how organisations answer the control library (maturity profiles, and whether each domain is addressed at all; `api/app/services/adaptive.py`) turns the answers so far, including accepted prefill drafts, into an estimate and an uncertainty for every domain's score. The next question is the one expected to reduce the uncertainty most, with domains the uploaded policies barely cover counting double. The assessment stops when every domain's standard deviation is at most `ADAPTIVE_MAX_STD` (default `0.18`); the response then carries estimates for the unanswered controls and the estimated readiness per framework, clearly marked as estimates. The assessment page has an "Adaptive questions" panel that uses it.
+
+The model parameters (`api/app/data/adaptive_model.json`) are fitted with EM by `api/scripts/fit_adaptive_model.py`. Until real assessments exist they are fitted on the synthetic evaluation corpus's tuning split, so refit them on real answers before relying on the estimates. `eval/README.md` compares it with the full questionnaire on held-out organisations.
+
 See [SECURITY.md](SECURITY.md) for the security model.
 
 CI (GitHub Actions) runs API lint and tests, the frontend lint, type check and build, and builds the Docker images on every pull request.

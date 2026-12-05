@@ -89,6 +89,9 @@ class Settings:
     prefill_min_dense: float = field(default_factory=lambda: float(os.getenv("PREFILL_MIN_DENSE", "0.8")))
     prefill_min_keyword: float = field(default_factory=lambda: float(os.getenv("PREFILL_MIN_KEYWORD", "0.6")))
     prefill_min_confidence: float = field(default_factory=lambda: float(os.getenv("PREFILL_MIN_CONFIDENCE", "0.5")))
+    # Adaptive questioning (feature 4): stop once every domain's score std is at most this.
+    # 0.18 = fewest questions with domain-gap kappa >= 0.8 on the eval tuning split.
+    adaptive_max_std: float = field(default_factory=lambda: float(os.getenv("ADAPTIVE_MAX_STD", "0.18")))
     grader_threads: int = field(default_factory=lambda: int(os.getenv("GRADER_THREADS", "4")))
     grader_confidence_threshold: float = field(
         default_factory=lambda: float(os.getenv("GRADER_CONFIDENCE_THRESHOLD", "0.7"))
