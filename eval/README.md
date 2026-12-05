@@ -593,6 +593,7 @@ When no follow-up comes back, the assessment uses its usual follow-up question.
 - **Comparison with a hosted model.** The large model in the comparison is a local 7B, because hosted models are excluded for privacy.
 
 **Recommendation.** Keep the 1.5B grader for labels. The fine-tuned 0.5B is not yet good enough to replace it, and its follow-up questions are too often missing.
+
 ## Feature 2: questionnaire pre-filled from policies
 
 `python -m cyberai_eval.run --systems prefill-bm25-rules --tasks prefill --split holdout`. Results are in `reports/prefill-holdout-*.json`.
