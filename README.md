@@ -411,8 +411,8 @@ Uploaded documents, questionnaire answers and vendor responses are untrusted. An
 
 **Performance on CPU**
 
-- **Caches.** Embeddings of passages and questions and reranker scores are kept in memory, keyed by a hash of the text (`EMBED_CACHE_SIZE`, `RERANK_CACHE_SIZE`; 0 turns a cache off). Re-indexing after an upload, the coverage heat map and repeated questions then skip the model for text it has already seen.
-- **Parse worker.** With `JOB_QUEUE=rq` (the default in docker compose), background parsing and OCR run in the `worker` service, not in the API process. Add workers with `docker compose up --scale worker=3`. Only job identifiers and the path of the encrypted upload go through Redis, never document text.
+- **Caches.** Embeddings of passages and questions and reranker scores are kept in memory, keyed by a hash of the text (`EMBED_CACHE_SIZE`, `RERANK_CACHE_SIZE`; 0 turns a cache off). Re-indexing after an upload, the coverage heat map and repeated questions then skip the model for text it has already seen. The local grading model's grades are cached too (`GRADE_CACHE_SIZE`), keyed by the model file, question, answer and policy excerpt, so re-drafting answers after a new upload only grades what changed. The caches are in memory, per API process.
+- **Parse worker.** With `JOB_QUEUE=rq` (the default in docker compose), background parsing and OCR run in the `worker` service, not in the API process. Add workers with `docker compose up --scale worker=3`. Only job identifiers and the path of the encrypted upload go through Redis, never document text. On a single machine this keeps OCR out of the API process but does not make searches faster while scans are parsed, because both still share the CPUs (see the evaluation); run workers on other hosts for that.
 - **Grading model size.** `GRADER_MODEL_FILE` selects the quantisation of the local grading model. The evaluation compares memory, speed and accuracy for each (`eval/README.md`).
 - **Monitoring.** `GET /health/performance` reports cache hit rates, the parse queue's depth and number of workers, and the API process's CPU time and peak memory.
 

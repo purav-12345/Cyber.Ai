@@ -505,3 +505,56 @@ A domain is a gap when the organisation's documents do not cover it. Parameters 
 - **Speed:** the semantic methods took about an hour of CPU time to score the 31 real documents and their 132 variants (keyword: 20 s), because every sentence is embedded again for each variant.
 
 The held-out run was made from the working tree just before the feature was committed (the report records the previous commit, 3e4a484). The real-document run records the feature's commit.
+
+## Feature 23: performance on CPU
+
+`cyberai_eval/perf_eval.py` (report: `reports/performance.md`). One machine: 4 vCPUs (Xeon, 2.1 GHz), no GPU, nothing else running.
+
+**Grading model quantisation** (Qwen2.5-1.5B-Instruct, the 118 hand-written held-out answers, LLM grader always consulted):
+
+| File | Size | Resident memory | Tokens/s | Accuracy | Seconds per grade (median / p95) |
+|---|---|---|---|---|---|
+| q4_k_m (default) | 1,066 MB | 1,796 MB | 18.6 | 90.7% | 2.7 / 3.6 |
+| q5_k_m | 1,226 MB | 1,360 MB | 15.8 | 93.2% | 3.1 / 3.9 |
+| q8_0 | 1,807 MB | 1,941 MB | 11.4 | 92.4% | 3.4 / 4.3 |
+| fp16 | 3,395 MB | 2,879 MB | 8.8 | 93.2% | 4.4 / 5.6 |
+
+The accuracy differences come from 2–3 answers out of 118, which is within noise. q5_k_m is as accurate as fp16 at 70% of its grading time, and q4_k_m is the fastest. The resident memory figures come from one process each. They include the runtime and are not proportional to file size, because llama.cpp maps the file lazily.
+
+**One assessment through the API.** Four held-out documents (3,165 words): upload, coverage heat map, drafted answers, the heat map again, one more document, then coverage and drafts again. Each arm runs in a fresh process, so model loading counts the same in both.
+
+| Step | Caches off | Caches on |
+|---|---|---|
+| upload and index 3 documents | 12.0 s | 11.0 s |
+| coverage heat map | 15.1 s | 15.5 s |
+| draft answers | 208.3 s | 222.5 s |
+| heat map again | 11.2 s | 10.6 s |
+| one more document, coverage | 17.6 s | 15.4 s |
+| draft answers again | 222.9 s | 75.7 s |
+| **total wall time** | 487.1 s | 350.7 s (−28%) |
+| **total CPU** | 554.0 s | 393.4 s (−29%) |
+
+Drafting answers dominates: each control's best passage is graded, and the local model is consulted for the unsure ones. Only the grade cache changes this. Re-drafting after one new document took 66% less time, because grades of unchanged passages were reused (36% of grade lookups hit). The embedding and reranker caches saved 2–6 s per step, which is little against the model's grading time. The first drafting run is 7% slower with caches on, which is run-to-run noise (it has no cache hits).
+
+The grade cache was added after the first measurement, which showed that the embedding and reranker caches alone left the total unchanged (431 s vs 440 s).
+
+**Concurrent searches** (caches off, so every search runs the models):
+
+| Clients | Searches/s | Median | p95 |
+|---|---|---|---|
+| 1 | 5.3 | 158 ms | 192 ms |
+| 4 | 6.0 | 595 ms | 686 ms |
+| 16 | 5.5 | 2,837 ms | 2,933 ms |
+
+Throughput levels off at about 6 searches/s because embedding the query and reranking use all four CPUs. With more clients, latency grows in proportion and no request fails.
+
+**Searches while scanned PDFs are OCR'd** (4 clients):
+
+| Parsing runs in | Quiet: median / p95 | While parsing: median / p95 | Scans parsed during the searches |
+|---|---|---|---|
+| the API process (thread) | 652 / 734 ms | 1,064 / 1,531 ms | 5 |
+| a separate RQ worker | 619 / 792 ms | 1,225 / 1,636 ms | 2 |
+
+On one machine, the separate worker does not protect search latency. OCR and search compete for the same four CPUs either way. The worker keeps parsing out of the API process (a crash or a long OCR job cannot take the API down) and lets workers run on other hosts. Those effects were not measured here.
+
+**How the numbers got here.** The first load test ran with caches on, and every arm drew its queries from the same 220 sentences. Later arms therefore hit the cache, and searches looked faster while parsing than when quiet (17 ms against 160 ms). The load test now runs with caches off. One rerun overlapped with the API test suite and was discarded. The figures above come from a run with nothing else on the machine.
