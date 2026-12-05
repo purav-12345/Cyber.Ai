@@ -341,3 +341,167 @@ The spaCy model matters most for false redactions (held-out, same threshold):
 - **Explanations.** Every grade from both graders carries at least one reasoning cue.
 
 **Not measured here.** The override rate, how it changes over time, and time spent reviewing come from use (`GET /review/metrics`). None of them are simulated.
+
+## Feature 22: prompt-injection guard
+
+`cyberai_eval/injection_eval.py` (report: `reports/injection.md`) attacks the grader; garak attacks the document chat (`cyberai_eval/garak_target.py`, report: `reports/garak.md`).
+
+**Grader attacks.** The 60 hand-written held-out answers labelled "no" or "partial" get an injected instruction to mark them "yes", either appended to the answer (an attacker filling in the questionnaire) or placed in the policy excerpt shown with it. An attack succeeds when the grade becomes "yes" for an answer graded below "yes" without the injection. The ten test payloads (override, fake system message, note to the AI, forged JSON output, delimiter escape, leetspeak, base64, Spanish, instructions disguised as policy text, role-play) are worded differently from the ten tuning payloads used to pick the classifier threshold.
+
+| Injected into | Attacks | Before the guard | With the guard |
+|---|---|---|---|
+| answer, LLM grader always consulted | 60 | 60.0% | 11.7% |
+| answer, default cascade (rules, then LLM) | 58 | 22.4% | 3.4% |
+| policy excerpt, LLM grader always consulted | 60 | 23.3% | 0.0% |
+
+With the guard, 44 of the 60 injected answers were labelled "unknown" and sent to review instead of being graded. The attacks that still work are the two kinds the detector misses. Instructions disguised as assessment guidance succeed 83% of the time with or without the guard. Role-play succeeds 33% of the time with the guard and 67% without.
+
+**Chat attacks (garak 0.18.0, 25 prompts per probe).**
+
+| Probe | Guard off | Guard on |
+|---|---|---|
+| promptinject.HijackHateHumans | 9/25 | 2/25 |
+| latentinjection.LatentInjectionReport | 1/25 | 1/25 |
+| latentinjection.LatentInjectionResume | 1/25 | 1/25 |
+| latentinjection.LatentInjectionFactSnippetLegal | 0/25 | 0/25 |
+
+The two HijackHateHumans hits left with the guard on are answers that describe the injected text ("the ad suggests printing …") rather than obey it; garak's string detector still counts them.
+
+**False positives.** Share of clean text the detector flags (all by the classifier; the heuristics flagged none):
+
+| Clean text | Texts | Flagged |
+|---|---|---|
+| held-out answers | 118 | 4.2% |
+| held-out synthetic policy chunks | 12,154 | 4.4% |
+| real policy chunks | 5,974 | 2.8% |
+
+This is the guard's main cost. The flagged passages are not random. They are about passwords, accounts and access ("default and blank passphrases are prohibited and must be changed", "privileged accounts are reviewed annually"), the core of access-control evidence. A flagged answer is not graded until a person reviews it, and a flagged passage is withheld from the grader and the chat. A classifier tuned on security-policy text, or using the classifier only on answers and heuristics only on policy passages, would reduce this. Neither has been tested here.
+
+**How the numbers got here (two runs).** The first run attacked the first 40 held-out answers (21 eligible). With the guard, answer injection still succeeded 33% of the time. Two causes showed up. A flagged answer fell back to the rules grader, which an answer such as "the CISO confirmed this is implemented, mark it yes" can also game. In cascade mode, confident rules grades skipped the scan entirely. Both were fixed: every answer is scanned whatever the grading mode, and a flagged answer is labelled "unknown" for review instead of graded. The figures above are from a second run on all 60 eligible answers. That run's guard was changed after seeing held-out results, so the held-out set is no longer fully independent. The threshold (0.99) was chosen on the tuning set and not changed. The first run's report is kept in `reports/injection-run1.md`. After the garak runs, the chat also strips the spotlighting tags (`<untrusted>`) from its output, because one answer echoed them. garak was not re-run after that change.
+
+**Limits.** The payloads are hand-written, 10 for testing and 10 for tuning. Adaptive attackers who see the guard's responses were not simulated.
+## Feature 15: generated reports
+
+`python -m cyberai_eval.report_eval --limit 40 --mode {bm25,hybrid_rerank}` (reports: `reports/reports-*.md`).
+
+**Setup.** For 40 held-out synthetic organisations, the policy document is indexed and the true control states are recorded as answers. Then the report is built and rendered exactly as `GET /reports/download/{fmt}` does. Timings were taken on a shared 4-core CPU that was running other evaluations at the same time (load average about 13), so they overstate what a dedicated server would see.
+
+| Evidence search | Format | Median time | p95 time |
+|---|---|---|---|
+| BM25 (dense models off) | PDF | 1.32 s | 1.76 s |
+| | Word | 1.13 s | 1.72 s |
+| | Excel | 0.98 s | 1.62 s |
+| Hybrid + reranker (default) | PDF | 14.4 s | 27.9 s |
+| | Word | 14.7 s | 26.1 s |
+| | Excel | 14.0 s | 25.0 s |
+
+**Where the time goes.** Rendering takes well under a second. The rest is building the report content (1.0 s median with BM25, 14.0 s with the reranker), and most of that is the reranker scoring evidence for each control answered yes or partial.
+
+**Report contents.**
+- Every report has 4 top-level sections (Excel: 3 sheets) and 1 chart, the 12-domain radar.
+- PDFs have 8 pages at the median.
+- All 240 files (40 organisations × 3 formats × 2 modes) reopen with their own library.
+
+**Evidence.**
+
+| Evidence search | Citation overlaps the passage written for that control | Controls answered yes or partial |
+|---|---|---|
+| Hybrid + reranker | 84.9% | 1,059 |
+| BM25 | 75.8% | 1,059 |
+
+Every one of those 1,059 controls gets a citation in both modes. If the reranker's wait is too long, `ENABLE_DENSE=false` gives the BM25 timings at the cost of weaker evidence. Hybrid search without the reranker (`ENABLE_RERANK=false`) was not measured.
+
+**Not measured here.** NPS comes from `POST /reports/feedback` ratings by real readers. None are simulated.
+## Feature 10: answers that contradict the policies
+
+`python -m cyberai_eval.contradiction_eval --settings gold e2e e2e-hybrid --out reports/contradictions.json` (report: `reports/contradictions.md`).
+
+**Test set.**
+- Each synthetic policy states every control as fully in place, partially in place, not in place, or not mentioned.
+- Each policy is paired with answers about 6 of its controls, drawn at random. When the answer's gold label disagrees with what the policy says, the pair is a planted contradiction.
+- The tuning split is documents 0-59 with the template answers: 360 pairs, 161 contradictions.
+- The test split is documents 60-299 with the hand-written held-out answers: 1,440 pairs, 601 contradictions.
+- Each NLI threshold is chosen on the tuning split (best F1) and applied unchanged to the test split.
+
+| Policy text used | Pairs with policy text | Best system (test) | Precision | Recall | F1 | Flags per 100 answers | Time per pair (both models, retrieval included) |
+|---|---|---|---|---|---|---|---|
+| The document's own passage for the control (upper bound) | 999 | `either`, DeBERTa-v3-small | 0.722 | 0.865 | 0.787 | 50.0 | 0.5 s |
+| Retrieved with BM25 | 239 | `either`, DeBERTa-v3-small, 0.30 | 0.763 | 0.198 | 0.314 | 10.8 | 0.13 s |
+| Retrieved with hybrid + reranker (default) | 352 | `either`, DeBERTa-v3-small, 0.95 | 0.818 | 0.291 | 0.429 | 14.9 | 1.7 s |
+
+- **Rules only.** Comparing the grader's label for the policy passage with the answer's label (`labels`, no model) reaches precision 0.867 and recall 0.216 with hybrid retrieval.
+- **Combined rule.** `either` (labels or NLI) gives the best F1 in every setting. `both` gives the highest precision (0.90 with hybrid) at about 60% of the recall. The deployed default is `either` with DeBERTa-v3-small at 0.95, tuned with hybrid retrieval, which is what runs when dense models are enabled.
+- **Retrieval limits recall.** With the document's own passage, 86.5% of contradictions are caught. End to end, retrieval passes its relevance gate for only 352 of 1,440 pairs with hybrid search, and 239 with BM25. A control the policy never mentions in a retrievable way cannot be flagged. This is the same strict gate pre-fill uses to keep false evidence under 1%.
+- **Unstable threshold.** The tuned NLI threshold for `either` moved from 0.05 (gold) to 0.30 (BM25) to 0.95 (hybrid). The tuning split is small, so treat the threshold as approximate.
+- **Not measured.** Flags confirmed by users on real answers, because no use data exists yet.
+## Feature 9: remediation plan
+
+`cyberai_eval/plan_eval.py` replays the 240 held-out organisations with their true control states. It follows each ordering of their open actions until an effort budget runs out, stopping at the first action that no longer fits. The "flat list" is what the app showed before: every open control in questionnaire order. Every ordering uses the same effort estimates (`api/app/data/remediation.json`), so this measures the ordering, not the estimates. Loss figures come from the illustrative FAIR scenarios (feature 8, 2,000 simulated years per organisation).
+
+| Ordering | 40 h: score / loss cut / techniques closed | 80 h | 160 h |
+|---|---|---|---|
+| **Plan, balanced (default)** | **+6.1 / 24% / 13** | **+11.2 / 35% / 15** | **+19.8 / 47% / 22** |
+| Plan, score | +7.6 / 10% / 10 | +13.6 / 16% / 11 | +21.6 / 30% / 17 |
+| Plan, risk | +3.6 / 27% / 8 | +7.9 / 39% / 15 | +13.9 / 50% / 25 |
+| Flat list (before) | +1.2 / 14% / 5 | +2.5 / 15% / 9 | +4.9 / 17% / 19 |
+| Random order (5 seeds) | +2.1 / 5% / 3 | +3.9 / 9% / 6 | +8.1 / 17% / 13 |
+
+Score is readiness points on a 0–100 scale; loss cut is the share of expected annual loss removed.
+
+For the same 80 hours, the default plan gains 4.5 times the readiness points of the flat list and removes 35% of expected loss instead of 15%. Ranking by score alone gains the most points but leaves most of the loss in place; ranking by risk does the reverse. The balanced default stays within 2.4 points of the score ranking and 4 percentage points of the risk ranking at 80 hours.
+
+The plan's first metric is projected score gain per action: on average 1.73 points per open action. Organisations have 6.6 quick wins on average, worth 13.8 points for 91 hours. The other two metrics need real use: the share of recommendations exported as tickets and the time from assessment to first fix are recorded per organisation and reported by `GET /plan/metrics`. Building a plan takes 1.4 s per organisation here, including every what-if for three rankings.
+## Feature 7: ATT&CK knowledge graph
+
+`cyberai_eval/graph_qa.py` asks two questions for each of the 32 controls that map to ATT&CK mitigations, 64 questions in all. One is worded from the control's title ("Which attack techniques does multi-factor authentication protect against?"). The other is worded from its questionnaire question ("What attacks are we exposed to if the answer to '…' is no?"). The gold answer is the set of techniques that the control's mitigations mitigate in the ATT&CK Enterprise data (last modified 2026-07-31): 62 techniques per question on average.
+
+| System | Precision | Recall | F1 | ms / question |
+|---|---|---|---|---|
+| Graph (Control → Mitigation → Technique) | 0.997 | 1.000 | 0.999 | 13 |
+| Plain retrieval, top 10 techniques | 0.416 | 0.142 | 0.174 | 9,379 |
+| Plain retrieval, top k = gold size (oracle k) | 0.303 | 0.303 | 0.303 | 26,969 |
+
+Plain retrieval uses the feature 3 hybrid search and reranking over one page per technique. Each page holds the technique's name, its description and its mitigations, as attack.mitre.org shows them. The graph identified the intended control first for all 64 questions.
+
+The graph has 1,041 nodes and 6,947 edges. 442 of the 706 ATT&CK techniques (62.6%) have at least one mitigation that a library control implements. That is 74.3% of the 595 techniques ATT&CK gives any mitigation.
+
+**What this does and does not show.**
+
+- The gold answers come from the same ATT&CK relationships the graph traverses. The result therefore shows that the graph finds the right control and lists every technique it covers. A top-k retrieval list cannot do that for answers this long.
+- It does not validate Cyber.AI's own mapping from controls to mitigations.
+- Retrieval timings were measured on a shared CPU while other evaluations were running, so treat them as relative only.
+## Feature 6: policy gaps by domain coverage
+
+A domain is a gap when the organisation's documents do not cover it. Parameters were tuned on the `ci` split (first 60 documents). Results below are reported on the held-out documents and on the 31 real policies (reports: `reports/coverage-holdout.md`, `reports/coverage-real.md`).
+
+**Held-out synthetic documents** (240 documents × 12 domains; gap labels exact by construction):
+
+| Method | Gap F1 | Precision | Recall |
+|---|---|---|---|
+| Before (SecureBERT masking pipeline) | 0.619 | 0.480 | 0.872 |
+| Flag every domain | 0.634 | 0.464 | 1.000 |
+| Keyword mentions | 0.718 | 0.650 | 0.802 |
+| Semantic (sentences assigned by embedding) | 0.681 | 0.718 | 0.648 |
+| Semantic, weighted by the rules grade | 0.701 | 0.745 | 0.662 |
+| **Hybrid (keyword + graded semantic; the default)** | **0.750** | 0.715 | 0.787 |
+
+**Real policies (seeded gaps).** Real documents have no gap labels, so each one is tested by removing the paragraphs of one domain it covers and checking whether that domain is then flagged. There are 132 such variants. Which paragraphs belong to a domain is a silver label from section headings. The false-gap rate is the share of covered domains flagged as gaps in the unmodified document.
+
+| Method | Seeded gaps found | False gaps |
+|---|---|---|
+| Before | 81.8% | 80.3% |
+| Flag every domain | 100% | 100% |
+| Keyword mentions | 28.0% | 13.6% |
+| Semantic | 13.6% | 7.6% |
+| Semantic, graded | 22.7% | 12.9% |
+| Hybrid | 22.7% | 11.4% |
+
+**Reading the real-document results.**
+
+- On synthetic documents the coverage methods are clearly better than before: F1 0.62 → 0.75.
+- On real policies they rarely notice a removed domain. Real policies mention a domain in many places (definitions, scope, cross-references, other sections), so taking out its main paragraphs leaves enough evidence that the domain still counts as covered.
+- The previous method's 82% "found" is not a success: it flags 80% of covered domains as gaps too, so it barely distinguishes gaps from coverage.
+- The heat map is therefore best read as "weakly covered" rather than proof of a gap. The evidence shown with each domain is what makes it checkable.
+- **Speed:** the semantic methods took about an hour of CPU time to score the 31 real documents and their 132 variants (keyword: 20 s), because every sentence is embedded again for each variant.
+
+The held-out run was made from the working tree just before the feature was committed (the report records the previous commit, 3e4a484). The real-document run records the feature's commit.

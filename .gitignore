@@ -47,3 +47,6 @@ eval/data/.data_encryption_key
 # Evaluation: downloaded third-party documents are fetched, not committed
 eval/data/real/raw/
 eval/data/real/text/
+
+# Downloaded model caches (eval)
+eval/data/models/
