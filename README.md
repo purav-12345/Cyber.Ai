@@ -119,6 +119,21 @@ Uploads (PDF, DOCX, TXT, images via OCR) are parsed with page offsets, cleaned o
 
 Follow-up questions in `/answer` are now grounded in the passages most relevant to the question, not in the whole last upload. See `eval/README.md` for retrieval measurements.
 
+**Control library and compliance readiness**
+
+The questionnaire is a library of 48 controls across 12 domains (`api/app/data/control_library.json`). Each control maps to the requirements it helps satisfy in four frameworks, so one answer counts towards all of them:
+
+| Framework | Requirements | Covered by the library |
+|---|---|---|
+| NIST CSF 2.0 (subcategories) | 106 | 58 (55%) |
+| ISO/IEC 27001:2022 Annex A (controls) | 93 | 67 (72%) |
+| CIS Controls v8 (safeguards) | 153 | 93 (61%) |
+| SOC 2 TSC: security, availability, confidentiality (criteria) | 38 | 30 (79%) |
+
+On average a single answer covers 7.8 framework requirements, so 48 questions stand in for the 248 requirements they cover. `POST /answer` with a `control_id` stores the graded answer (encrypted). `GET /readiness` returns readiness per framework, and `/readiness` in the frontend shows it. `GET /frameworks` and `GET /controls?framework=` expose the library.
+
+NIST CSF 2.0 text comes from NIST's reference tool (public domain). ISO, CIS and SOC 2 are copyrighted, so only their identifiers are stored, with short descriptions written for this project. The mappings are unofficial: review them with `api/app/data/mapping_review.csv` before relying on them for certification. `api/scripts/build_frameworks.py` rebuilds the catalogues and `api/scripts/library_report.py` prints the coverage metrics.
+
 **Answer grading**
 
 `POST /answer` grades each questionnaire answer as `yes` / `partial` / `no` / `unknown` with a maturity level from 0 (absent) to 5 (continuously improved), and asks a follow-up whenever the control is not fully in place. A deterministic linguistic grader handles negation, limited scope, plans, hedges and double negatives instantly. Answers it is unsure about go to a small local LLM (Qwen2.5-1.5B-Instruct, GGUF via llama.cpp on CPU), constrained to a JSON schema and given the most relevant policy passage. Nothing leaves the server, so no third-party processor handles assessment data.
