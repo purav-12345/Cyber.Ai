@@ -20,6 +20,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from app import telemetry
 from app.config import get_settings
 
 # Tesseract's OpenMP threads slow it down badly when the CPU is shared (measured: one scanned page took
@@ -199,6 +200,9 @@ def _docling(content: bytes, extension: str) -> ParsedDocument:  # pragma: no co
     return ParsedDocument(text=result.document.export_to_markdown(), page_starts=None, parser="docling")
 
 
+@telemetry.traced(
+    "parse", lambda content, extension, *a, **k: {"file.extension": extension, "file.bytes": len(content)}
+)
 def parse(content: bytes, extension: str, progress: Progress = None) -> ParsedDocument:
     """Parse validated upload bytes (see ``uploads.read_validated``).
 

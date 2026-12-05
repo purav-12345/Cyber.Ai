@@ -59,6 +59,14 @@ services:
       NEO4J_PASSWORD: ${NEO4J_PASSWORD:-change-me-neo4j}
       # Background parsing runs in the worker service below (feature 23).
       JOB_QUEUE: ${JOB_QUEUE:-rq}
+      # Feature 26: traces to Jaeger (monitoring profile) and/or Langfuse; /metrics for Prometheus.
+      ENABLE_TRACING: ${ENABLE_TRACING:-0}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      LANGFUSE_HOST: ${LANGFUSE_HOST:-}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      COST_PER_CPU_HOUR: ${COST_PER_CPU_HOUR:-0}
     volumes:
       - apidata:/data
     ports:
@@ -105,7 +113,46 @@ services:
     depends_on:
       - api
 
+  # Monitoring (feature 26): docker compose --profile monitoring up
+  # Needs METRICS_TOKEN set; for traces also ENABLE_TRACING=1 and OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: ["monitoring"]
+    volumes:
+      - ./ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./ops/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - promdata:/prometheus
+    secrets:
+      - metrics_token
+    ports:
+      - "127.0.0.1:9090:9090"
+
+  grafana:
+    image: grafana/grafana-oss:12.1.0
+    profiles: ["monitoring"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me-grafana}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      - ./ops/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./ops/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:3001:3000"
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.72.0
+    profiles: ["monitoring"]
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "127.0.0.1:16686:16686"
+
+secrets:
+  metrics_token:
+    environment: METRICS_TOKEN
+
 volumes:
+  promdata:
   pgdata:
   apidata:
   neo4jdata:

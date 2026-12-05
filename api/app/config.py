@@ -117,6 +117,15 @@ class Settings:
     embed_cache_size: int = field(default_factory=lambda: int(os.getenv("EMBED_CACHE_SIZE", "50000")))
     rerank_cache_size: int = field(default_factory=lambda: int(os.getenv("RERANK_CACHE_SIZE", "50000")))
     # "thread": parse in the API process; "rq": queue on Redis for a separate worker (docker compose `worker`).
+    # Feature 26: tracing (OpenTelemetry over OTLP/HTTP, and/or Langfuse) and Prometheus metrics.
+    enable_tracing: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_TRACING")))
+    otel_service_name: str = field(default_factory=lambda: os.getenv("OTEL_SERVICE_NAME", "cyberai-api"))
+    otlp_endpoint: str = field(default_factory=lambda: os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", ""))
+    langfuse_host: str = field(default_factory=lambda: os.getenv("LANGFUSE_HOST", ""))
+    langfuse_public_key: str = field(default_factory=lambda: os.getenv("LANGFUSE_PUBLIC_KEY", ""))
+    langfuse_secret_key: str = field(default_factory=lambda: os.getenv("LANGFUSE_SECRET_KEY", ""), repr=False)
+    metrics_token: str = field(default_factory=lambda: os.getenv("METRICS_TOKEN", ""), repr=False)
+    cost_per_cpu_hour: float = field(default_factory=lambda: float(os.getenv("COST_PER_CPU_HOUR", "0")))
     job_queue: str = field(default_factory=lambda: os.getenv("JOB_QUEUE", "thread"))
     parse_workers: int = field(default_factory=lambda: int(os.getenv("PARSE_WORKERS", "1")))
     enable_chat_llm: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_CHAT_LLM"), True))

@@ -14,8 +14,11 @@ from __future__ import annotations
 import json
 import logging
 import threading
+import time
 from functools import lru_cache
+from pathlib import Path
 
+from app import telemetry
 from app.config import get_settings
 from app.services.grading.rules import LABELS, Grade
 
@@ -163,15 +166,29 @@ def load_model():
     return _load_model()
 
 
+def model_name() -> str:
+    settings = get_settings()
+    return Path(settings.grader_model_path).name if settings.grader_model_path else settings.grader_model_file
+
+
 def grade(question: str, answer: str, context: str | None = None) -> Grade:
     llm = load_model()
     student = get_settings().grader_prompt == "finetuned"
-    with _lock:
+    with telemetry.stage("llm.grade") as span, _lock:
+        cpu = time.thread_time()
         out = llm.create_chat_completion(
             messages=student_messages(question, answer) if student else _messages(question, answer, context),
             response_format={"type": "json_object", "schema": STUDENT_SCHEMA if student else SCHEMA},
             temperature=0.0,
             max_tokens=200 if student else 120,
+        )
+        usage = out.get("usage") or {}
+        telemetry.record_llm(
+            span,
+            model_name(),
+            usage.get("prompt_tokens", 0),
+            usage.get("completion_tokens", 0),
+            time.thread_time() - cpu,
         )
     data = validate(out["choices"][0]["message"]["content"], student=student)
     maturity = None if data["label"] == "unknown" else data["maturity"]

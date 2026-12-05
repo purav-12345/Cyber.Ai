@@ -59,7 +59,15 @@ def _isolated_settings(tmp_path, monkeypatch):
     monkeypatch.setenv("ENABLE_INJECTION_CLASSIFIER", "0")  # heuristics only: no model download
     monkeypatch.setenv("ENABLE_LLM_GRADER", "0")
     monkeypatch.setenv("ENABLE_NLI", "0")
-    for var in ("DATABASE_URL", "REDIS_URL", "AUTH_DISABLED", "MAX_UPLOAD_MB", "NEO4J_URI"):
+    for var in (
+        "DATABASE_URL",
+        "REDIS_URL",
+        "AUTH_DISABLED",
+        "MAX_UPLOAD_MB",
+        "NEO4J_URI",
+        "ENABLE_TRACING",
+        "METRICS_TOKEN",
+    ):
         monkeypatch.delenv(var, raising=False)
     _reset_caches()
     yield
@@ -104,6 +112,9 @@ def _reset_caches():
     from app.services import jobs
 
     jobs.reset()
+    from app import telemetry
+
+    telemetry.reset()
     models.reset()
     local_llm.reset()
     try:

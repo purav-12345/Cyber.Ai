@@ -9,6 +9,9 @@ sqlalchemy==2.1.10
 psycopg[binary]==3.3.9
 redis==8.2.0
 rq==3.0.1
+opentelemetry-sdk==1.46.1
+opentelemetry-exporter-otlp-proto-http==1.46.1
+prometheus-client==0.26.0
 pyjwt[crypto]==2.15.1
 cryptography==51.0.1
 # Feature 3: retrieval (local ONNX embedding + reranker models, no GPU or API key)

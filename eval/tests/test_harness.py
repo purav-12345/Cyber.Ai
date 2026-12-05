@@ -362,3 +362,31 @@ def test_finetune_parsing_metrics_and_report():
         "results": {"base": {**m, "file_mb": 9}},
     }
     assert "| base | 66.7% |" in ft.to_markdown(report)
+
+
+def test_telemetry_eval_report():
+    from cyberai_eval import telemetry_eval as te
+
+    mean = {
+        "seconds": 10.0,
+        "cpu_seconds": 36.0,
+        "spans": 120,
+        "llm_calls": 3,
+        "llm_prompt_tokens": 900,
+        "llm_completion_tokens": 60,
+        "llm_cpu_seconds": 18.0,
+    }
+    arm = {
+        "organisations": 2,
+        "answers_per_org": 5,
+        "requests": 26,
+        "server_error_rate": 0.0,
+        "client_error_rate": 0.0,
+        "per_assessment_mean": mean,
+        "routes": {"/answer": {"n": 10, "p50_ms": 12, "p95_ms": 1500}},
+        "stages": {"llm.grade": {"calls": 3, "p50_ms": 4000.0, "p95_ms": 6000.0, "errors": 1}},
+    }
+    off = {**arm, "per_assessment_mean": {**mean, "cpu_seconds": 30.0}}
+    md = te.to_markdown({"on": arm, "off": off, "prices": [0.05]})
+    assert "| llm.grade | 3 | 4000 ms | 6000 ms | 1 |" in md and "| /answer | 10 | 12 ms | 1,500 ms |" in md
+    assert "$0.0005 per assessment ($0.0003 of it in the model)" in md and "(+20.0%)" in md

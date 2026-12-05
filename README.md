@@ -416,6 +416,16 @@ Uploaded documents, questionnaire answers and vendor responses are untrusted. An
 - **Grading model size.** `GRADER_MODEL_FILE` selects the quantisation of the local grading model. The evaluation compares memory, speed and accuracy for each (`eval/README.md`).
 - **Monitoring.** `GET /health/performance` reports cache hit rates, the parse queue's depth and number of workers, and the API process's CPU time and peak memory.
 
+**Tracing and monitoring**
+
+- **Metrics.** The API records each request's latency and status, and each step's latency, CPU time and errors. The steps are parsing, redaction, the injection scan, embedding, BM25, dense search, reranking, grading and local model calls. It also records local model tokens and cost. They are served in Prometheus format at `GET /metrics`, which is off unless `METRICS_TOKEN` is set and needs that token. `GET /health/performance` shows the exact p50 and p95 of each step over its last 2,000 calls.
+- **Traces.** With `ENABLE_TRACING=true`, the same steps are OpenTelemetry spans nested under the request. They are sent over OTLP/HTTP to `OTEL_EXPORTER_OTLP_ENDPOINT` (for example Jaeger), and to Langfuse when `LANGFUSE_HOST`, `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are set. Langfuse shows local model calls as generations with their tokens and cost. Spans carry sizes, counts, labels and timings, never document text, answers or prompts.
+- **Cost.** The models run locally, so a model call costs the CPU time it uses. Set `COST_PER_CPU_HOUR` to what a vCPU-hour costs you to see it in money.
+- **Dashboard and alerts.** `docker compose --profile monitoring up` (with `METRICS_TOKEN` set) adds Prometheus, Grafana (http://localhost:3001) and Jaeger (http://localhost:16686).
+  - The "Cyber.AI overview" dashboard shows uptime, error rate, request rate, latency per route and per step, CPU per step, model tokens and cost.
+  - The alert rules in `ops/prometheus/alerts.yml` fire when the API is down, server errors exceed 2%, interactive p95 latency exceeds 2 s, p95 latency is 50% above the same time yesterday, a step keeps failing, or local grading slows down.
+  - Uptime is the share of successful scrapes. Prometheus records alerts but does not send them anywhere: add an Alertmanager or Grafana contact point to be notified.
+
 See [SECURITY.md](SECURITY.md) for the security model.
 
 CI (GitHub Actions) runs API lint and tests, the frontend lint, type check and build, and builds the Docker images on every pull request.

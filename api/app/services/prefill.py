@@ -20,6 +20,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+from app import telemetry
 from app.config import get_settings
 from app.services import controls, grading, knowledge
 from app.services.retrieval import HybridIndex, SearchHit
@@ -104,6 +105,7 @@ def draft_control(
     )
 
 
+@telemetry.traced("prefill")
 def draft_from_index(
     index: HybridIndex,
     control_list: list[dict] | None = None,
