@@ -117,3 +117,13 @@ def test_gate_checks_minimums_and_maximums():
     assert check(report, {"s": {"t.good": 0.8, "t.err": {"max": 0.05}}}) == []
     failures = check(report, {"s": {"t.good": 0.95, "t.err": {"max": 0.01}}, "missing": {"t.good": 0}})
     assert len(failures) == 3
+
+
+def test_vuln_priority_metrics():
+    from cyberai_eval import vuln_priority as vp
+
+    assert vp.average_precision([True, False, True]) == (1 + 2 / 3) / 2
+    s = vp.score([True] + [False] * 99)
+    assert s["recall_at_1%"] == 1.0 and s["precision_at_1%"] == 1.0
+    lo, hi = vp.wilson(20, 39)
+    assert lo < 20 / 39 < hi and 0.3 < lo and hi < 0.7
