@@ -114,7 +114,7 @@ The default threshold was chosen as the fewest questions with domain-gap κ ≥ 
 
 ## Feature 7: ATT&CK knowledge graph
 
-`cyberai_eval/graph_qa.py` asks two questions for each of the 32 controls that map to ATT&CK mitigations, 64 questions in all. One is worded from the control's title ("Which attack techniques does multi-factor authentication protect against?"). The other is worded from its questionnaire question ("What attacks are we exposed to if the answer to '…' is no?"). The gold answer is the set of techniques that the control's mitigations mitigate in ATT&CK v18 (data modified 2026-07-31): 62 techniques per question on average.
+`cyberai_eval/graph_qa.py` asks two questions for each of the 32 controls that map to ATT&CK mitigations, 64 questions in all. One is worded from the control's title ("Which attack techniques does multi-factor authentication protect against?"). The other is worded from its questionnaire question ("What attacks are we exposed to if the answer to '…' is no?"). The gold answer is the set of techniques that the control's mitigations mitigate in the ATT&CK Enterprise data (last modified 2026-07-31): 62 techniques per question on average.
 
 | System | Precision | Recall | F1 | ms / question |
 |---|---|---|---|---|
