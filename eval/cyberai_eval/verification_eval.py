@@ -134,7 +134,6 @@ def build_account(session, states: dict[str, str]) -> None:
 def evaluate(docs: list[dict]) -> dict:
     import boto3
     import moto
-
     from app.services import controls, verification
 
     for k in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"):
