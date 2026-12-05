@@ -138,3 +138,19 @@ class PlanExport(Base):
     target: Mapped[str] = mapped_column(String(16))  # jira-csv | github
     reference: Mapped[str | None] = mapped_column(String(500), nullable=True)  # issue URL when known
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+
+
+class GeneratedDocument(Base):
+    """A generated policy or tabletop exercise (feature 11) and its optional expert review."""
+
+    __tablename__ = "generated_documents"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    tenant_id: Mapped[str] = mapped_column(String(128), index=True)
+    kind: Mapped[str] = mapped_column(String(16))  # policy | tabletop
+    domain: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    words: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    rating: Mapped[int | None] = mapped_column(Integer, nullable=True)  # reviewer's 1-5 rating
+    hours_to_draft: Mapped[float | None] = mapped_column(Float, nullable=True)  # reviewer's estimate
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

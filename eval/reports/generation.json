@@ -1,0 +1,129 @@
+{
+  "policies": {
+    "domains": [
+      {
+        "domain": "authentication",
+        "words": 542,
+        "coverage_keyword_gap": false,
+        "coverage_hybrid_gap": false,
+        "prefill_bm25_yes": 0.25,
+        "prefill_hybrid_rerank_yes": 0.5
+      },
+      {
+        "domain": "network_security",
+        "words": 468,
+        "coverage_keyword_gap": false,
+        "coverage_hybrid_gap": false,
+        "prefill_bm25_yes": 0.25,
+        "prefill_hybrid_rerank_yes": 0.75
+      },
+      {
+        "domain": "compliance",
+        "words": 452,
+        "coverage_keyword_gap": false,
+        "coverage_hybrid_gap": false,
+        "prefill_bm25_yes": 0.25,
+        "prefill_hybrid_rerank_yes": 0.5
+      },
+      {
+        "domain": "application_security",
+        "words": 466,
+        "coverage_keyword_gap": false,
+        "coverage_hybrid_gap": false,
+        "prefill_bm25_yes": 0.25,
+        "prefill_hybrid_rerank_yes": 0.5
+      },
+      {
+        "domain": "cloud_security",
+        "words": 412,
+        "coverage_keyword_gap": false,
+        "coverage_hybrid_gap": false,
+        "prefill_bm25_yes": 0.75,
+        "prefill_hybrid_rerank_yes": 1.0
+      },
+      {
+        "domain": "identity_and_access_management",
+        "words": 427,
+        "coverage_keyword_gap": false,
+        "coverage_hybrid_gap": false,
+        "prefill_bm25_yes": 0.5,
+        "prefill_hybrid_rerank_yes": 1.0
+      },
+      {
+        "domain": "data_security",
+        "words": 404,
+        "coverage_keyword_gap": false,
+        "coverage_hybrid_gap": false,
+        "prefill_bm25_yes": 0.5,
+        "prefill_hybrid_rerank_yes": 0.25
+      },
+      {
+        "domain": "incident_response",
+        "words": 438,
+        "coverage_keyword_gap": false,
+        "coverage_hybrid_gap": false,
+        "prefill_bm25_yes": 0.5,
+        "prefill_hybrid_rerank_yes": 0.75
+      },
+      {
+        "domain": "security_monitoring_and_logging",
+        "words": 384,
+        "coverage_keyword_gap": false,
+        "coverage_hybrid_gap": false,
+        "prefill_bm25_yes": 0.5,
+        "prefill_hybrid_rerank_yes": 0.5
+      },
+      {
+        "domain": "disaster_recovery_and_business_continuity",
+        "words": 387,
+        "coverage_keyword_gap": false,
+        "coverage_hybrid_gap": false,
+        "prefill_bm25_yes": 0.75,
+        "prefill_hybrid_rerank_yes": 1.0
+      },
+      {
+        "domain": "physical_security",
+        "words": 365,
+        "coverage_keyword_gap": false,
+        "coverage_hybrid_gap": false,
+        "prefill_bm25_yes": 0.5,
+        "prefill_hybrid_rerank_yes": 0.75
+      },
+      {
+        "domain": "vulnerability_management",
+        "words": 396,
+        "coverage_keyword_gap": false,
+        "coverage_hybrid_gap": false,
+        "prefill_bm25_yes": 0.25,
+        "prefill_hybrid_rerank_yes": 0.5
+      }
+    ],
+    "mean": {
+      "words": 428.4166666666667,
+      "coverage_keyword_gap": 0.0,
+      "coverage_hybrid_gap": 0.0,
+      "prefill_bm25_yes": 0.4375,
+      "prefill_hybrid_rerank_yes": 0.6666666666666666
+    }
+  },
+  "tabletops": {
+    "organisations": 240,
+    "share_of_stages_exposed": 0.23416666666666677,
+    "mean_groups_per_technique": 66.82666666666658,
+    "distinct_scenarios": 79,
+    "most_common": [
+      [
+        "T1566 > T1059 > T1003 > T1021 > T1567",
+        72
+      ],
+      [
+        "T1566 > T1059 > T1003 > T1046 > T1567",
+        25
+      ],
+      [
+        "T1566 > T1204 > T1003 > T1046 > T1567",
+        22
+      ]
+    ]
+  }
+}

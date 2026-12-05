@@ -246,6 +246,19 @@ A policy reading "MFA is required for all users" with the answer "contractors us
 
 With `ENABLE_NLI=false`, or without the model, only labels are compared. `eval/README.md` measures precision and recall on planted contradictions.
 
+**Missing policies and tabletop exercises**
+
+`GET /generate/policies` lists the domains your uploaded documents do not cover, using the coverage detector. `POST /generate/policy` drafts a policy for one domain from Cyber.AI's templates (`api/app/data/policy_templates.json`, written for this project) and your details: name, owners, reference framework and effective date. Each draft contains:
+
+- Purpose, scope, and roles and responsibilities.
+- A "must" statement set for each of the domain's controls, with the framework requirement IDs it addresses.
+- Exceptions, enforcement and review sections.
+- An annex listing the controls your assessment found not yet in place, with the remediation action for each.
+
+`POST /generate/tabletop` builds a discussion-based exercise in the structure of CISA's Tabletop Exercise Packages: objectives, participants, scenario, five modules with injects and discussion questions, and a hotwash. The scenario is an attack chain through ATT&CK tactics: initial access → execution → credential theft → lateral movement → exfiltration. Each stage uses the technique most widely used by known threat groups among those your answers leave unmitigated. Each module asks whether the specific missing controls would have stopped that step, for example "Our assessment recorded AUTH-01 as 'no'…".
+
+Both are returned as JSON, Markdown or Word (`?format=docx`) and work without any language model. They are drafts: the page asks the reviewer for a 1–5 rating and how long the document would have taken to write by hand. `GET /generate/metrics` reports generated documents, mean rating and the reviewers' estimated hours saved.
+
 See [SECURITY.md](SECURITY.md) for the security model.
 
 CI (GitHub Actions) runs API lint and tests, the frontend lint, type check and build, and builds the Docker images on every pull request.

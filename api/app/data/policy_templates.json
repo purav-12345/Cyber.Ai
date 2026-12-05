@@ -1,0 +1,312 @@
+{
+ "version": 1,
+ "note": "Original templates written for Cyber.AI; review with your legal and compliance advisers before adoption.",
+ "common": {
+  "exceptions": "Exceptions to this policy must be requested in writing, approved by {security_owner}, recorded with a compensating control and an expiry date, and reviewed at least annually.",
+  "enforcement": "Breaches of this policy may lead to disciplinary action. Suspected breaches must be reported to {report_contact}.",
+  "review": "This policy is reviewed at least annually and after significant changes or incidents. Effective date: {effective_date}. Next review: {review_date}."
+ },
+ "domains": {
+  "authentication": {
+   "title": "Authentication Policy",
+   "purpose": "This policy sets out how people and systems prove their identity before they are given access to {org_name} systems and information.",
+   "scope": "All workforce members, contractors and service accounts that access {org_name} systems, whether on premises, in the cloud or remotely.",
+   "roles": [
+    "{security_owner} owns this policy and approves exceptions.",
+    "{it_owner} configures and operates the authentication systems.",
+    "Every user protects their credentials and reports suspected compromise immediately."
+   ],
+   "statements": {
+    "AUTH-01": [
+     "Multi-factor authentication (MFA) must be required for all remote access, for email and collaboration services, and for every administrative or privileged account.",
+     "Phishing-resistant methods (security keys or platform authenticators) must be used for privileged accounts where the system supports them.",
+     "SMS codes may be used only where no stronger factor is available, and each such case must be recorded as an exception."
+    ],
+    "AUTH-02": [
+     "Passwords must be at least 14 characters long and must be checked against lists of known-breached passwords when they are set.",
+     "Passwords must not be changed on a fixed schedule; they must be changed when compromise is suspected.",
+     "Systems must store passwords only as salted hashes produced by a modern, slow password-hashing algorithm."
+    ],
+    "AUTH-03": [
+     "Each person must have their own named account; shared or generic logins must not be used.",
+     "Credentials used by applications and services must be stored in an approved secrets manager, never in source code or shared documents, and rotated when people with access leave."
+    ],
+    "AUTH-04": [
+     "Business applications must authenticate users through the central single sign-on service wherever the application supports it.",
+     "Sessions must time out after a period of inactivity defined by system owners, no longer than 12 hours for standard users and 1 hour for administrative sessions."
+    ]
+   }
+  },
+  "network_security": {
+   "title": "Network Security Policy",
+   "purpose": "This policy protects {org_name} networks and the systems connected to them from unauthorised access and misuse.",
+   "scope": "All networks operated by or for {org_name}, including office, data centre, cloud virtual networks and remote access services.",
+   "roles": [
+    "{security_owner} owns this policy.",
+    "{it_owner} designs, operates and documents the network.",
+    "Change approvers review firewall and network changes before they are made."
+   ],
+   "statements": {
+    "NET-01": [
+     "Firewalls must deny all traffic by default and allow only traffic that is required for a documented business purpose.",
+     "Every firewall rule must have an owner and a recorded justification, and the rule base must be reviewed at least every six months."
+    ],
+    "NET-02": [
+     "Systems holding confidential data, production systems and administrative interfaces must be placed in separate network segments.",
+     "Traffic between segments must be filtered so that only required connections are permitted."
+    ],
+    "NET-03": [
+     "Network intrusion detection or prevention must monitor traffic at internet connections and between critical segments.",
+     "Alerts must be routed to a named team that reviews them and records the outcome."
+    ],
+    "NET-04": [
+     "Data sent over networks must be encrypted with TLS 1.2 or later, or an equivalent protocol.",
+     "Remote access to internal systems must use the approved VPN or zero-trust access service with MFA; directly exposed remote desktop or administrative services are prohibited."
+    ]
+   }
+  },
+  "compliance": {
+   "title": "Information Security Governance and Compliance Policy",
+   "purpose": "This policy establishes how {org_name} governs information security and meets its legal, regulatory and contractual obligations.",
+   "scope": "All business units, systems and workforce members of {org_name}, and third parties that process {org_name} information.",
+   "roles": [
+    "Senior management approves this policy and provides resources for the security programme.",
+    "{security_owner} runs the security programme and reports on it to senior management at least annually.",
+    "Managers make sure their teams complete required training."
+   ],
+   "statements": {
+    "COMP-01": [
+     "{org_name} must operate its security programme against a recognised framework ({framework}) and keep a record of how its controls map to that framework."
+    ],
+    "COMP-02": [
+     "A register of applicable laws, regulations and contractual security requirements must be maintained, with an owner for each obligation, and reviewed at least annually."
+    ],
+    "COMP-03": [
+     "The security programme must be audited at least annually, by internal staff independent of the area audited or by an external assessor, and findings must be tracked to closure."
+    ],
+    "COMP-04": [
+     "All workforce members must complete security awareness training when they join and at least annually, including phishing recognition and how to report incidents.",
+     "Completion must be recorded and followed up by managers."
+    ]
+   }
+  },
+  "application_security": {
+   "title": "Secure Development Policy",
+   "purpose": "This policy makes sure software built or configured by {org_name} is designed, built and tested to resist attack.",
+   "scope": "All software developed, customised or deployed by {org_name}, including infrastructure as code and scripts that run in production.",
+   "roles": [
+    "{engineering_owner} owns this policy and the development process.",
+    "Developers follow the secure development practices in this policy.",
+    "{security_owner} provides security requirements and reviews high-risk changes."
+   ],
+   "statements": {
+    "APP-01": [
+     "Security requirements and a threat assessment must be part of the design of every new system and significant change.",
+     "Changes must be approved before they reach production, with separation between the person who writes a change and the person who approves it."
+    ],
+    "APP-02": [
+     "Every change must be reviewed by a second developer before it is merged.",
+     "Automated static analysis and dependency vulnerability scanning must run in the build pipeline, and critical findings must block release."
+    ],
+    "APP-03": [
+     "Internet-facing applications must be penetration tested by qualified testers at least annually and after major changes, and findings must be fixed within the remediation timeframes of the Vulnerability Management Policy."
+    ],
+    "APP-04": [
+     "All input must be validated on the server side, and queries must be parameterised.",
+     "Public web applications must be protected by a web application firewall or equivalent filtering."
+    ]
+   }
+  },
+  "cloud_security": {
+   "title": "Cloud Security Policy",
+   "purpose": "This policy sets the minimum security requirements for {org_name}'s use of cloud services.",
+   "scope": "All infrastructure, platform and software-as-a-service accounts used to process or store {org_name} information.",
+   "roles": [
+    "{it_owner} owns cloud accounts and their configuration.",
+    "{security_owner} sets baselines and monitors compliance with them."
+   ],
+   "statements": {
+    "CLOUD-01": [
+     "Cloud accounts must be configured to a documented security baseline (such as the CIS Benchmarks), and configuration must be monitored continuously for drift."
+    ],
+    "CLOUD-02": [
+     "For each cloud provider, {org_name} must document which security responsibilities belong to the provider and which to {org_name}."
+    ],
+    "CLOUD-03": [
+     "Data stored in cloud services must be encrypted at rest, using provider-managed or customer-managed keys whose access is restricted and logged."
+    ],
+    "CLOUD-04": [
+     "Cloud root or owner accounts must be protected with hardware-backed MFA, kept out of daily use and monitored for any sign-in.",
+     "Administration must be done through named roles granted only to the people who need them."
+    ]
+   }
+  },
+  "identity_and_access_management": {
+   "title": "Access Control Policy",
+   "purpose": "This policy makes sure people can reach only the systems and information they need for their role at {org_name}.",
+   "scope": "All user, administrative and service access to {org_name} systems and information.",
+   "roles": [
+    "System owners approve access to their systems and confirm it during reviews.",
+    "{hr_owner} notifies IT of joiners, movers and leavers.",
+    "{it_owner} grants and removes access."
+   ],
+   "statements": {
+    "IAM-01": [
+     "Access must be granted according to defined roles and the principle of least privilege; access beyond a role must be approved by the system owner and time-limited."
+    ],
+    "IAM-02": [
+     "System owners must review who has access to their systems at least quarterly for privileged access and at least every six months for other access, and remove access that is no longer needed."
+    ],
+    "IAM-03": [
+     "Access must be removed by the end of a person's last working day, and access no longer needed after a role change must be removed within five working days."
+    ],
+    "IAM-04": [
+     "Privileged accounts must be separate from everyday accounts, managed through a privileged access management process, and granted for limited periods where the systems support it."
+    ]
+   }
+  },
+  "data_security": {
+   "title": "Data Protection Policy",
+   "purpose": "This policy protects the confidentiality and integrity of information held by {org_name}, including personal data.",
+   "scope": "All information created, received or processed by {org_name}, in any format and on any system.",
+   "roles": [
+    "Information owners classify their information and approve its handling.",
+    "{privacy_owner} advises on personal data obligations.",
+    "Every workforce member handles information according to its classification."
+   ],
+   "statements": {
+    "DATA-01": [
+     "Information must be classified as Public, Internal, Confidential or Restricted, and handled according to the rules for its class (storage, sharing, transmission and disposal)."
+    ],
+    "DATA-02": [
+     "Confidential and Restricted information must be encrypted at rest on laptops, servers, removable media and databases."
+    ],
+    "DATA-03": [
+     "Technical controls must detect and block unauthorised transfer of Restricted information by email, web upload, cloud sharing and removable media."
+    ],
+    "DATA-04": [
+     "Each type of record must have a defined retention period based on legal and business needs.",
+     "Information past its retention period must be securely deleted, and media must be wiped or destroyed before disposal."
+    ]
+   }
+  },
+  "incident_response": {
+   "title": "Incident Response Policy",
+   "purpose": "This policy makes sure {org_name} detects, responds to and recovers from security incidents quickly and in an organised way.",
+   "scope": "All suspected or confirmed security incidents affecting {org_name} systems, information or services, including those at suppliers.",
+   "roles": [
+    "{security_owner} leads incident response and maintains the plan.",
+    "The incident response team ({ir_team}) handles incidents according to the plan.",
+    "Every workforce member reports suspected incidents immediately to {report_contact}."
+   ],
+   "statements": {
+    "IR-01": [
+     "{org_name} must maintain a documented incident response plan that names the incident response team, its contact details, decision authority and escalation paths."
+    ],
+    "IR-02": [
+     "Incidents must be handled through defined phases: detection and analysis, containment, eradication, recovery, and lessons learned, with playbooks for the most likely incident types."
+    ],
+    "IR-03": [
+     "Notification obligations to regulators, customers and affected individuals must be documented with their deadlines, and {privacy_owner} must be involved in any incident involving personal data."
+    ],
+    "IR-04": [
+     "The incident response plan must be exercised at least annually, for example through a tabletop exercise, and improvements must be tracked to completion."
+    ]
+   }
+  },
+  "security_monitoring_and_logging": {
+   "title": "Logging and Monitoring Policy",
+   "purpose": "This policy makes sure {org_name} records the events needed to detect and investigate security incidents.",
+   "scope": "Identity systems, endpoints, servers, network devices, cloud services and business applications that process {org_name} information.",
+   "roles": [
+    "{it_owner} configures log collection.",
+    "{security_owner} defines alert rules and makes sure alerts are triaged."
+   ],
+   "statements": {
+    "LOG-01": [
+     "Security-relevant logs (authentication, administrative actions, security tool alerts and network boundary events) must be sent to a central log platform."
+    ],
+    "LOG-02": [
+     "Central logs must be monitored with alert rules, and alerts must be triaged by a named team or managed service within defined response times."
+    ],
+    "LOG-03": [
+     "Security logs must be retained for at least 12 months and protected against alteration and deletion."
+    ],
+    "LOG-04": [
+     "Endpoint detection and response software must be installed and active on all workstations and servers."
+    ]
+   }
+  },
+  "disaster_recovery_and_business_continuity": {
+   "title": "Business Continuity and Backup Policy",
+   "purpose": "This policy makes sure {org_name} can continue critical operations and restore systems and data after a disruption.",
+   "scope": "Critical business processes and the systems and data they depend on.",
+   "roles": [
+    "Business owners define how quickly their processes must recover.",
+    "{it_owner} operates backups and recovery.",
+    "{bc_owner} maintains the business continuity plan."
+   ],
+   "statements": {
+    "BCDR-01": [
+     "Backups of critical systems and data must be taken at least daily, and at least one copy must be offline or immutable and protected from the credentials used to run production."
+    ],
+    "BCDR-02": [
+     "Restoration from backup must be tested at least quarterly, and the time taken and any problems must be recorded."
+    ],
+    "BCDR-03": [
+     "Each critical system must have an agreed recovery time objective and recovery point objective, and backup and recovery arrangements must meet them."
+    ],
+    "BCDR-04": [
+     "{org_name} must maintain a business continuity plan for critical processes and exercise it at least annually."
+    ]
+   }
+  },
+  "physical_security": {
+   "title": "Physical Security Policy",
+   "purpose": "This policy protects {org_name} premises, equipment and information from physical threats.",
+   "scope": "All offices, server rooms and other premises used by {org_name}.",
+   "roles": [
+    "{facilities_owner} manages physical access and building security.",
+    "Every workforce member follows visitor and access rules."
+   ],
+   "statements": {
+    "PHY-01": [
+     "Entry to offices and secure areas must be controlled by badge or equivalent access control, and entry to server and network rooms must be logged and reviewed."
+    ],
+    "PHY-02": [
+     "Visitors must sign in, wear a visible visitor badge and be escorted in non-public areas."
+    ],
+    "PHY-03": [
+     "Server and network rooms must have fire detection and suppression, uninterruptible power and environmental monitoring."
+    ],
+    "PHY-04": [
+     "Entrances and sensitive areas must be covered by CCTV, with recordings retained for a defined period and access to them restricted."
+    ]
+   }
+  },
+  "vulnerability_management": {
+   "title": "Vulnerability and Patch Management Policy",
+   "purpose": "This policy makes sure {org_name} finds and fixes security weaknesses before attackers can use them.",
+   "scope": "All hardware, operating systems, applications and cloud services used by {org_name}.",
+   "roles": [
+    "{it_owner} runs scanning and patching.",
+    "System owners approve and schedule fixes for their systems.",
+    "{security_owner} tracks remediation against the timeframes in this policy."
+   ],
+   "statements": {
+    "VULN-01": [
+     "All internal and internet-facing systems must be scanned for vulnerabilities at least monthly and after significant changes."
+    ],
+    "VULN-02": [
+     "Security updates must be applied within these timeframes: vulnerabilities known to be exploited (CISA KEV) within 14 days, critical within 14 days, high within 30 days, others within 90 days."
+    ],
+    "VULN-03": [
+     "Remediation must be prioritised using evidence of exploitation (CISA KEV and EPSS) as well as severity (CVSS)."
+    ],
+    "VULN-04": [
+     "{org_name} must maintain an up-to-date inventory of hardware and software assets, updated automatically where possible, and systems not in the inventory must be investigated."
+    ]
+   }
+  }
+ }
+}
