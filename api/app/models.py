@@ -125,3 +125,16 @@ class ControlResponse(Base):
     confidence: Mapped[float] = mapped_column(Float)
     method: Mapped[str] = mapped_column(String(16))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+
+
+class PlanExport(Base):
+    """A remediation action exported as a ticket (feature 9), to measure how many become tickets."""
+
+    __tablename__ = "plan_exports"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    tenant_id: Mapped[str] = mapped_column(String(128), index=True)
+    control_id: Mapped[str] = mapped_column(String(32), ForeignKey("controls.id"))
+    target: Mapped[str] = mapped_column(String(16))  # jira-csv | github
+    reference: Mapped[str | None] = mapped_column(String(500), nullable=True)  # issue URL when known
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)

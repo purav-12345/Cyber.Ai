@@ -206,6 +206,34 @@ The default scenario ranges (`api/app/data/risk_scenarios.json`, also at `GET /r
 
 Technical findings are ranked by evidence of exploitation rather than severity alone. `POST /risk/findings` (JSON) or `POST /risk/findings/upload` (a scanner CSV with `cve` and optional `asset` and `cvss` columns) puts CVEs on CISA's Known Exploited Vulnerabilities catalogue first (ransomware-linked ones first, with CISA's due date), then orders by FIRST EPSS probability of exploitation in the next 30 days, then by CVSS. Both feeds are public and downloaded whole, so no finding leaves the server. Refresh them daily with `python api/scripts/refresh_threat_intel.py` (or set `ENABLE_INTEL_REFRESH=true` to allow `POST /risk/intel/refresh`). `eval/README.md` backtests this ordering against CVSS-only ranking. `/risk` in the frontend shows both.
 
+**Remediation plan and what-if simulator**
+
+`GET /plan` turns every control that is not fully in place into an action and scores it on four things:
+
+- **Score gain:** readiness points gained (0–100).
+- **Expected annual loss reduction:** from the risk simulation.
+- **Techniques closed:** ATT&CK techniques taken out of "exposed".
+- **Effort:** hours of staff time.
+
+Actions are ordered by value per hour. Set `rank_by` to choose what counts as value:
+
+- `balanced` (the default): score and loss reduction, weighted equally.
+- `score`: readiness points, as Microsoft Secure Score ranks.
+- `risk`: loss reduction.
+
+Low-effort actions with above-median value are marked as quick wins. Each action shows the projected score after it and the cumulative hours.
+
+`POST /plan/simulate` with a list of completed actions returns the projected score, readiness per framework, expected loss and exposure. The `/plan` page drives it with checkboxes and a "first N actions" slider.
+
+The ticked actions can be exported two ways:
+
+- **Jira:** `GET /plan/export/jira.csv` returns a CSV for Jira's CSV import.
+- **GitHub:** issues are created from the browser with the user's own token. Cyber.AI's server never sees the token, and the browser reports the created issues back with `POST /plan/exports`.
+
+`GET /plan/metrics` reports the share of open recommendations exported as tickets and the time from the first answer to the first fix: a control re-answered "yes" after an earlier answer that was not "yes".
+
+Effort estimates (`api/app/data/remediation.json`) are Cyber.AI's own planning defaults for an organisation of roughly 50–250 staff, not benchmarks. Override them per action with `POST /plan` and `effort_overrides`. `eval/README.md` compares the plan's order with the previous flat list.
+
 See [SECURITY.md](SECURITY.md) for the security model.
 
 CI (GitHub Actions) runs API lint and tests, the frontend lint, type check and build, and builds the Docker images on every pull request.

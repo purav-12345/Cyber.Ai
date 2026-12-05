@@ -80,6 +80,9 @@ def _reset_caches():
 
     fair.reset()
     vulns.reset()
+    from app.services import plan
+
+    plan.reset()
     models.reset()
     local_llm.reset()
     try:

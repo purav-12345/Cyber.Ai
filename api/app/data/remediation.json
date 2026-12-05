@@ -1,0 +1,443 @@
+{
+ "version": 1,
+ "note": "Cyber.AI's own effort estimates for an organisation of roughly 50-250 staff with a small IT team; hours are internal staff time, not licence costs. They are planning defaults, not benchmarks: override them per action (POST /plan with effort_overrides).",
+ "effort_tiers": {
+  "low": "up to about 3 days",
+  "medium": "1-2 weeks",
+  "high": "a multi-week project"
+ },
+ "actions": {
+  "AUTH-01": {
+   "action": "Require multi-factor authentication for remote access, email and every administrator account",
+   "effort": "low",
+   "hours": [
+    8,
+    24
+   ],
+   "kind": "configuration"
+  },
+  "AUTH-02": {
+   "action": "Set a minimum password length of 14 with a breached-password check, and store passwords with a modern hash",
+   "effort": "low",
+   "hours": [
+    4,
+    16
+   ],
+   "kind": "configuration"
+  },
+  "AUTH-03": {
+   "action": "Replace shared logins with named accounts and move service credentials into a secrets manager",
+   "effort": "medium",
+   "hours": [
+    24,
+    80
+   ],
+   "kind": "project"
+  },
+  "AUTH-04": {
+   "action": "Put business applications behind single sign-on and set session timeouts",
+   "effort": "medium",
+   "hours": [
+    24,
+    80
+   ],
+   "kind": "project"
+  },
+  "NET-01": {
+   "action": "Review firewall rules and switch to default-deny with documented exceptions",
+   "effort": "medium",
+   "hours": [
+    16,
+    40
+   ],
+   "kind": "configuration"
+  },
+  "NET-02": {
+   "action": "Segment the network so sensitive systems sit in their own zones with filtered access",
+   "effort": "high",
+   "hours": [
+    60,
+    200
+   ],
+   "kind": "project"
+  },
+  "NET-03": {
+   "action": "Deploy intrusion detection on the network edge and route its alerts to someone who triages them",
+   "effort": "medium",
+   "hours": [
+    24,
+    80
+   ],
+   "kind": "purchase"
+  },
+  "NET-04": {
+   "action": "Enforce TLS 1.2+ for all services and replace legacy remote access with VPN or zero-trust access",
+   "effort": "medium",
+   "hours": [
+    16,
+    60
+   ],
+   "kind": "configuration"
+  },
+  "COMP-01": {
+   "action": "Adopt NIST CSF or ISO 27001 as the reference framework and map existing controls to it",
+   "effort": "medium",
+   "hours": [
+    24,
+    60
+   ],
+   "kind": "process"
+  },
+  "COMP-02": {
+   "action": "Create a register of the laws, regulations and contracts that apply and name an owner for each",
+   "effort": "low",
+   "hours": [
+    8,
+    24
+   ],
+   "kind": "process"
+  },
+  "COMP-03": {
+   "action": "Schedule an annual internal audit and an external assessment",
+   "effort": "medium",
+   "hours": [
+    24,
+    80
+   ],
+   "kind": "process"
+  },
+  "COMP-04": {
+   "action": "Roll out annual security awareness training with phishing simulations for all staff",
+   "effort": "low",
+   "hours": [
+    8,
+    24
+   ],
+   "kind": "purchase"
+  },
+  "APP-01": {
+   "action": "Add security requirements, threat modelling and sign-off steps to the development lifecycle",
+   "effort": "high",
+   "hours": [
+    40,
+    120
+   ],
+   "kind": "process"
+  },
+  "APP-02": {
+   "action": "Add dependency and static code scanning to the build pipeline and require review before merge",
+   "effort": "low",
+   "hours": [
+    8,
+    24
+   ],
+   "kind": "configuration"
+  },
+  "APP-03": {
+   "action": "Commission a penetration test of internet-facing applications and track the findings to closure",
+   "effort": "medium",
+   "hours": [
+    16,
+    40
+   ],
+   "kind": "purchase"
+  },
+  "APP-04": {
+   "action": "Validate input server-side and put a web application firewall in front of public applications",
+   "effort": "medium",
+   "hours": [
+    16,
+    60
+   ],
+   "kind": "configuration"
+  },
+  "CLOUD-01": {
+   "action": "Apply CIS benchmark baselines to cloud accounts and turn on continuous posture monitoring",
+   "effort": "medium",
+   "hours": [
+    24,
+    60
+   ],
+   "kind": "configuration"
+  },
+  "CLOUD-02": {
+   "action": "Document who is responsible for which security tasks with each cloud provider",
+   "effort": "low",
+   "hours": [
+    4,
+    16
+   ],
+   "kind": "process"
+  },
+  "CLOUD-03": {
+   "action": "Turn on encryption with managed keys for every cloud storage and database service",
+   "effort": "low",
+   "hours": [
+    8,
+    24
+   ],
+   "kind": "configuration"
+  },
+  "CLOUD-04": {
+   "action": "Lock away the cloud root account with hardware MFA and restrict administration to named roles",
+   "effort": "low",
+   "hours": [
+    4,
+    12
+   ],
+   "kind": "configuration"
+  },
+  "IAM-01": {
+   "action": "Define roles and grant access by role, removing standing access nobody needs",
+   "effort": "high",
+   "hours": [
+    40,
+    120
+   ],
+   "kind": "project"
+  },
+  "IAM-02": {
+   "action": "Run quarterly access reviews where system owners confirm who still needs access",
+   "effort": "low",
+   "hours": [
+    8,
+    24
+   ],
+   "kind": "process"
+  },
+  "IAM-03": {
+   "action": "Connect HR leaver and mover events to account removal within one working day",
+   "effort": "medium",
+   "hours": [
+    16,
+    40
+   ],
+   "kind": "process"
+  },
+  "IAM-04": {
+   "action": "Put privileged accounts in a privileged access management tool with just-in-time elevation",
+   "effort": "high",
+   "hours": [
+    40,
+    160
+   ],
+   "kind": "purchase"
+  },
+  "DATA-01": {
+   "action": "Publish a data classification scheme (for example public, internal, confidential) with handling rules",
+   "effort": "low",
+   "hours": [
+    8,
+    24
+   ],
+   "kind": "process"
+  },
+  "DATA-02": {
+   "action": "Turn on full-disk and database encryption for systems holding sensitive data",
+   "effort": "low",
+   "hours": [
+    8,
+    24
+   ],
+   "kind": "configuration"
+  },
+  "DATA-03": {
+   "action": "Deploy data loss prevention rules for email, cloud storage and endpoints",
+   "effort": "high",
+   "hours": [
+    40,
+    120
+   ],
+   "kind": "purchase"
+  },
+  "DATA-04": {
+   "action": "Set retention periods for each data type and a secure disposal procedure",
+   "effort": "medium",
+   "hours": [
+    16,
+    40
+   ],
+   "kind": "process"
+  },
+  "IR-01": {
+   "action": "Write an incident response plan naming roles, contacts and escalation paths",
+   "effort": "low",
+   "hours": [
+    8,
+    24
+   ],
+   "kind": "process"
+  },
+  "IR-02": {
+   "action": "Add detection, containment, eradication and recovery playbooks for the most likely incidents",
+   "effort": "medium",
+   "hours": [
+    16,
+    40
+   ],
+   "kind": "process"
+  },
+  "IR-03": {
+   "action": "Document breach notification duties, deadlines and templates for regulators and customers",
+   "effort": "low",
+   "hours": [
+    4,
+    16
+   ],
+   "kind": "process"
+  },
+  "IR-04": {
+   "action": "Run a tabletop exercise of the incident response plan at least once a year",
+   "effort": "low",
+   "hours": [
+    4,
+    12
+   ],
+   "kind": "process"
+  },
+  "LOG-01": {
+   "action": "Send security logs from identity, endpoints, network and cloud to a central log platform",
+   "effort": "medium",
+   "hours": [
+    24,
+    80
+   ],
+   "kind": "project"
+  },
+  "LOG-02": {
+   "action": "Set up alert rules on central logs and a rota for triaging them (or a managed detection service)",
+   "effort": "high",
+   "hours": [
+    40,
+    120
+   ],
+   "kind": "purchase"
+  },
+  "LOG-03": {
+   "action": "Set log retention to at least a year with write-once or tamper-evident storage",
+   "effort": "low",
+   "hours": [
+    4,
+    16
+   ],
+   "kind": "configuration"
+  },
+  "LOG-04": {
+   "action": "Install endpoint detection and response on every workstation and server",
+   "effort": "medium",
+   "hours": [
+    16,
+    60
+   ],
+   "kind": "purchase"
+  },
+  "BCDR-01": {
+   "action": "Keep backups offline or immutable, with at least one copy separate from the production credentials",
+   "effort": "low",
+   "hours": [
+    8,
+    24
+   ],
+   "kind": "configuration"
+  },
+  "BCDR-02": {
+   "action": "Test restoring backups every quarter and record how long it took",
+   "effort": "low",
+   "hours": [
+    4,
+    16
+   ],
+   "kind": "process"
+  },
+  "BCDR-03": {
+   "action": "Agree recovery time and recovery point objectives for each critical system with its owner",
+   "effort": "low",
+   "hours": [
+    8,
+    16
+   ],
+   "kind": "process"
+  },
+  "BCDR-04": {
+   "action": "Write a business continuity plan and exercise it once a year",
+   "effort": "medium",
+   "hours": [
+    24,
+    60
+   ],
+   "kind": "process"
+  },
+  "PHY-01": {
+   "action": "Use badge access with logs for offices and server rooms",
+   "effort": "medium",
+   "hours": [
+    16,
+    60
+   ],
+   "kind": "purchase"
+  },
+  "PHY-02": {
+   "action": "Register visitors at reception and require an escort in non-public areas",
+   "effort": "low",
+   "hours": [
+    2,
+    8
+   ],
+   "kind": "process"
+  },
+  "PHY-03": {
+   "action": "Install fire suppression, UPS and environmental monitoring for server and network rooms",
+   "effort": "high",
+   "hours": [
+    24,
+    80
+   ],
+   "kind": "purchase"
+  },
+  "PHY-04": {
+   "action": "Install CCTV covering entrances and sensitive areas, with defined retention",
+   "effort": "medium",
+   "hours": [
+    16,
+    40
+   ],
+   "kind": "purchase"
+  },
+  "VULN-01": {
+   "action": "Scan all internal and internet-facing systems for vulnerabilities at least monthly",
+   "effort": "low",
+   "hours": [
+    8,
+    24
+   ],
+   "kind": "configuration"
+  },
+  "VULN-02": {
+   "action": "Patch within set timeframes by severity, with known-exploited vulnerabilities first",
+   "effort": "medium",
+   "hours": [
+    16,
+    40
+   ],
+   "kind": "process"
+  },
+  "VULN-03": {
+   "action": "Rank vulnerabilities by CISA KEV and EPSS exploitation evidence as well as CVSS",
+   "effort": "low",
+   "hours": [
+    4,
+    12
+   ],
+   "kind": "process"
+  },
+  "VULN-04": {
+   "action": "Build an asset inventory of hardware and software and keep it updated automatically",
+   "effort": "medium",
+   "hours": [
+    16,
+    60
+   ],
+   "kind": "project"
+  }
+ }
+}
