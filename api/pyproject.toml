@@ -18,3 +18,4 @@ source = ["app"]
 
 [tool.ruff.lint.per-file-ignores]
 "app/data/questions.py" = ["E501"]
+"app/services/grading/rules.py" = ["E501"]  # long regex alternations

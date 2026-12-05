@@ -55,6 +55,7 @@ def _isolated_settings(tmp_path, monkeypatch):
     monkeypatch.setenv("RATE_LIMIT_PER_MINUTE", "1000")
     monkeypatch.setenv("ENABLE_DENSE", "0")  # no model downloads in unit tests
     monkeypatch.setenv("ENABLE_RERANK", "0")
+    monkeypatch.setenv("ENABLE_LLM_GRADER", "0")
     for var in ("DATABASE_URL", "REDIS_URL", "AUTH_DISABLED", "MAX_UPLOAD_MB"):
         monkeypatch.delenv(var, raising=False)
     _reset_caches()
@@ -65,12 +66,14 @@ def _isolated_settings(tmp_path, monkeypatch):
 def _reset_caches():
     from app.config import get_settings
     from app.services import knowledge, securebert
+    from app.services.grading import local_llm
     from app.services.retrieval import models
 
     get_settings.cache_clear()
     securebert.load_model.cache_clear()
     knowledge.reset()
     models.reset()
+    local_llm.reset()
     try:
         from app import auth, db, ratelimit
 

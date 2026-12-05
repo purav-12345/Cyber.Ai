@@ -17,8 +17,9 @@ def test_questions_sorted_by_density(client):
 
 
 def test_positive_answer(client):
-    r = client.post("/answer", json={"question": "Q?", "answer": "Yes, we do"})
-    assert r.json() == {"message": "Positive response received"}
+    r = client.post("/answer", json={"question": "Q?", "answer": "Yes, we do"}).json()
+    assert r["message"] == "Positive response received"
+    assert r["grade"]["label"] == "yes" and not r["grade"]["needs_follow_up"]
 
 
 def test_negative_answer_generates_follow_up(client, monkeypatch):
@@ -30,17 +31,19 @@ def test_negative_answer_generates_follow_up(client, monkeypatch):
 
     monkeypatch.setattr(llm, "generate_follow_up_question", fake)
     r = client.post("/answer", json={"question": "Is there a firewall?", "answer": " No "})
-    assert r.json() == {"follow_up_question": "What prevents you from doing so?"}
+    assert r.json()["follow_up_question"] == "What prevents you from doing so?"
+    assert r.json()["grade"]["label"] == "no"
     assert "Is there a firewall?" in captured["reason"]
 
 
-def test_negative_answer_without_llm_returns_503(client, monkeypatch):
+def test_negative_answer_without_llm_uses_fallback_question(client, monkeypatch):
     monkeypatch.setenv("ENABLE_LLM", "0")
     from app.config import get_settings
 
     get_settings.cache_clear()
-    r = client.post("/answer", json={"question": "Q?", "answer": "no"})
-    assert r.status_code == 503
+    r = client.post("/answer", json={"question": "Q?", "answer": "We don't have one."})
+    assert r.status_code == 200
+    assert "compensating control" in r.json()["follow_up_question"]
 
 
 def test_save_results_writes_csv(client, tmp_path):

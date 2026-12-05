@@ -7,6 +7,7 @@ Measures every AI feature on the same labelled data, so each pull request can re
 | Dataset | Size | Labels | Committed |
 |---|---|---|---|
 | Synthetic policy documents (`data/synthetic/`) | 300 documents, 13,354 labelled passages, 3,600 document-domain pairs (1,619 gaps) | Exact by construction: state of each of 48 controls (`full` / `partial` / `absent` / `omitted`), domain coverage and gap label, character span of every policy statement | Yes (regenerate with `python -m cyberai_eval.build`) |
+| Held-out answers (`data/answers/heldout.jsonl`) | 118 hand-written free-form answers covering all 48 controls | Same labels as above. Written separately from the templates (vendor names, mixed statements, hedges, numbers) and never used to tune a grader | Yes |
 | Answer-grading set (`data/answers/answers.jsonl`) | 864 answers to the 48 control questions | `yes` / `partial` / `no` / `unknown`, maturity 0-5, needs-follow-up; 9 answer types including sentence negation, partial scope, plans, double negatives and "don't know" | Yes |
 | Real public policies (`data/real/`) | 31 documents (12 university, 10 US state, 3 US federal, 6 GitLab handbook), 1.13 M characters | Silver domain labels (automatic lexicon, need review); seeded-gap variants exact by construction | Manifest, fetch report and labels only. The documents themselves are downloaded by the fetch command. |
 
@@ -81,3 +82,18 @@ Tuned on the `ci` split (first 60 documents); reported on the `holdout` split (d
 | **Hybrid + MiniLM rerank** | **0.787** | **0.916** | **0.841** | **0.538** | **0.407** |
 
 Reports: `reports/holdout-retrieval.md`, `reports/real-section-retrieval.md`. Dense retrieval alone is *worse* than BM25 on real documents, which is why keyword matching stays in the fusion.
+
+## Feature 5: answer grading with local models
+
+The templated set (864 answers) is the development set. The 118 hand-written answers are the test set (`reports/grading.md`).
+
+| Grader | Held-out follow-up accuracy | Held-out label accuracy | Label κ | Maturity QWK | Maturity MAE | Mean seconds per answer (4 vCPU) |
+|---|---|---|---|---|---|---|
+| Before (exact "no" match) | 0.407 | 0.407 | 0.000 | – | – | 0.000 |
+| Rules | 0.814 | 0.780 | 0.673 | 0.769 | 0.66 | <0.001 |
+| Local LLM only (Qwen2.5-1.5B Q4) | **1.000** | **0.915** | **0.878** | **0.828** | 0.63 | 2.67 |
+| **Cascade** (rules, LLM below 0.7 confidence) | 0.975 | 0.907 | 0.866 | 0.819 | 0.59 | 1.38 |
+
+On the development set the rules, the LLM and the cascade all reach 1.000 follow-up accuracy; the LLM alone scores 0.866 label accuracy there (rules and cascade 1.000). The cascade sends 5.6% of templated answers and 52.5% of free-form answers to the LLM.
+
+Caveat: the held-out answers were written by the same author as the rules (with obviously fitted patterns removed afterwards), so they are a weaker test than answers collected from real respondents.

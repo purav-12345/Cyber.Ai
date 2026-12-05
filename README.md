@@ -119,6 +119,17 @@ Uploads (PDF, DOCX, TXT, images via OCR) are parsed with page offsets, cleaned o
 
 Follow-up questions in `/answer` are now grounded in the passages most relevant to the question, not in the whole last upload. See `eval/README.md` for retrieval measurements.
 
+**Answer grading**
+
+`POST /answer` grades each questionnaire answer as `yes` / `partial` / `no` / `unknown` with a maturity level from 0 (absent) to 5 (continuously improved), and asks a follow-up whenever the control is not fully in place. A deterministic linguistic grader handles negation, limited scope, plans, hedges and double negatives instantly. Answers it is unsure about go to a small local LLM (Qwen2.5-1.5B-Instruct, GGUF via llama.cpp on CPU), constrained to a JSON schema and given the most relevant policy passage. Nothing leaves the server, so no third-party processor handles assessment data.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `ENABLE_LLM_GRADER` | `1` | Use the local LLM for low-confidence answers (needs `requirements-llm.txt`; otherwise rules only) |
+| `GRADER_MODEL_REPO` / `GRADER_MODEL_FILE` | Qwen2.5-1.5B-Instruct Q4_K_M | GGUF model on Hugging Face |
+| `GRADER_CONFIDENCE_THRESHOLD` | `0.7` | Rule confidence below which the LLM is consulted |
+| `GRADER_THREADS` | `4` | CPU threads for llama.cpp |
+
 See [SECURITY.md](SECURITY.md) for the security model.
 
 CI (GitHub Actions) runs API lint and tests, the frontend lint, type check and build, and builds the Docker images on every pull request.

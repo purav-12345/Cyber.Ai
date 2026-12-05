@@ -4,17 +4,23 @@ from __future__ import annotations
 
 import csv
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from app.auth import Principal
 from app.data.questions import sorted_questions
 from app.ratelimit import rate_limit
-from app.services import knowledge, llm, uploads
+from app.services import grading, knowledge, llm, uploads
 
 router = APIRouter(tags=["assessment"], dependencies=[Depends(rate_limit)])
 
-NEGATIVE_ANSWERS = {"no", "not", "none", "never", "nope", "negative"}
+FALLBACK_FOLLOW_UPS = {
+    "no": "You indicated this is not in place. Is there a compensating control, and is there a plan "
+    "with an owner and a target date to address it?",
+    "partial": "Which systems, teams or locations are not yet covered, and what would it take to extend "
+    "it to all of them?",
+    "unknown": "Who in your organisation would know the answer? Could you confirm with them and update this response?",
+}
 _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
 
@@ -39,15 +45,19 @@ async def get_questions() -> dict:
 
 @router.post("/answer")
 async def process_answer(request: AnswerRequest, principal: Principal = Depends(rate_limit)) -> dict:
-    if request.answer.strip().lower() in NEGATIVE_ANSWERS:
-        reason = f"{request.question} received a negative response."
-        try:
-            hits = knowledge.search(principal.tenant_id, request.question, k=3)
-            follow_up = llm.generate_follow_up_question(reason, knowledge.sources_for_llm(hits))
-        except llm.LLMUnavailable as exc:
-            raise HTTPException(status_code=503, detail=str(exc)) from exc
-        return {"follow_up_question": follow_up}
-    return {"message": "Positive response received"}
+    """Grade an answer (label, maturity 0-5) and ask a follow-up when the control is not fully in place."""
+    hits = knowledge.search(principal.tenant_id, request.question, k=3)
+    context = "\n\n".join(h.chunk.text for h in hits) or None
+    result = grading.grade(request.question, request.answer, context=context)
+    body = {"grade": result.to_dict(), "evidence": [h.chunk.citation() for h in hits]}
+    if not result.needs_follow_up:
+        return {**body, "message": "Positive response received"}
+    reason = f"{request.question} was answered '{request.answer[:300]}', graded {result.label}."
+    try:
+        follow_up = llm.generate_follow_up_question(reason, knowledge.sources_for_llm(hits))
+    except llm.LLMUnavailable:
+        follow_up = FALLBACK_FOLLOW_UPS[result.label]
+    return {**body, "follow_up_question": follow_up}
 
 
 @router.post("/save_results")

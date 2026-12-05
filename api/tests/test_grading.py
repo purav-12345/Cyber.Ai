@@ -1,0 +1,122 @@
+"""Answer grading: rules, the local-LLM cascade and the /answer endpoint."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from app.services import grading
+from app.services.grading import local_llm, rules
+
+Q = "Is multi-factor authentication required for remote access?"
+
+
+@pytest.mark.parametrize(
+    ("answer", "label"),
+    [
+        ("Yes", "yes"),
+        ("Yes, it is enforced for all users and audited every quarter.", "yes"),
+        ("We never make exceptions to MFA.", "yes"),
+        ("No", "no"),
+        ("We don't have MFA.", "no"),
+        ("There is no policy for that.", "no"),
+        ("We're planning to roll it out next quarter.", "no"),
+        ("Not yet, budget was approved for next year.", "no"),
+        ("Only for administrators at the moment.", "partial"),
+        ("It's done informally, nothing is written down.", "partial"),
+        ("The VPN has it, but the webmail does not have MFA.", "partial"),
+        ("I'm not sure, I'd need to check with IT.", "unknown"),
+        ("", "unknown"),
+    ],
+)
+def test_rules_labels(answer, label):
+    assert rules.grade(Q, answer).label == label
+
+
+def test_rules_maturity_rises_with_evidence():
+    plain = rules.grade(Q, "Yes, it is required.")
+    measured = rules.grade(Q, "Yes, it is required and reviewed quarterly.")
+    optimised = rules.grade(Q, "Yes, enforced and continuously monitored, 99% enrolment tracked.")
+    assert plain.maturity == 3 and measured.maturity == 4 and optimised.maturity == 5
+
+
+def test_needs_follow_up_and_dict():
+    g = rules.grade(Q, "Only for admins.")
+    d = g.to_dict()
+    assert d["needs_follow_up"] is True and d["method"] == "rules" and d["cues"]
+    assert rules.grade(Q, "Yes").needs_follow_up is False
+
+
+def test_descriptive_answers_have_low_confidence():
+    assert rules.grade(Q, "Duo on the VPN.").confidence < 0.7
+
+
+class FakeLlama:
+    def __init__(self, payload):
+        self.payload = payload
+        self.calls = []
+
+    def create_chat_completion(self, **kwargs):
+        self.calls.append(kwargs)
+        return {"choices": [{"message": {"content": json.dumps(self.payload)}}]}
+
+
+@pytest.fixture
+def fake_llm(monkeypatch):
+    def install(payload):
+        fake = FakeLlama(payload)
+        monkeypatch.setattr(local_llm, "load_model", lambda: fake)
+        return fake
+
+    return install
+
+
+def test_cascade_uses_llm_only_when_rules_unsure(fake_llm):
+    fake = fake_llm({"label": "partial", "maturity": 2, "reason": "Admins excluded."})
+    confident = grading.grade(Q, "No", strategy="cascade")
+    assert confident.method == "rules" and not fake.calls
+    unsure = grading.grade(Q, "Duo on the VPN.", strategy="cascade", context="Policy text")
+    assert unsure.method == "local_llm" and unsure.label == "partial" and unsure.maturity == 2
+    prompt = fake.calls[0]["messages"][-1]["content"]
+    assert "Policy text" in prompt and fake.calls[0]["temperature"] == 0.0
+
+
+def test_llm_output_is_sanitised(fake_llm):
+    fake_llm({"label": "unknown", "maturity": 4, "reason": "x"})
+    assert grading.grade(Q, "hmm", strategy="llm").maturity is None
+    fake_llm({"label": "yes", "maturity": 9, "reason": "x"})
+    assert grading.grade(Q, "hmm", strategy="llm").maturity == 3
+    fake_llm({"label": "maybe", "maturity": 1, "reason": "x"})
+    assert grading.grade(Q, "hmm", strategy="llm").label == "unknown"
+
+
+def test_cascade_falls_back_to_rules_without_model(monkeypatch):
+    def unavailable():
+        raise local_llm.LocalLLMUnavailable("no model")
+
+    monkeypatch.setattr(local_llm, "load_model", unavailable)
+    g = grading.grade(Q, "Duo on the VPN.", strategy="cascade")
+    assert g.method == "rules" and g.label == "yes"
+
+
+def test_default_strategy_follows_settings(monkeypatch, fake_llm):
+    fake = fake_llm({"label": "no", "maturity": 0, "reason": "x"})
+    assert grading.grade(Q, "Duo on the VPN.").method == "rules"  # grader disabled in tests
+    monkeypatch.setenv("ENABLE_LLM_GRADER", "1")
+    from app.config import get_settings
+
+    get_settings.cache_clear()
+    assert grading.grade(Q, "Duo on the VPN.").method == "local_llm" and fake.calls
+
+
+def test_answer_endpoint_grades_and_cites(client, pdf_bytes, monkeypatch):
+    from app.services import llm
+
+    monkeypatch.setattr(llm, "generate_follow_up_question", lambda reason, sources=None: "Which systems lack it?")
+    doc = pdf_bytes("Multi-factor authentication is required for all remote access.")
+    client.post("/upload", files={"file": ("p.pdf", doc, "application/pdf")})
+    r = client.post("/answer", json={"question": Q, "answer": "Only for administrators."}).json()
+    assert r["grade"]["label"] == "partial" and r["grade"]["maturity"] == 2
+    assert r["follow_up_question"] == "Which systems lack it?"
+    assert r["evidence"][0]["document"] == "p.pdf"
