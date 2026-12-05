@@ -103,6 +103,21 @@ class Settings:
     neo4j_password: str = field(default_factory=lambda: os.getenv("NEO4J_PASSWORD", ""), repr=False)
     # Let the API download the CISA KEV / FIRST EPSS feeds on request (otherwise: scripts/refresh_threat_intel.py).
     enable_intel_refresh: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_INTEL_REFRESH")))
+    # Tailored threat feed (feature 13): vendor advisory RSS/Atom feeds, and the CVSS floor for non-KEV CVEs.
+    intel_advisory_feeds: tuple[str, ...] = field(
+        default_factory=lambda: tuple(
+            u.strip()
+            for u in os.getenv(
+                "INTEL_ADVISORY_FEEDS",
+                "https://filestore.fortinet.com/fortiguard/rss/ir.xml,"
+                "https://sec.cloudapps.cisco.com/security/center/psirtrss20/CiscoSecurityAdvisory.xml,"
+                "https://api.msrc.microsoft.com/update-guide/rss",
+            ).split(",")
+            if u.strip()
+        )
+    )
+    intel_min_cvss: float = field(default_factory=lambda: float(os.getenv("INTEL_MIN_CVSS", "7.0")))
+    nvd_api_key: str | None = field(default_factory=lambda: _env("NVD_API_KEY"), repr=False)
     # Live verification (feature 12): let the API run read-only AWS checks with its own credentials.
     enable_aws_verification: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_AWS_VERIFICATION")))
     grader_threads: int = field(default_factory=lambda: int(os.getenv("GRADER_THREADS", "4")))

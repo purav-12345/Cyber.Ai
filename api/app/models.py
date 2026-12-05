@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, LargeBinary, String
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, LargeBinary, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -171,3 +171,36 @@ class VerificationRun(Base):
     seconds: Mapped[float] = mapped_column(Float)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
     report_encrypted: Mapped[bytes] = mapped_column(LargeBinary)  # per-control evidence (resource ids), encrypted
+
+
+class StackItem(Base):
+    """A product in the organisation's technology stack (feature 13)."""
+
+    __tablename__ = "stack_items"
+    __table_args__ = (UniqueConstraint("tenant_id", "product_id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    tenant_id: Mapped[str] = mapped_column(String(128), index=True)
+    product_id: Mapped[str] = mapped_column(String(64))
+    version: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    source: Mapped[str] = mapped_column(String(16))  # document | manual
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class ThreatAlert(Base):
+    """A feed item matched to the organisation's stack, kept so relevance and timeliness can be measured."""
+
+    __tablename__ = "threat_alerts"
+    __table_args__ = (UniqueConstraint("tenant_id", "key"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    tenant_id: Mapped[str] = mapped_column(String(128), index=True)
+    key: Mapped[str] = mapped_column(String(255))
+    source: Mapped[str] = mapped_column(String(16))  # kev | nvd | advisory
+    item_id: Mapped[str] = mapped_column(String(255))
+    product_id: Mapped[str] = mapped_column(String(64))
+    published: Mapped[str] = mapped_column(String(32))
+    kev_date_added: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    first_shown_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    relevant: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # the user's mark
+    marked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

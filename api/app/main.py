@@ -19,6 +19,7 @@ from app.routers import (
     generation,
     graph,
     health,
+    intel,
     plan,
     prefill,
     risk,
@@ -68,6 +69,7 @@ def create_app() -> FastAPI:
     app.include_router(contradictions.router)
     app.include_router(generation.router)
     app.include_router(verification.router)
+    app.include_router(intel.router)
     return app
 
 
