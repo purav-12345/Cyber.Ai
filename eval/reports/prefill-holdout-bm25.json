@@ -1,0 +1,40 @@
+{
+  "created_at": "2026-12-05T02:48:16+00:00",
+  "dataset": {
+    "answers": 864,
+    "heldout_answers": 118,
+    "real_docs": 0,
+    "synthetic_docs": 240
+  },
+  "git_sha": "3e4a484",
+  "python": "3.11.18",
+  "split": "holdout",
+  "systems": {
+    "prefill-bm25-rules": {
+      "description": "Feature 2: BM25 evidence search + rules grader (no models; used in CI)",
+      "prefill": {
+        "auto_answered_share": 0.15963541666666667,
+        "draft_accuracy": 0.8075040783034257,
+        "draft_accuracy_by_state": {
+          "absent": 0.44912280701754387,
+          "full": 0.9576570218772054,
+          "omitted": 0.0,
+          "partial": 0.0
+        },
+        "drafts_by_state": {
+          "absent": 285,
+          "full": 1417,
+          "omitted": 29,
+          "partial": 108
+        },
+        "false_evidence_rate": 0.008467153284671533,
+        "final_accuracy_if_user_answers_rest": 0.9692708333333333,
+        "ms_per_document": 7.211058766665701,
+        "n_controls": 11520,
+        "n_docs": 240,
+        "questions_per_assessment": 40.3375,
+        "wall_seconds": 1.73
+      }
+    }
+  }
+}
