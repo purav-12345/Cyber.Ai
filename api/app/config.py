@@ -118,6 +118,8 @@ class Settings:
     # Feature 23: in-memory caches of embeddings and reranker scores (entries; 0 = off).
     embed_cache_size: int = field(default_factory=lambda: int(os.getenv("EMBED_CACHE_SIZE", "50000")))
     rerank_cache_size: int = field(default_factory=lambda: int(os.getenv("RERANK_CACHE_SIZE", "50000")))
+    # Local LLM grades (temperature 0, so the same input gives the same grade); 0 switches the cache off.
+    grade_cache_size: int = field(default_factory=lambda: int(os.getenv("GRADE_CACHE_SIZE", "20000")))
     # "thread": parse in the API process; "rq": queue on Redis for a separate worker (docker compose `worker`).
     job_queue: str = field(default_factory=lambda: os.getenv("JOB_QUEUE", "thread"))
     parse_workers: int = field(default_factory=lambda: int(os.getenv("PARSE_WORKERS", "1")))
