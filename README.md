@@ -345,6 +345,24 @@ Keep the feeds current with `python api/scripts/refresh_threat_intel.py` (daily,
 
 `GET /history/metrics` reports the change in score between assessments, the number of benchmark groups with enough peers, and the share of organisations that came back for a repeat assessment at least a week later.
 
+**Human review of AI grades**
+
+`/review` lists every current grade with the reasons behind it:
+
+- the answer;
+- the label;
+- the grader's confidence and the method that produced it (rules, local LLM or reviewer);
+- the cues it matched (for example "planned, not implemented");
+- the two passages in your documents most relevant to the control, with citations.
+
+Grades below `GRADER_CONFIDENCE_THRESHOLD` come first and are marked "needs review".
+
+An analyst accepts a grade or overrides it with a comment (`POST /review/{control_id}`).
+
+- **Overrides.** An override becomes the answer that counts towards scores. The AI's original label stays on record.
+- **Labelled examples.** Every decision is a labelled example. `GET /review/labelled.jsonl` exports them in the evaluation set's answer format, so `python -m cyberai_eval.run --systems grader-rules --tasks answer_grading_reviewed --reviewed cyberai-reviewed-answers.jsonl` measures the grader against your reviewers' labels.
+- **Metrics.** `GET /review/metrics` reports the override rate (overall and per week, which should fall over time), the acceptance rate, the number of labelled examples, and how many low-confidence grades have been reviewed.
+
 See [SECURITY.md](SECURITY.md) for the security model.
 
 CI (GitHub Actions) runs API lint and tests, the frontend lint, type check and build, and builds the Docker images on every pull request.
