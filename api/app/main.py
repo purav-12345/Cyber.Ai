@@ -12,6 +12,7 @@ from app.config import get_settings
 from app.middleware import SecurityMiddleware
 from app.routers import (
     assessment,
+    chat,
     contradictions,
     controls,
     coverage,
@@ -81,6 +82,7 @@ def create_app() -> FastAPI:
     app.include_router(history.router)
     app.include_router(review.router)
     app.include_router(team.router)
+    app.include_router(chat.router)
     return app
 
 

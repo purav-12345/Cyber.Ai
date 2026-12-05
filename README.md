@@ -384,6 +384,12 @@ An analyst accepts a grade or overrides it with a comment (`POST /review/{contro
 
 Comparing that time across assessments with and without assignments needs real use. It is not simulated.
 
+**Chat and more file types**
+
+- **File types.** Uploads accept PDF, Word, Excel (`.xlsx`, one section per sheet), CSV, Markdown, text and images. Scanned PDF pages (pages with almost no text layer) are OCR'd with Tesseract at `OCR_DPI` (200); set `ENABLE_OCR=false` to skip them.
+- **Background parsing.** `POST /upload?background=true` returns at once (202) with a job. `GET /jobs/{id}` reports its status (`queued`, `parsing`, `indexing`, `done` or `failed`), progress and message; OCR reports progress page by page. The documents page uses it and shows a progress bar. Jobs run in `PARSE_WORKERS` threads (1). A job interrupted by a restart is marked failed rather than left running. `GET /jobs/metrics` reports the parse success rate per file type, counting synchronous uploads too.
+- **Chat.** `/chat` keeps saved conversations, private to the user who started them and stored encrypted. `POST /chat/sessions/{id}/messages` streams the answer as server-sent events: `citations` first, then `token` events, then `done` with the time to first token and the total time. Answers come from the local model (`ENABLE_CHAT_LLM`, the same GGUF model as grading, so nothing leaves the server); without it, the cited passages are streamed. `GET /chat/metrics` reports median and p95 times to first token and in total.
+
 See [SECURITY.md](SECURITY.md) for the security model.
 
 CI (GitHub Actions) runs API lint and tests, the frontend lint, type check and build, and builds the Docker images on every pull request.

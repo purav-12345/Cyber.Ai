@@ -106,6 +106,11 @@ class Settings:
     trend_min_change_domain: float = field(default_factory=lambda: float(os.getenv("TREND_MIN_CHANGE_DOMAIN", "50")))
     # Collaboration (feature 18): remind assignees this many days before the due date.
     reminder_days: int = field(default_factory=lambda: int(os.getenv("REMINDER_DAYS", "3")))
+    # Parsing and chat (feature 19): OCR for scanned PDF pages, and the model that streams chat answers.
+    enable_ocr: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_OCR"), True))
+    ocr_dpi: int = field(default_factory=lambda: int(os.getenv("OCR_DPI", "200")))
+    parse_workers: int = field(default_factory=lambda: int(os.getenv("PARSE_WORKERS", "1")))
+    enable_chat_llm: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_CHAT_LLM"), True))
     # Knowledge graph (feature 7): Neo4j when set, otherwise an in-memory graph.
     neo4j_uri: str = field(default_factory=lambda: os.getenv("NEO4J_URI", ""))
     neo4j_user: str = field(default_factory=lambda: os.getenv("NEO4J_USER", "neo4j"))
