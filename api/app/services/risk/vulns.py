@@ -42,7 +42,9 @@ def refresh(timeout: int = 120) -> dict:
     """Download the current KEV catalogue and EPSS scores (public, whole-file downloads)."""
     d = intel_dir()
     for url, name in ((KEV_URL, "kev.json"), (EPSS_URL, "epss.csv.gz")):
-        data = urllib.request.urlopen(url, timeout=timeout).read()  # noqa: S310 - fixed https URLs
+        if not url.startswith("https://"):
+            raise ValueError(f"refusing non-https URL: {url}")
+        data = urllib.request.urlopen(url, timeout=timeout).read()  # noqa: S310  # nosec B310 - https only, checked above
         (d / f"{name}.tmp").write_bytes(data)
         (d / f"{name}.tmp").replace(d / name)
     _cache.clear()
