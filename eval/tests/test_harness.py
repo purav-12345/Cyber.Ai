@@ -139,6 +139,8 @@ def test_verification_on_simulated_account():
     assert report["truth_answers"]["verdicts"]["consistent"] == 2 * len(ve.SIMULATED)
     assert set(report["evidence_by_true_state"].get("full", {})) <= {"pass"}
     assert set(report["evidence_by_true_state"].get("absent", {})) <= {"fail"}
+
+
 def test_contradiction_decision_rules_and_metrics():
     from cyberai_eval import contradiction_eval as ce
 
@@ -155,6 +157,8 @@ def test_contradiction_decision_rules_and_metrics():
     res = ce.evaluate(rows, model, "either", 0.7)
     assert res["precision"] == 1.0 and abs(res["recall"] - 2 / 3) < 1e-9
     assert res["shortfall_recall"] == 0.5 and res["flagged_per_100_answers"] == 50.0
+
+
 def test_plan_eval_budget_prefix_stops_at_first_misfit():
     from cyberai_eval.plan_eval import _prefix
 
