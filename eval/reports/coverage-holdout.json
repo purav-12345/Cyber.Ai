@@ -1,0 +1,225 @@
+{
+  "created_at": "2026-12-05T02:43:51+00:00",
+  "dataset": {
+    "answers": 864,
+    "heldout_answers": 118,
+    "real_docs": 0,
+    "synthetic_docs": 240
+  },
+  "git_sha": "3e4a484",
+  "python": "3.11.18",
+  "split": "holdout",
+  "systems": {
+    "coverage-hybrid": {
+      "description": "Feature 6: keyword count + graded semantic evidence",
+      "gap_detection": {
+        "accuracy": 0.7559027777777778,
+        "gap_rate": 0.4638888888888889,
+        "macro_f1": 0.7483728591665422,
+        "micro": {
+          "f1": 0.7495546847167794,
+          "fn": 284,
+          "fp": 419,
+          "precision": 0.7151597552685248,
+          "recall": 0.7874251497005988,
+          "support": 1336,
+          "tp": 1052
+        },
+        "n_docs": 240,
+        "n_pairs": 2880,
+        "per_domain_f1": {
+          "application_security": 0.7511,
+          "authentication": 0.775,
+          "cloud_security": 0.7782,
+          "compliance": 0.6557,
+          "data_security": 0.7411,
+          "disaster_recovery_and_business_continuity": 0.8168,
+          "identity_and_access_management": 0.7477,
+          "incident_response": 0.7347,
+          "network_security": 0.7706,
+          "physical_security": 0.6817,
+          "security_monitoring_and_logging": 0.7871,
+          "vulnerability_management": 0.7407
+        },
+        "seconds_per_doc": 2.32365193199167,
+        "wall_seconds": 557.68
+      }
+    },
+    "coverage-keyword": {
+      "description": "Feature 6 baseline: counts of the full ~240-term domain vocabulary (word-count fallback)",
+      "gap_detection": {
+        "accuracy": 0.7083333333333334,
+        "gap_rate": 0.4638888888888889,
+        "macro_f1": 0.7183028053815911,
+        "micro": {
+          "f1": 0.7184986595174263,
+          "fn": 264,
+          "fp": 576,
+          "precision": 0.6504854368932039,
+          "recall": 0.8023952095808383,
+          "support": 1336,
+          "tp": 1072
+        },
+        "n_docs": 240,
+        "n_pairs": 2880,
+        "per_domain_f1": {
+          "application_security": 0.6988,
+          "authentication": 0.7241,
+          "cloud_security": 0.7241,
+          "compliance": 0.749,
+          "data_security": 0.6036,
+          "disaster_recovery_and_business_continuity": 0.7681,
+          "identity_and_access_management": 0.7317,
+          "incident_response": 0.7071,
+          "network_security": 0.8035,
+          "physical_security": 0.6261,
+          "security_monitoring_and_logging": 0.7698,
+          "vulnerability_management": 0.7137
+        },
+        "seconds_per_doc": 0.008775377241666623,
+        "wall_seconds": 2.11
+      }
+    },
+    "coverage-semantic": {
+      "description": "Feature 6: sentences embedded and assigned to domains; too little evidence = gap",
+      "gap_detection": {
+        "accuracy": 0.71875,
+        "gap_rate": 0.4638888888888889,
+        "macro_f1": 0.6693414568897542,
+        "micro": {
+          "f1": 0.6813532651455546,
+          "fn": 470,
+          "fp": 340,
+          "precision": 0.7180762852404643,
+          "recall": 0.6482035928143712,
+          "support": 1336,
+          "tp": 866
+        },
+        "n_docs": 240,
+        "n_pairs": 2880,
+        "per_domain_f1": {
+          "application_security": 0.7281,
+          "authentication": 0.6933,
+          "cloud_security": 0.7256,
+          "compliance": 0.3358,
+          "data_security": 0.7137,
+          "disaster_recovery_and_business_continuity": 0.7227,
+          "identity_and_access_management": 0.6824,
+          "incident_response": 0.7255,
+          "network_security": 0.654,
+          "physical_security": 0.6337,
+          "security_monitoring_and_logging": 0.7137,
+          "vulnerability_management": 0.7037
+        },
+        "seconds_per_doc": 2.0146023582666657,
+        "wall_seconds": 483.51
+      }
+    },
+    "coverage-semantic-graded": {
+      "description": "Feature 6: semantic coverage, each sentence weighted by its rules grade (negation-aware)",
+      "gap_detection": {
+        "accuracy": 0.7381944444444445,
+        "gap_rate": 0.4638888888888889,
+        "macro_f1": 0.6930053438759408,
+        "micro": {
+          "f1": 0.7012678288431062,
+          "fn": 451,
+          "fp": 303,
+          "precision": 0.7449494949494949,
+          "recall": 0.6624251497005988,
+          "support": 1336,
+          "tp": 885
+        },
+        "n_docs": 240,
+        "n_pairs": 2880,
+        "per_domain_f1": {
+          "application_security": 0.7838,
+          "authentication": 0.751,
+          "cloud_security": 0.6804,
+          "compliance": 0.4774,
+          "data_security": 0.7111,
+          "disaster_recovery_and_business_continuity": 0.766,
+          "identity_and_access_management": 0.6548,
+          "incident_response": 0.6839,
+          "network_security": 0.6636,
+          "physical_security": 0.6784,
+          "security_monitoring_and_logging": 0.7797,
+          "vulnerability_management": 0.686
+        },
+        "seconds_per_doc": 2.560795290004171,
+        "wall_seconds": 614.59
+      }
+    },
+    "current": {
+      "description": "API v0.2 behaviour: 6-term keyword corpus, exact-match negative answers, no retrieval",
+      "gap_detection": {
+        "accuracy": 0.5020833333333333,
+        "gap_rate": 0.4638888888888889,
+        "macro_f1": 0.6070453281228821,
+        "micro": {
+          "f1": 0.6190223166843783,
+          "fn": 171,
+          "fp": 1263,
+          "precision": 0.4798187808896211,
+          "recall": 0.8720059880239521,
+          "support": 1336,
+          "tp": 1165
+        },
+        "n_docs": 240,
+        "n_pairs": 2880,
+        "per_domain_f1": {
+          "application_security": 0.6167,
+          "authentication": 0.6207,
+          "cloud_security": 0.6286,
+          "compliance": 0.7517,
+          "data_security": 0.5503,
+          "disaster_recovery_and_business_continuity": 0.6364,
+          "identity_and_access_management": 0.6087,
+          "incident_response": 0.6704,
+          "network_security": 0.3875,
+          "physical_security": 0.6207,
+          "security_monitoring_and_logging": 0.5723,
+          "vulnerability_management": 0.6207
+        },
+        "seconds_per_doc": 0.0007492060499998843,
+        "wall_seconds": 0.18
+      },
+      "questions_per_assessment": 16
+    },
+    "flag-everything": {
+      "description": "Trivial reference: every domain is a gap, every answer needs a follow-up",
+      "gap_detection": {
+        "accuracy": 0.4638888888888889,
+        "gap_rate": 0.4638888888888889,
+        "macro_f1": 0.6335505494691523,
+        "micro": {
+          "f1": 0.6337760910815939,
+          "fn": 0,
+          "fp": 1544,
+          "precision": 0.4638888888888889,
+          "recall": 1.0,
+          "support": 1336,
+          "tp": 1336
+        },
+        "n_docs": 240,
+        "n_pairs": 2880,
+        "per_domain_f1": {
+          "application_security": 0.6167,
+          "authentication": 0.6207,
+          "cloud_security": 0.6286,
+          "compliance": 0.6441,
+          "data_security": 0.6441,
+          "disaster_recovery_and_business_continuity": 0.6364,
+          "identity_and_access_management": 0.6087,
+          "incident_response": 0.6704,
+          "network_security": 0.6592,
+          "physical_security": 0.6207,
+          "security_monitoring_and_logging": 0.6325,
+          "vulnerability_management": 0.6207
+        },
+        "seconds_per_doc": 4.949866668842636e-06,
+        "wall_seconds": 0.0
+      }
+    }
+  }
+}

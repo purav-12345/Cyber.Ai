@@ -263,3 +263,25 @@ def test_review_eval_calibration_and_routing():
         r[0.7]["reviewed_share"] == 0.5 and r[0.7]["errors_caught"] == 0.5 and r[0.7]["accuracy_after_review"] == 0.75
     )
     assert r[1.01]["errors_caught"] == 1.0 and r[1.01]["accuracy_not_reviewed"] is None
+def test_contradiction_decision_rules_and_metrics():
+    from cyberai_eval import contradiction_eval as ce
+
+    model = "m"
+    rows = [
+        {"has_policy": True, "scores": {model: 0.9}, "label_gap": False, "gold": True, "shortfall": True},
+        {"has_policy": True, "scores": {model: 0.1}, "label_gap": True, "gold": True, "shortfall": False},
+        {"has_policy": True, "scores": {model: 0.6}, "label_gap": False, "gold": False, "shortfall": False},
+        {"has_policy": False, "scores": {model: 0.99}, "label_gap": True, "gold": True, "shortfall": True},
+    ]
+    assert [ce.decide(r, model, "either", 0.5) for r in rows] == [True, True, True, False]
+    assert [ce.decide(r, model, "both", 0.5) for r in rows] == [False, False, False, False]
+    assert [ce.decide(r, None, "labels", 0.5) for r in rows] == [False, True, False, False]
+    res = ce.evaluate(rows, model, "either", 0.7)
+    assert res["precision"] == 1.0 and abs(res["recall"] - 2 / 3) < 1e-9
+    assert res["shortfall_recall"] == 0.5 and res["flagged_per_100_answers"] == 50.0
+def test_plan_eval_budget_prefix_stops_at_first_misfit():
+    from cyberai_eval.plan_eval import _prefix
+
+    hours = {"a": 10, "b": 50, "c": 5}
+    assert _prefix(["a", "b", "c"], hours, 40) == ["a"]
+    assert _prefix(["a", "c", "b"], hours, 40) == ["a", "c"]
