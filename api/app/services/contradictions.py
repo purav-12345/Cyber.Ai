@@ -85,6 +85,22 @@ class NLIModel:
         return self.predict(premises, hypotheses)[:, self.labels.index("contradiction")]
 
 
+# The commits that were evaluated: downloads get these files, not whatever "main" points to today.
+NLI_REVISIONS = {
+    "cross-encoder/nli-deberta-v3-small": "fa2804872c3b4bd748f38c0185cc85775361e735",
+    "cross-encoder/nli-deberta-v3-xsmall": "a150876415327c80daeff35ca6f68f5ed8cf5c24",
+}
+
+
+def _revision(repo: str) -> str:
+    settings = get_settings()
+    if repo == settings.nli_model and settings.nli_model_revision:
+        return settings.nli_model_revision
+    if repo not in NLI_REVISIONS:
+        raise ModelUnavailable(f"No pinned revision for {repo}: set NLI_MODEL_REVISION to a commit of it")
+    return NLI_REVISIONS[repo]
+
+
 @lru_cache(maxsize=2)
 def nli(repo: str | None = None) -> NLIModel:
     settings = get_settings()
@@ -94,6 +110,7 @@ def nli(repo: str | None = None) -> NLIModel:
 
         path = snapshot_download(
             repo,
+            revision=_revision(repo),
             allow_patterns=["onnx/model.onnx", "tokenizer.json", "config.json"],
             cache_dir=str(settings.model_cache_dir / "nli"),
         )
