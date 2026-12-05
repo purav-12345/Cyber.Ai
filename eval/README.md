@@ -150,3 +150,57 @@ Score is readiness points on a 0–100 scale; loss cut is the share of expected 
 For the same 80 hours, the default plan gains 4.5 times the readiness points of the flat list and removes 35% of expected loss instead of 15%. Ranking by score alone gains the most points but leaves most of the loss in place; ranking by risk does the reverse. The balanced default stays within 2.4 points of the score ranking and 4 percentage points of the risk ranking at 80 hours.
 
 The plan's first metric is projected score gain per action: on average 1.73 points per open action. Organisations have 6.6 quick wins on average, worth 13.8 points for 91 hours. The other two metrics need real use: the share of recommendations exported as tickets and the time from assessment to first fix are recorded per organisation and reported by `GET /plan/metrics`. Building a plan takes 1.4 s per organisation here, including every what-if for three rankings.
+## Feature 7: ATT&CK knowledge graph
+
+`cyberai_eval/graph_qa.py` asks two questions for each of the 32 controls that map to ATT&CK mitigations, 64 questions in all. One is worded from the control's title ("Which attack techniques does multi-factor authentication protect against?"). The other is worded from its questionnaire question ("What attacks are we exposed to if the answer to '…' is no?"). The gold answer is the set of techniques that the control's mitigations mitigate in the ATT&CK Enterprise data (last modified 2026-07-31): 62 techniques per question on average.
+
+| System | Precision | Recall | F1 | ms / question |
+|---|---|---|---|---|
+| Graph (Control → Mitigation → Technique) | 0.997 | 1.000 | 0.999 | 13 |
+| Plain retrieval, top 10 techniques | 0.416 | 0.142 | 0.174 | 9,379 |
+| Plain retrieval, top k = gold size (oracle k) | 0.303 | 0.303 | 0.303 | 26,969 |
+
+Plain retrieval uses the feature 3 hybrid search and reranking over one page per technique. Each page holds the technique's name, its description and its mitigations, as attack.mitre.org shows them. The graph identified the intended control first for all 64 questions.
+
+The graph has 1,041 nodes and 6,947 edges. 442 of the 706 ATT&CK techniques (62.6%) have at least one mitigation that a library control implements. That is 74.3% of the 595 techniques ATT&CK gives any mitigation.
+
+**What this does and does not show.**
+
+- The gold answers come from the same ATT&CK relationships the graph traverses. The result therefore shows that the graph finds the right control and lists every technique it covers. A top-k retrieval list cannot do that for answers this long.
+- It does not validate Cyber.AI's own mapping from controls to mitigations.
+- Retrieval timings were measured on a shared CPU while other evaluations were running, so treat them as relative only.
+## Feature 6: policy gaps by domain coverage
+
+A domain is a gap when the organisation's documents do not cover it. Parameters were tuned on the `ci` split (first 60 documents). Results below are reported on the held-out documents and on the 31 real policies (reports: `reports/coverage-holdout.md`, `reports/coverage-real.md`).
+
+**Held-out synthetic documents** (240 documents × 12 domains; gap labels exact by construction):
+
+| Method | Gap F1 | Precision | Recall |
+|---|---|---|---|
+| Before (SecureBERT masking pipeline) | 0.619 | 0.480 | 0.872 |
+| Flag every domain | 0.634 | 0.464 | 1.000 |
+| Keyword mentions | 0.718 | 0.650 | 0.802 |
+| Semantic (sentences assigned by embedding) | 0.681 | 0.718 | 0.648 |
+| Semantic, weighted by the rules grade | 0.701 | 0.745 | 0.662 |
+| **Hybrid (keyword + graded semantic; the default)** | **0.750** | 0.715 | 0.787 |
+
+**Real policies (seeded gaps).** Real documents have no gap labels, so each one is tested by removing the paragraphs of one domain it covers and checking whether that domain is then flagged. There are 132 such variants. Which paragraphs belong to a domain is a silver label from section headings. The false-gap rate is the share of covered domains flagged as gaps in the unmodified document.
+
+| Method | Seeded gaps found | False gaps |
+|---|---|---|
+| Before | 81.8% | 80.3% |
+| Flag every domain | 100% | 100% |
+| Keyword mentions | 28.0% | 13.6% |
+| Semantic | 13.6% | 7.6% |
+| Semantic, graded | 22.7% | 12.9% |
+| Hybrid | 22.7% | 11.4% |
+
+**Reading the real-document results.**
+
+- On synthetic documents the coverage methods are clearly better than before: F1 0.62 → 0.75.
+- On real policies they rarely notice a removed domain. Real policies mention a domain in many places (definitions, scope, cross-references, other sections), so taking out its main paragraphs leaves enough evidence that the domain still counts as covered.
+- The previous method's 82% "found" is not a success: it flags 80% of covered domains as gaps too, so it barely distinguishes gaps from coverage.
+- The heat map is therefore best read as "weakly covered" rather than proof of a gap. The evidence shown with each domain is what makes it checkable.
+- **Speed:** the semantic methods took about an hour of CPU time to score the 31 real documents and their 132 variants (keyword: 20 s), because every sentence is embedded again for each variant.
+
+The held-out run was made from the working tree just before the feature was committed (the report records the previous commit, 3e4a484). The real-document run records the feature's commit.
