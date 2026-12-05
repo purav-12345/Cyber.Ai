@@ -294,10 +294,10 @@ OCR is fast only with Tesseract limited to one thread. With its default OpenMP t
 
 | Answer | Time to first token (median) | p95 | Total time (median) | p95 |
 |---|---|---|---|---|
-| Quoted passages (no model) | 24 ms | 37 ms | 24 ms | 37 ms |
-| Local model (Qwen2.5-1.5B Q4_K_M, CPU), streamed | 9.3 s | 12.6 s | 12.6 s | 18.2 s |
+| Quoted passages (no model) | 3 ms | 9 ms | 3 ms | 9 ms |
+| Local model (Qwen2.5-1.5B Q4_K_M, CPU), streamed | 2.3 s | 3.3 s | 3.2 s | 4.1 s |
 
-The machine was heavily loaded during this run (load average about 10 on 4 cores, with other evaluations running), so the model times are pessimistic. Most of the wait before the first token is the model reading the prompt (passages and history). The first version of the chat prompt made the model answer with a bare citation ("[1]"); the prompt now asks for full sentences. Answer quality was checked by hand on a few answers from tuning documents only, not measured.
+Measured on an otherwise idle 4-core machine. Most of the wait before the first token is the model reading the prompt (passages and history). A first run measured 9.3 s to the first token. Part of that was a loaded machine (load average about 10). Most of it was a bug found later with tracing (feature 26): the OCR setting `OMP_THREAD_LIMIT=1`, meant for Tesseract, was set on the whole API process and capped llama.cpp's threads, so the local models ran on one core. The limit now applies only to the Tesseract subprocess. The first version of the chat prompt made the model answer with a bare citation ("[1]"); the prompt now asks for full sentences. Answer quality was checked by hand on a few answers from tuning documents only, not measured.
 
 Not measured here: parse success on real users' uploads, and chat latency in production. Both are reported live (`GET /jobs/metrics`, `GET /chat/metrics`).
 

@@ -20,5 +20,5 @@ Real policy PDFs: 22 files, 100.0% parsed, median 23,204 characters, median 0.43
 
 | Answer | Questions | Time to first token (median) | p95 | Total time (median) | p95 |
 |---|---|---|---|---|---|
-| extractive (extractive 30) | 30 | 24 ms | 37 ms | 24 ms | 37 ms |
-| local LLM, streamed (llm 30) | 30 | 9266 ms | 12640 ms | 12600 ms | 18239 ms |
+| extractive (extractive 30) | 30 | 3 ms | 9 ms | 3 ms | 9 ms |
+| local LLM, streamed (llm 30) | 30 | 2305 ms | 3264 ms | 3174 ms | 4075 ms |
