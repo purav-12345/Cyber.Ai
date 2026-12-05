@@ -558,3 +558,38 @@ Throughput levels off at about 6 searches/s because embedding the query and rera
 On one machine, the separate worker does not protect search latency. OCR and search compete for the same four CPUs either way. The worker keeps parsing out of the API process (a crash or a long OCR job cannot take the API down) and lets workers run on other hosts. Those effects were not measured here.
 
 **How the numbers got here.** The first load test ran with caches on, and every arm drew its queries from the same 220 sentences. Later arms therefore hit the cache, and searches looked faster while parsing than when quiet (17 ms against 160 ms). The load test now runs with caches off. One rerun overlapped with the API test suite and was discarded. The figures above come from a run with nothing else on the machine.
+
+## Feature 24: a fine-tuned small grader
+
+`cyberai_eval/finetune.py` (report: `reports/finetune.md`, data: `data/finetune/`). Everything ran locally on a 4-vCPU machine without a GPU.
+
+**Data.** A local Qwen2.5-7B-Instruct (GGUF, q4_k_m) wrote 384 answers in six personas, 8 for each of the 48 controls. Each came with a label, maturity, gap and follow-up question. The same model then graded each answer again, blind, with the production grader's prompt, and the 318 where the two labels agreed (83%) were kept. Agreement by label: yes 93%, partial 94%, no 81%, unknown 68%. To these were added the 864 tuning answers, each with the gap and follow-up of a teacher answer for the same control and label. Of those, 54 have no such teacher answer and so have empty ones. That makes 1,123 training and 59 validation examples. The held-out hand-written answers were not used, and no person checked the teacher's data.
+
+**Training.** LoRA (rank 16, all attention and MLP projections, 8.8 M trainable parameters) on Qwen2.5-0.5B-Instruct. It ran for one epoch of 71 steps (effective batch 16) in 1.1 h on CPU, and validation loss fell from 1.38 to 0.48. QLoRA needs a GPU, so this is plain LoRA in fp32. The first run, with a micro-batch of 4, ran out of 16 GB of memory because of the 152k-token vocabulary. It now uses micro-batches of 2 with gradient checkpointing (6.9 GB peak).
+
+**Held-out hand-written answers (118):**
+
+| Model | Runtime | Accuracy | Cohen's kappa | Maturity error | Valid output | Median s/answer |
+|---|---|---|---|---|---|---|
+| Qwen2.5-0.5B, not fine-tuned | transformers, fp32 | 0.0% (23.7% if a bare label is accepted) | 0.00 | n/a | 0% | 0.4 |
+| Qwen2.5-0.5B, fine-tuned | transformers, fp32 | 81.4% | 0.73 | 0.63 | 100% | 1.7 |
+| Qwen2.5-1.5B, production prompt (deployed) | llama.cpp q4_k_m, JSON schema | 90.7% | 0.87 | 0.68 | 100% | 2.2 |
+| Qwen2.5-7B, the teacher | llama.cpp q4_k_m, JSON schema | 88.1% | 0.83 | 0.38 | 100% | 7.7 |
+
+- **The base 0.5B model** answers with a bare word ("no") instead of the requested JSON.
+- **After fine-tuning,** every reply is valid JSON without constrained decoding. Accuracy is 81.4%, still 9 points below the deployed 1.5B grader.
+- **The 7B teacher grades no better than the deployed 1.5B grader:** the 3-answer difference is within noise. It is the best at maturity.
+
+**Gap and follow-up question.** These are the reason to fine-tune: the deployed grader gives a reason but no follow-up question. The result is weak. Of the 65 answers the fine-tuned model graded below "yes", 52% got a gap and 52% a follow-up question. In the training examples below "yes", 84% have a gap and 93% a follow-up. The likely causes:
+- the borrowed, sometimes empty, targets of the tuning answers;
+- a single epoch;
+- the model's size.
+
+When no follow-up comes back, the assessment uses its usual follow-up question.
+
+**Not done.**
+- **GGUF export.** Running llama.cpp's converter script from its downloaded source was refused by this environment's permission check. So the fine-tuned model was not served through llama.cpp (`GRADER_MODEL_PATH`, `GRADER_PROMPT=finetuned`) or measured there, including its file size and memory. That serving path is covered by unit tests with a fake model only.
+- **Grade quality was not checked by a person.**
+- **Comparison with a hosted model.** The large model in the comparison is a local 7B, because hosted models are excluded for privacy.
+
+**Recommendation.** Keep the 1.5B grader for labels. The fine-tuned 0.5B is not yet good enough to replace it, and its follow-up questions are too often missing.

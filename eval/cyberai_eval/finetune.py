@@ -83,6 +83,12 @@ def parse_output(raw: str) -> dict | None:
     return data
 
 
+def bare_label(raw: str) -> dict | None:
+    """A reply that is only a label ("no", "Partial.") — not valid output, but shows what the model meant."""
+    m = re.fullmatch(r"\W*(yes|partial|no|unknown)\W*", raw.strip().lower())
+    return {"label": m.group(1), "maturity": None} if m else None
+
+
 # ------------------------------------------------------------------ 1-2. teacher data
 
 
@@ -304,6 +310,9 @@ def train(
         ),
     )
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    if os.environ.get("TRAIN_CHECKPOINTING", "1") == "1":  # recompute activations: less memory, ~30% slower
+        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+        model.enable_input_require_grads()
 
     def encode(r: dict) -> tuple[list[int], list[int]]:
         prompt = tok.apply_chat_template(
@@ -315,11 +324,17 @@ def train(
         labels = ([-100] * len(p_ids) + t_ids)[:max_len]  # loss on the answer only
         return ids, labels
 
-    rows = [json.loads(x) for x in (DATA / "train.jsonl").open()][:limit]
+    rows = [json.loads(x) for x in (DATA / "train.jsonl").open()]
+    if os.environ.get("TRAIN_LONGEST_FIRST") == "1":  # memory check: the longest examples first
+        rows.sort(key=lambda r: -len(r["question"] + r["answer"] + r["gap"] + r["follow_up"]))
+    rows = rows[:limit]
     val = [json.loads(x) for x in (DATA / "val.jsonl").open()]
     data = [encode(r) for r in rows]
     val_data = [encode(r) for r in val]
-    micro, accum = 4, 4
+    # Effective batch 16. The vocabulary is 152k tokens, so logits for 4 x 384 tokens alone take ~0.9 GB in
+    # fp32 (more with the loss's copies); 4 x 4 ran out of 16 GB, 2 x 8 does not.
+    micro = int(os.environ.get("TRAIN_MICRO_BATCH", "2"))
+    accum = 16 // micro
     steps_per_epoch = (len(data) + micro * accum - 1) // (micro * accum)
     total_steps = max(1, int(steps_per_epoch * epochs))
     opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=lr, weight_decay=0.0)
@@ -422,8 +437,21 @@ def _metrics(gold: list[dict], pred: list[dict | None], seconds: list[float]) ->
         "kappa": cohen_kappa(y, p),
         "maturity_mae": statistics.mean(mat) if mat else None,
         "with_follow_up": sum(bool(x and str(x.get("follow_up", "")).strip().endswith("?")) for x in pred) / len(pred),
+        # Where a gap and a follow-up matter: answers the model itself grades below "yes".
+        **_when_needed(pred),
         "seconds_median": round(statistics.median(seconds), 2),
         "seconds_p95": round(sorted(seconds)[int(0.95 * (len(seconds) - 1))], 2),
+    }
+
+
+def _when_needed(pred: list[dict | None]) -> dict:
+    below = [x for x in pred if x and x["label"] != "yes"]
+    if not below or not any("gap" in x for x in below):
+        return {}
+    return {
+        "graded_below_yes": len(below),
+        "follow_up_when_below_yes": sum(str(x.get("follow_up", "")).strip().endswith("?") for x in below) / len(below),
+        "gap_when_below_yes": sum(bool(str(x.get("gap", "")).strip()) for x in below) / len(below),
     }
 
 
@@ -443,7 +471,7 @@ def eval_transformers(path: str, rows: list[dict]) -> dict:
     cache = os.environ.get("HF_CACHE")
     tok = AutoTokenizer.from_pretrained(path, cache_dir=cache)
     model = AutoModelForCausalLM.from_pretrained(path, cache_dir=cache, torch_dtype=torch.float32).eval()
-    preds, secs, samples = [], [], []
+    preds, lenient, secs, samples = [], [], [], []
     for r in rows:
         prompt = tok.apply_chat_template(
             student_messages(r["question"], r["answer"]), tokenize=False, add_generation_prompt=True
@@ -455,9 +483,15 @@ def eval_transformers(path: str, rows: list[dict]) -> dict:
         secs.append(time.perf_counter() - t)
         raw = tok.decode(out[0][ids["input_ids"].shape[1] :], skip_special_tokens=True)
         preds.append(parse_output(raw))
+        lenient.append(preds[-1] or bare_label(raw))
         if len(samples) < 5:
             samples.append({"answer": r["answer"], "gold": r["label"], "output": raw[:400]})
-    return {**_metrics(rows, preds, secs), "samples": samples, "predictions": [p and p["label"] for p in preds]}
+    return {
+        **_metrics(rows, preds, secs),
+        "accuracy_lenient": _metrics(rows, lenient, secs)["accuracy"],
+        "samples": samples,
+        "predictions": [p and p["label"] for p in preds],
+    }
 
 
 def eval_gguf(path: str, rows: list[dict], production_prompt: bool) -> dict:
@@ -538,17 +572,26 @@ def to_markdown(r: dict) -> str:
         "",
         "## Held-out hand-written answers",
         "",
-        "| Model | Accuracy | Macro F1 | Cohen's kappa | Maturity error | Valid output | Follow-up question | "
-        "Median s/answer | p95 | File | Memory |",
-        "|---|---|---|---|---|---|---|---|---|---|---|",
+        "| Model | Accuracy | Accuracy, bare label accepted | Macro F1 | Cohen's kappa | Maturity error | "
+        "Valid output | Follow-up question | Median s/answer | p95 | File | Memory |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for name, x in r["results"].items():
         mae = "n/a" if x["maturity_mae"] is None else f"{x['maturity_mae']:.2f}"
+        # Constrained (GGUF) and fully valid outputs: nothing to relax, the two accuracies are the same.
+        lenient = x.get("accuracy_lenient", x["accuracy"] if x["valid_output"] == 1 else None)
         lines.append(
-            f"| {name} | {pct(x['accuracy'])} | {x['macro_f1']:.3f} | {x['kappa']:.3f} | {mae} | "
+            f"| {name} | {pct(x['accuracy'])} | {pct(lenient)} | {x['macro_f1']:.3f} | {x['kappa']:.3f} | {mae} | "
             f"{pct(x['valid_output'])} | {pct(x['with_follow_up'])} | {x['seconds_median']} | {x['seconds_p95']} | "
             f"{x.get('file_mb', 'n/a')} MB | {x.get('rss_mb', 'n/a')} MB |"
         )
+    for name, x in r["results"].items():
+        if "follow_up_when_below_yes" in x:
+            lines += [
+                "",
+                f"{name}: of the {x['graded_below_yes']} answers it graded below yes, "
+                f"{x['gap_when_below_yes']:.1%} got a gap and {x['follow_up_when_below_yes']:.1%} a follow-up question.",
+            ]
     if "train" in r:
         t = r["train"]
         lines += [
