@@ -279,7 +279,12 @@ def save_draft(token: str, answers: dict[str, str]) -> None:
 
 
 def _grade_into(session, a, rows: list[tuple[str, str, str | None]]) -> None:
-    """Grade (control_id, answer, source question) rows into answers for assessment ``a``."""
+    """Grade (control_id, answer, source question) rows into answers for assessment ``a``.
+
+    Imported rows (with a source question) always need review: the question was
+    matched to a control automatically, and the import-mapping evaluation shows
+    roughly 4 in 10 matches land on a control the library does not map it to.
+    """
     from app.models import VendorAnswer
 
     threshold = get_settings().grader_confidence_threshold
@@ -295,7 +300,7 @@ def _grade_into(session, a, rows: list[tuple[str, str, str | None]]) -> None:
                 label=g.label,
                 confidence=g.confidence,
                 method=g.method,
-                auto=g.confidence >= threshold,
+                auto=source is None and g.confidence >= threshold,
             )
         )
 
@@ -370,25 +375,40 @@ def parse_rows(raw: bytes, filename: str) -> list[tuple[str, str]]:
 _control_index = None
 
 
-def map_question(question: str, min_score: float = 0.0) -> tuple[str | None, float]:
-    """Closest library control for a questionnaire question (BM25 over control wording)."""
+# Minimum match score per retrieval mode, set from the import-mapping evaluation
+# (eval/reports/vendors.md). Scores are on different scales: BM25 is unbounded,
+# the reranker returns a logit.
+MIN_MATCH_SCORE = {"bm25": 5.0, "hybrid": 0.02, "hybrid_rerank": -6.0}
+
+
+def map_question(question: str, min_score: float | None = None, mode: str | None = None) -> tuple[str | None, float]:
+    """Closest library control for a questionnaire question.
+
+    Uses the same retrieval mode as document search: the cross-encoder reranker
+    over hybrid candidates when dense models are enabled, else BM25.
+    """
     global _control_index
+    from app.services.knowledge import default_mode
     from app.services.retrieval import HybridIndex
     from app.services.retrieval.chunking import Chunk
 
-    if _control_index is None:
+    mode = mode or default_mode()
+    if min_score is None:
+        min_score = MIN_MATCH_SCORE[mode]
+    dense = mode != "bm25"
+    if _control_index is None or _control_index[0] != dense:
         chunks = []
         for c in controls.controls():
-            text = " ".join([c["title"], c["question"], c.get("description", "")])
+            text = " ".join([c["title"], c["question"]])
             chunks.append(Chunk(id=c["id"], doc_id=c["id"], text=text, start=0, end=len(text)))
-        _control_index = HybridIndex(chunks, dense=False)
-    hits = _control_index.search(question, k=1, mode="bm25")
+        _control_index = (dense, HybridIndex(chunks, dense=dense))
+    hits = _control_index[1].search(question, k=1, mode=mode, candidates=20)
     if not hits or hits[0].score <= min_score:
         return None, 0.0
     return hits[0].chunk.id, float(hits[0].score)
 
 
-def import_responses(tenant_id: str, vendor_id: int, raw: bytes, filename: str, min_score: float = 5.0) -> dict:
+def import_responses(tenant_id: str, vendor_id: int, raw: bytes, filename: str, min_score: float | None = None) -> dict:
     """Grade a vendor's own completed questionnaire. The first row per control (best match) is kept."""
     from app.models import VendorAssessment
 

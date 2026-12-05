@@ -305,6 +305,17 @@ The dashboard's incident feed now lists only threats that affect the products yo
 
 Keep the feeds current with `python api/scripts/refresh_threat_intel.py` (daily, e.g. from cron), or set `ENABLE_INTEL_REFRESH=true` to allow `POST /intel/refresh`. Without an `NVD_API_KEY`, NVD allows 5 requests per 30 seconds, so the first run's KEV backfill is slow. The page is at `/intel`.
 
+**Vendor (third-party) risk**
+
+`/vendors` tracks your suppliers and how well they protect your data.
+
+- **Questionnaire links.** `POST /vendors/{id}/assessments` creates a link to a lite (12 questions, one per domain) or full (48) questionnaire. The vendor answers at `/vendor-portal/{token}` without an account, can save a draft, and submits once. Only a hash of the token is stored. Links expire after 30 days and can be revoked. The portal is rate-limited per client IP.
+- **Grading.** Each answer is graded like your own answers. Grades the grader is confident about (`GRADER_CONFIDENCE_THRESHOLD`) are accepted; the rest are flagged for a reviewer, who can override any grade.
+- **Importing a completed SIG, CAIQ or in-house questionnaire.** Upload it as CSV or Excel at `POST /vendors/{id}/import`. The question and answer columns are detected from their headers. Each question is matched to the closest library control with the same search used for documents (the reranker when dense models are enabled). Unmatched rows are counted and skipped. Imported answers always wait for review, because roughly 4 in 10 automatic matches pick a control the library does not map to that requirement. SIG and CAIQ themselves are licensed, so they are not included.
+- **Risk rating.** Each vendor's rating combines the share of controls in place with its criticality: low, medium or high, weighted 1, 2 or 3. The rating is high when weight × (1 − score) is 1.2 or more, medium from 0.5, and low below that.
+
+`GET /vendors/metrics` reports vendors assessed, median turnaround from sending a link to submission, the share of answers graded automatically, and reviewer overrides. Measured results are in `eval/README.md`.
+
 See [SECURITY.md](SECURITY.md) for the security model.
 
 CI (GitHub Actions) runs API lint and tests, the frontend lint, type check and build, and builds the Docker images on every pull request.

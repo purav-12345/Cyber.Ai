@@ -160,3 +160,31 @@ def test_intel_matching_metrics():
     vol = ie.volume([{"doc_id": "s", "stack": [{"product_id": "jira"}]}], kev, {r["cve"]: r for r in nvd},
                     date(2026, 1, 1), date(2026, 1, 14), min_cvss=7.0)  # fmt: skip
     assert vol["stacks"][0]["nvd_per_week"] == 0.5 and vol["stacks"][0]["kev_per_week"] == 0.0
+
+
+def test_vendor_eval_mapping_and_lite_vs_full():
+    from cyberai_eval import vendor_eval as ve
+    from cyberai_eval.tasks import STATE_TO_LABEL
+
+    mp = ve.mapping(modes=("bm25",))
+    res = mp["modes"]["bm25"]
+    assert mp["items"] > mp["covered_items"] > 0 and len(res["curve"]) == len(ve.THRESHOLDS["bm25"])
+    assert all(0 <= c["accuracy_on_covered"] <= 1 for c in res["curve"])
+    # raising the threshold never matches more items
+    left = [c["covered_left_unmatched"] for c in res["curve"]]
+    assert left == sorted(left)
+
+    from app.services import controls
+
+    ids = [c["id"] for c in controls.controls()]
+    states = list(STATE_TO_LABEL)
+    docs = [{"control_states": {c: states[(i + j) % len(states)] for j, c in enumerate(ids)}} for i in range(6)]
+    docs.append({"control_states": {c: "full" for c in ids}})
+    lf = ve.lite_vs_full(docs)
+    assert lf["organisations"] == 7 and -1 <= lf["spearman"] <= 1 and 0 <= lf["risk_rating_agreement"] <= 1
+    md = ve.to_markdown(
+        {"mapping": mp, "auto_grading": {"threshold": 0.7, **{k: {"answers": 1, "graded_automatically": 1.0,
+         "accuracy_of_automatic": 1.0, "accuracy_of_rest": None} for k in ("template", "handwritten_heldout")}},
+         "lite_vs_full": lf}
+    )  # fmt: skip
+    assert "### bm25" in md and "(deployed)" in md

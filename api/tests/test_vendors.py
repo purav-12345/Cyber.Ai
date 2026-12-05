@@ -121,6 +121,7 @@ def test_import_completed_questionnaire_csv_and_xlsx(client):
     mapped = {x["control_id"]: x["label"] for x in detail["responses"]}
     assert mapped.get("AUTH-01") == "yes" and mapped.get("BCDR-01") == "no"
     assert detail["responses"][0]["source_question"]
+    assert not any(x["auto"] for x in detail["responses"])  # imported matches are always reviewed
 
     from openpyxl import Workbook
 

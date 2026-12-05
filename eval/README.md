@@ -207,3 +207,31 @@ Stacks that include desktop or server operating systems stay noisy for non-KEV C
 
 - **Relevance precision as marked by users.** This comes from `POST /intel/alerts/{id}/relevance` and `GET /intel/metrics`. No marks exist yet, and none are simulated.
 - **Time from a KEV listing to the alert.** This is recorded from real use. With the daily refresh script, a new KEV entry reaches the feed within 24 hours of CISA publishing it, plus the 0.5 s it takes to match. KEV gives only the date of listing, not the time.
+
+## Feature 14: vendor assessments
+
+`cyberai_eval/vendor_eval.py` (report: `reports/vendors.md`).
+
+**Importing a vendor's completed questionnaire.** SIG and CAIQ are licensed and not redistributed here, so 390 framework requirement titles (CIS v8, ISO 27001:2022 Annex A, NIST CSF 2.0, SOC 2) stand in for a vendor's questions. They are worded independently of Cyber.AI's questions. A match is correct when the library maps the chosen control to that requirement. 248 of the titles are covered by some control; the other 142 should stay unmatched.
+
+| Matching (deployed threshold) | Correct control, covered items | Covered items left unmatched | Uncovered items matched anyway | Precision of matches | Time per item |
+|---|---|---|---|---|---|
+| Reranker over hybrid candidates (default, score > -6) | 38.7% | 47.2% | 21.8% | 59.3% | 440 ms |
+| BM25 only (dense models off, score > 5) | 28.2% | 48.0% | 37.3% | 38.5% | 0.1 ms |
+
+With no threshold, the reranker's top match is correct for 53.6% of covered items, against 39.1% for BM25. The thresholds were chosen on these same 390 items, so the deployed figures are optimistic. The full curves are in the report.
+
+Requirement titles are terse ("Asset inventory", "Access rights"), and the library maps each control to only a few requirements, so some matches counted as wrong are reasonable. Even so, about 4 in 10 matches are on a control the library does not map. For this reason imported answers are never graded automatically: each one waits for a reviewer.
+
+**Graded automatically.** This is the rules grader at the review threshold (confidence 0.7), on answers typed into the vendor portal.
+
+| Answers | n | Graded automatically | Accuracy of automatic grades | Accuracy of the rest |
+|---|---|---|---|---|
+| Template answers | 864 | 94.4% | 100.0% | 100.0% |
+| Hand-written held-out answers | 118 | 47.5% | 87.5% | 69.4% |
+
+Real vendor answers will look more like the hand-written set, so expect about half to need review.
+
+**Lite (12) vs full (48) questionnaire.** On the 240 held-out synthetic organisations, the lite score ranks organisations with Spearman 0.921 against the full score. The mean absolute score difference is 0.071. Across the three criticality levels, the lite questionnaire gives the same risk rating as the full one 86.4% of the time.
+
+**Not measured here.** Turnaround time, the share of vendors assessed and reviewer overrides come from real use, via `GET /vendors/metrics`. None are simulated.
