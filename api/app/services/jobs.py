@@ -6,6 +6,14 @@ Large or scanned documents can take minutes to parse (OCR runs page by page).
 the client polls at ``GET /jobs/{id}``. Jobs that were queued or running when
 the server stopped are marked failed on the next start, so nothing stays
 "parsing" forever.
+
+With ``JOB_QUEUE=rq`` (feature 23) jobs go to a Redis queue instead and a
+separate worker process parses them (``rq worker parsing``; the ``worker``
+service in docker-compose.yml), so parsing and OCR never compete with API
+requests for CPU and more workers can be added. Only identifiers and the path
+of the encrypted upload pass through Redis, never document content: the worker
+decrypts the file from the shared data volume. Queued jobs survive an API
+restart, so they are not marked failed.
 """
 
 from __future__ import annotations
@@ -58,6 +66,47 @@ def _update(job_id: str, **fields) -> None:
             setattr(job, k, v)
 
 
+QUEUE_NAME = "parsing"
+
+
+def _queue():
+    from redis import Redis
+    from rq import Queue
+
+    url = get_settings().redis_url
+    if not url:
+        raise RuntimeError("JOB_QUEUE=rq needs REDIS_URL")
+    return Queue(QUEUE_NAME, connection=Redis.from_url(url))
+
+
+def queue_stats() -> dict:
+    """Backend and, for the Redis queue, how many jobs wait and how many workers listen."""
+    backend = get_settings().job_queue
+    if backend != "rq":
+        return {"backend": "thread", "workers": get_settings().parse_workers}
+    from rq import Worker
+
+    q = _queue()
+    return {"backend": "rq", "queued": q.count, "workers": len(Worker.all(queue=q))}
+
+
+def run_queued(job_id: str, tenant_id: str, upload_id: str, name: str, extension: str, path: str) -> None:
+    """Entry point for the RQ worker: decrypt the stored upload (``path`` is relative to DATA_DIR) and parse it."""
+    from app.services import crypto
+
+    root = get_settings().data_dir.resolve()
+    full = (root / path).resolve()
+    try:
+        if not full.is_relative_to(root):  # only files under the data directory, whatever Redis holds
+            raise ValueError("path outside the data directory")
+        content = crypto.decrypt(full.read_bytes())
+    except Exception:
+        logger.exception("parse job %s: stored upload unreadable", job_id)
+        _update(job_id, status="failed", message="Stored upload unreadable", finished_at=datetime.now(UTC))
+        return
+    _run(job_id, tenant_id, upload_id, name, extension, content, full)
+
+
 def _run(job_id: str, tenant_id: str, upload_id: str, name: str, extension: str, content: bytes, path) -> None:
     from app.services import knowledge, parsing
 
@@ -94,13 +143,29 @@ def _run(job_id: str, tenant_id: str, upload_id: str, name: str, extension: str,
 def submit(tenant_id: str, stored, name: str, extension: str, content: bytes) -> dict:
     from app.models import ParseJob
 
-    pool = _pool()  # first use marks jobs interrupted by a restart as failed, so start it before queueing
+    use_rq = get_settings().job_queue == "rq"
+    pool = None if use_rq else _pool()  # first use marks interrupted jobs failed, so start it before queueing
     job_id = uuid.uuid4().hex
     with session_scope() as session:
         session.add(
             ParseJob(id=job_id, tenant_id=tenant_id, filename=name, status="queued", extension=extension, message="")
         )
-    _futures[job_id] = pool.submit(_run, job_id, tenant_id, stored.id, name, extension, content, stored.path)
+    if use_rq:
+        _queue().enqueue(
+            run_queued,
+            job_id,
+            tenant_id,
+            stored.id,
+            name,
+            extension,
+            str(stored.path.resolve().relative_to(get_settings().data_dir.resolve())),
+            job_id=job_id,
+            job_timeout=3600,
+            result_ttl=0,
+            failure_ttl=86400,
+        )
+    else:
+        _futures[job_id] = pool.submit(_run, job_id, tenant_id, stored.id, name, extension, content, stored.path)
     return get(tenant_id, job_id)
 
 

@@ -65,8 +65,11 @@ class FakeLlama:
 @pytest.fixture
 def fake_llm(monkeypatch):
     def install(payload):
+        from app.services.retrieval import models
+
         fake = FakeLlama(payload)
         monkeypatch.setattr(local_llm, "load_model", lambda: fake)
+        models._caches()["grade"].data.clear()  # a new fake model: earlier grades no longer apply
         return fake
 
     return install
