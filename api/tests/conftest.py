@@ -76,6 +76,10 @@ def _reset_caches():
     coverage.reset()
     adaptive.reset()
     graph.reset()
+    from app.services.risk import fair, vulns
+
+    fair.reset()
+    vulns.reset()
     models.reset()
     local_llm.reset()
     try:

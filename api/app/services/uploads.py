@@ -44,9 +44,11 @@ _SIGNATURES = {
     ".jpeg": lambda b: b.startswith(b"\xff\xd8\xff"),
     ".txt": _is_text,
     ".md": _is_text,
+    ".csv": _is_text,
 }
-DOCUMENT_TYPES = frozenset(_SIGNATURES)
+DOCUMENT_TYPES = frozenset(_SIGNATURES) - {".csv"}
 PDF_ONLY = frozenset({".pdf"})
+CSV_ONLY = frozenset({".csv"})
 
 
 @dataclass(frozen=True)
