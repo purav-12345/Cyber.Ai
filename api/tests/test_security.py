@@ -168,7 +168,9 @@ def test_errors_do_not_leak_internal_details(client, monkeypatch, pdf_bytes):
         raise RuntimeError("/srv/secret/path password=hunter2")
 
     monkeypatch.setattr(llm, "summarize_document", boom)
-    r = client.post("/summarize", files={"file": ("a.pdf", pdf_bytes("Access is reviewed."), "application/pdf")})
+    r = client.post(
+        "/summarize", files={"file": ("a.pdf", pdf_bytes("Access is reviewed every quarter."), "application/pdf")}
+    )
     assert r.status_code == 500
     assert "hunter2" not in r.text and "/srv/secret" not in r.text
 
