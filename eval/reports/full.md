@@ -1,4 +1,4 @@
-# Evaluation report (full split, commit 4c4852b)
+# Evaluation report (full split, commit 6a9d493)
 
 Dataset: 300 synthetic documents, 864 labelled answers, 31 real documents.
 

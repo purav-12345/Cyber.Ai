@@ -1,4 +1,4 @@
-# Evaluation report (ci split, commit 4c4852b)
+# Evaluation report (ci split, commit 6a9d493)
 
 Dataset: 60 synthetic documents, 864 labelled answers, 0 real documents.
 
