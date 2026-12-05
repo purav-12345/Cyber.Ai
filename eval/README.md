@@ -94,6 +94,6 @@ The templated set (864 answers) is the development set. The 118 hand-written ans
 | Local LLM only (Qwen2.5-1.5B Q4) | **1.000** | **0.915** | **0.878** | **0.828** | 0.63 | 2.67 |
 | **Cascade** (rules, LLM below 0.7 confidence) | 0.975 | 0.907 | 0.866 | 0.819 | 0.59 | 1.38 |
 
-On the development set all three LLM-free and LLM graders reach 1.000 follow-up accuracy; the LLM alone scores 0.866 label accuracy there. The cascade sends 5.6% of templated answers and 52.5% of free-form answers to the LLM.
+On the development set the rules, the LLM and the cascade all reach 1.000 follow-up accuracy; the LLM alone scores 0.866 label accuracy there (rules and cascade 1.000). The cascade sends 5.6% of templated answers and 52.5% of free-form answers to the LLM.
 
 Caveat: the held-out answers were written by the same author as the rules (with obviously fitted patterns removed afterwards), so they are a weaker test than answers collected from real respondents.
