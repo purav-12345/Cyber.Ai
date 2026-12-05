@@ -263,6 +263,8 @@ def test_review_eval_calibration_and_routing():
         r[0.7]["reviewed_share"] == 0.5 and r[0.7]["errors_caught"] == 0.5 and r[0.7]["accuracy_after_review"] == 0.75
     )
     assert r[1.01]["errors_caught"] == 1.0 and r[1.01]["accuracy_not_reviewed"] is None
+
+
 def test_contradiction_decision_rules_and_metrics():
     from cyberai_eval import contradiction_eval as ce
 
@@ -279,6 +281,8 @@ def test_contradiction_decision_rules_and_metrics():
     res = ce.evaluate(rows, model, "either", 0.7)
     assert res["precision"] == 1.0 and abs(res["recall"] - 2 / 3) < 1e-9
     assert res["shortfall_recall"] == 0.5 and res["flagged_per_100_answers"] == 50.0
+
+
 def test_plan_eval_budget_prefix_stops_at_first_misfit():
     from cyberai_eval.plan_eval import _prefix
 
