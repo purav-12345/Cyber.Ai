@@ -104,7 +104,7 @@ The API listens on http://localhost:8000 (`/docs` for OpenAPI, `/health` for hea
 | `EMBEDDING_MODEL` | `BAAI/bge-small-en-v1.5` | Local ONNX embedding model (fastembed) |
 | `RERANKER_MODEL` | `Xenova/ms-marco-MiniLM-L-6-v2` | Local ONNX cross-encoder |
 | `MODEL_CACHE_DIR` | `DATA_DIR/models` | Where the models are downloaded once (~130 MB) |
-| `PARSER_BACKEND` | `pypdf` | `docling` for layout-aware PDF/DOCX parsing (`requirements-docling.txt`) |
+| `PARSER_BACKEND` | `builtin` | `docling` for layout-aware PDF/DOCX parsing (`requirements-docling.txt`) |
 
 **Document search and cited answers**
 
