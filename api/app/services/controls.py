@@ -169,6 +169,20 @@ def latest_responses(tenant_id: str) -> dict[str, dict]:
         }
 
 
+def latest_answers(tenant_id: str) -> dict[str, dict]:
+    """The latest answer text (decrypted) and label per control, for checks that need the wording."""
+    ensure_seeded()
+    with session_scope() as session:
+        newest = (
+            select(ControlResponse.control_id, func.max(ControlResponse.id).label("max_id"))
+            .where(ControlResponse.tenant_id == tenant_id)
+            .group_by(ControlResponse.control_id)
+            .subquery()
+        )
+        rows = session.scalars(select(ControlResponse).join(newest, ControlResponse.id == newest.c.max_id)).all()
+        return {r.control_id: {"answer": crypto.decrypt(r.answer_encrypted).decode(), "label": r.label} for r in rows}
+
+
 def readiness(tenant_id: str, responses: dict[str, dict] | None = None, detail: bool = False) -> list[dict]:
     """Readiness per framework from the latest graded answer for each control.
 

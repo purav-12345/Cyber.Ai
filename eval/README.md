@@ -133,6 +133,28 @@ python -m cyberai_eval.vuln_priority --nvd nvd_2023.json --kev kev.json --epss e
 
 **Expected annual loss (FAIR).** No ground truth exists for loss figures, so only the simulation itself is checked. With the illustrative default scenarios and no controls in place, expected annual loss is $1.91M (P90 year $3.86M). Across 10 random seeds of 10,000 simulated years, the coefficient of variation is 0.8%. The top three fixes are the same in every seed (VULN-02 patching, AUTH-01 MFA, BCDR-01 offline backups), and they cut expected loss by 47%, to $1.01M. A full assessment with every what-if takes at most 1.5 s. Those amounts follow from the illustrative ranges and are not a measurement of any organisation: calibrate the scenarios before using them.
 
+## Feature 10: answers that contradict the policies
+
+`python -m cyberai_eval.contradiction_eval --settings gold e2e e2e-hybrid --out reports/contradictions.json` (report: `reports/contradictions.md`).
+
+**Test set.**
+- Each synthetic policy states every control as fully in place, partially in place, not in place, or not mentioned.
+- Each policy is paired with answers about 6 of its controls, drawn at random. When the answer's gold label disagrees with what the policy says, the pair is a planted contradiction.
+- The tuning split is documents 0-59 with the template answers: 360 pairs, 161 contradictions.
+- The test split is documents 60-299 with the hand-written held-out answers: 1,440 pairs, 601 contradictions.
+- Each NLI threshold is chosen on the tuning split (best F1) and applied unchanged to the test split.
+
+| Policy text used | Pairs with policy text | Best system (test) | Precision | Recall | F1 | Flags per 100 answers | Time per pair (both models, retrieval included) |
+|---|---|---|---|---|---|---|---|
+| The document's own passage for the control (upper bound) | 999 | `either`, DeBERTa-v3-small | 0.722 | 0.865 | 0.787 | 50.0 | 0.5 s |
+| Retrieved with BM25 | 239 | `either`, DeBERTa-v3-small, 0.30 | 0.763 | 0.198 | 0.314 | 10.8 | 0.13 s |
+| Retrieved with hybrid + reranker (default) | 352 | `either`, DeBERTa-v3-small, 0.95 | 0.818 | 0.291 | 0.429 | 14.9 | 1.7 s |
+
+- **Rules only.** Comparing the grader's label for the policy passage with the answer's label (`labels`, no model) reaches precision 0.867 and recall 0.216 with hybrid retrieval.
+- **Combined rule.** `either` (labels or NLI) gives the best F1 in every setting. `both` gives the highest precision (0.90 with hybrid) at about 60% of the recall. The deployed default is `either` with DeBERTa-v3-small at 0.95, tuned with hybrid retrieval, which is what runs when dense models are enabled.
+- **Retrieval limits recall.** With the document's own passage, 86.5% of contradictions are caught. End to end, retrieval passes its relevance gate for only 352 of 1,440 pairs with hybrid search, and 239 with BM25. A control the policy never mentions in a retrievable way cannot be flagged. This is the same strict gate pre-fill uses to keep false evidence under 1%.
+- **Unstable threshold.** The tuned NLI threshold for `either` moved from 0.05 (gold) to 0.30 (BM25) to 0.95 (hybrid). The tuning split is small, so treat the threshold as approximate.
+- **Not measured.** Flags confirmed by users on real answers, because no use data exists yet.
 ## Feature 9: remediation plan
 
 `cyberai_eval/plan_eval.py` replays the 240 held-out organisations with their true control states. It follows each ordering of their open actions until an effort budget runs out, stopping at the first action that no longer fits. The "flat list" is what the app showed before: every open control in questionnaire order. Every ordering uses the same effort estimates (`api/app/data/remediation.json`), so this measures the ordering, not the estimates. Loss figures come from the illustrative FAIR scenarios (feature 8, 2,000 simulated years per organisation).

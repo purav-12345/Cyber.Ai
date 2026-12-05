@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from app.auth import Principal
 from app.config import get_settings
 from app.ratelimit import rate_limit
-from app.services import adaptive, controls, coverage, grading, knowledge, llm, uploads
+from app.services import adaptive, contradictions, controls, coverage, grading, knowledge, llm, uploads
 
 router = APIRouter(tags=["assessment"], dependencies=[Depends(rate_limit)])
 
@@ -95,6 +95,11 @@ async def process_answer(request: AnswerRequest, principal: Principal = Depends(
         except controls.UnknownControl as exc:
             raise HTTPException(status_code=404, detail="Unknown control") from exc
     body = {"grade": result.to_dict(), "evidence": [h.chunk.citation() for h in hits]}
+    if request.control_id and result.label != "unknown":
+        control = controls.control(request.control_id)
+        policy_hits = knowledge.search(principal.tenant_id, control["question"], k=3)
+        finding = contradictions.check_hits(control, request.answer, result.label, policy_hits)
+        body["policy_conflict"] = finding.to_dict() if finding.flagged else None
     if not result.needs_follow_up:
         return {**body, "message": "Positive response received"}
     reason = f"{request.question} was answered '{request.answer[:300]}', graded {result.label}."
