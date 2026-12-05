@@ -278,3 +278,30 @@ class ReportFeedback(Base):
     tenant_id: Mapped[str] = mapped_column(String(128), index=True)
     score: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+
+
+class OrgProfile(Base):
+    """Industry and size for benchmarks; ``share_benchmark`` = include this organisation in peer averages."""
+
+    __tablename__ = "org_profiles"
+
+    tenant_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    industry: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    size: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    share_benchmark: Mapped[bool] = mapped_column(Boolean, default=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+
+
+class AssessmentSnapshot(Base):
+    """A saved assessment: the label per control and the scores computed from them."""
+
+    __tablename__ = "assessment_snapshots"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    tenant_id: Mapped[str] = mapped_column(String(128), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+    labels_json: Mapped[str] = mapped_column(String)
+    answered: Mapped[int] = mapped_column(Integer)
+    score: Mapped[float] = mapped_column(Float)
+    domains_json: Mapped[str] = mapped_column(String)
+    frameworks_json: Mapped[str] = mapped_column(String)

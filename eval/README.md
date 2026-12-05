@@ -235,3 +235,39 @@ Real vendor answers will look more like the hand-written set, so expect about ha
 **Lite (12) vs full (48) questionnaire.** On the 240 held-out synthetic organisations, the lite score ranks organisations with Spearman 0.921 against the full score. The mean absolute score difference is 0.071. Across the three criticality levels, the lite questionnaire gives the same risk rating as the full one 86.4% of the time.
 
 **Not measured here.** Turnaround time, the share of vendors assessed and reviewer overrides come from real use, via `GET /vendors/metrics`. None are simulated.
+
+## Feature 16: trends and benchmarks
+
+`cyberai_eval/history_eval.py` (report: `reports/history.md`).
+
+**The smallest change that is real.** Two assessments of an organisation that has changed nothing still differ. Answers are worded differently, and the grader makes mistakes. To measure this:
+
+- The rules grader's confusion matrix was taken from the 118 hand-written held-out answers.
+- Each of the 240 held-out synthetic organisations was assessed twice, 100 times over, by sampling each control's graded label from that matrix.
+
+| Score | Median difference | 95th percentile |
+|---|---|---|
+| Overall (0-100) | 4.3 | 13.6 |
+| One domain (0-100) | 12.5 | 50.0 |
+
+So the history page marks changes under 14 points overall, or under 50 points for one domain, as within noise. Each domain has only 4 controls, so a single misgraded answer moves it by 12.5 to 25 points. These figures assume every answer is rewritten and regraded. Answers carried over unchanged grade identically, so real noise is lower.
+
+**Grading bias.** On the same answers, the grader marks 44% of "partial" answers and 21% of "no" answers as "yes". As a result, graded scores are 12.8 points higher than true scores on average. This affects every score in the product (feature 5), not only trends. Because the bias is roughly constant, it largely cancels between two assessments, but absolute scores are optimistic.
+
+**Benchmark groups.** The held-out organisations form 30 industry × size groups (median 8 organisations each). With a minimum of 5 peers:
+
+- 26 groups can be shown.
+- 94% of organisations are compared within their industry and size, and the rest within their industry.
+
+With a minimum of 10, only 3 groups qualify and 85% fall back to industry only. These are synthetic organisations with evenly spread profiles, so the real distribution will differ.
+
+**Precision of peer averages.** Peer averages are approximate, so the page shows each one with its 95% interval.
+
+| Peers | 95% interval of the peer mean |
+|---|---|
+| 5 | ±18.8 |
+| 10 | ±13.2 |
+| 20 | ±9.1 |
+| 50 | ±5.7 |
+
+**Not measured here.** The change in score between real assessments and the rate of repeat assessments come from use (`GET /history/metrics`). None are simulated.

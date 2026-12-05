@@ -97,6 +97,13 @@ class Settings:
     # Adaptive questioning (feature 4): stop once every domain's score std is at most this.
     # 0.18 = fewest questions with domain-gap kappa >= 0.8 on the eval tuning split.
     adaptive_max_std: float = field(default_factory=lambda: float(os.getenv("ADAPTIVE_MAX_STD", "0.18")))
+    # History and benchmarks (feature 16): peer averages need at least this many other
+    # organisations. Score changes below these are within measurement noise: the 95th
+    # percentile difference between two assessments of an unchanged organisation
+    # (eval/reports/history.md), for the overall score and for one domain.
+    benchmark_min_peers: int = field(default_factory=lambda: int(os.getenv("BENCHMARK_MIN_PEERS", "5")))
+    trend_min_change: float = field(default_factory=lambda: float(os.getenv("TREND_MIN_CHANGE", "14")))
+    trend_min_change_domain: float = field(default_factory=lambda: float(os.getenv("TREND_MIN_CHANGE_DOMAIN", "50")))
     # Knowledge graph (feature 7): Neo4j when set, otherwise an in-memory graph.
     neo4j_uri: str = field(default_factory=lambda: os.getenv("NEO4J_URI", ""))
     neo4j_user: str = field(default_factory=lambda: os.getenv("NEO4J_USER", "neo4j"))
