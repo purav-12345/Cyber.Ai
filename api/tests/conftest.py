@@ -56,7 +56,7 @@ def _isolated_settings(tmp_path, monkeypatch):
     monkeypatch.setenv("ENABLE_DENSE", "0")  # no model downloads in unit tests
     monkeypatch.setenv("ENABLE_RERANK", "0")
     monkeypatch.setenv("ENABLE_LLM_GRADER", "0")
-    for var in ("DATABASE_URL", "REDIS_URL", "AUTH_DISABLED", "MAX_UPLOAD_MB"):
+    for var in ("DATABASE_URL", "REDIS_URL", "AUTH_DISABLED", "MAX_UPLOAD_MB", "NEO4J_URI"):
         monkeypatch.delenv(var, raising=False)
     _reset_caches()
     yield
@@ -65,7 +65,7 @@ def _isolated_settings(tmp_path, monkeypatch):
 
 def _reset_caches():
     from app.config import get_settings
-    from app.services import adaptive, controls, coverage, knowledge, securebert
+    from app.services import adaptive, controls, coverage, graph, knowledge, securebert
     from app.services.grading import local_llm
     from app.services.retrieval import models
 
@@ -75,6 +75,7 @@ def _reset_caches():
     controls.reset()
     coverage.reset()
     adaptive.reset()
+    graph.reset()
     models.reset()
     local_llm.reset()
     try:

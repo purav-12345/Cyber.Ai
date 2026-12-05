@@ -92,6 +92,10 @@ class Settings:
     # Adaptive questioning (feature 4): stop once every domain's score std is at most this.
     # 0.18 = fewest questions with domain-gap kappa >= 0.8 on the eval tuning split.
     adaptive_max_std: float = field(default_factory=lambda: float(os.getenv("ADAPTIVE_MAX_STD", "0.18")))
+    # Knowledge graph (feature 7): Neo4j when set, otherwise an in-memory graph.
+    neo4j_uri: str = field(default_factory=lambda: os.getenv("NEO4J_URI", ""))
+    neo4j_user: str = field(default_factory=lambda: os.getenv("NEO4J_USER", "neo4j"))
+    neo4j_password: str = field(default_factory=lambda: os.getenv("NEO4J_PASSWORD", ""), repr=False)
     grader_threads: int = field(default_factory=lambda: int(os.getenv("GRADER_THREADS", "4")))
     grader_confidence_threshold: float = field(
         default_factory=lambda: float(os.getenv("GRADER_CONFIDENCE_THRESHOLD", "0.7"))

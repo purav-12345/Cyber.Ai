@@ -111,6 +111,26 @@ Task `adaptive`: simulated assessments on synthetic organisations, each answerin
 | Adaptive, stop at 0.20 | 16.8 (65% fewer) | 0.936 | 0.125 | 0.716 | 0.587 |
 
 The default threshold was chosen as the fewest questions with domain-gap κ ≥ 0.8 on the tuning split; on held-out organisations κ is 0.757, below that target, so use 0.15 when domain-level gap decisions matter more than assessment length. Choosing the next question by information gain beats questionnaire order at short budgets: at 16.8 questions it scores readiness ρ 0.936 vs 0.894 and domain-gap κ 0.716 vs 0.641. With 38 or more questions the two are equivalent. Caveat: the organisations are synthetic, generated from maturity tiers with whole domains sometimes missing, which is close to the model's own assumptions; real answer sets are needed to confirm the reduction.
+
+## Feature 7: ATT&CK knowledge graph
+
+`cyberai_eval/graph_qa.py` asks two questions for each of the 32 controls that map to ATT&CK mitigations, 64 questions in all. One is worded from the control's title ("Which attack techniques does multi-factor authentication protect against?"). The other is worded from its questionnaire question ("What attacks are we exposed to if the answer to '…' is no?"). The gold answer is the set of techniques that the control's mitigations mitigate in the ATT&CK Enterprise data (last modified 2026-07-31): 62 techniques per question on average.
+
+| System | Precision | Recall | F1 | ms / question |
+|---|---|---|---|---|
+| Graph (Control → Mitigation → Technique) | 0.997 | 1.000 | 0.999 | 13 |
+| Plain retrieval, top 10 techniques | 0.416 | 0.142 | 0.174 | 9,379 |
+| Plain retrieval, top k = gold size (oracle k) | 0.303 | 0.303 | 0.303 | 26,969 |
+
+Plain retrieval uses the feature 3 hybrid search and reranking over one page per technique. Each page holds the technique's name, its description and its mitigations, as attack.mitre.org shows them. The graph identified the intended control first for all 64 questions.
+
+The graph has 1,041 nodes and 6,947 edges. 442 of the 706 ATT&CK techniques (62.6%) have at least one mitigation that a library control implements. That is 74.3% of the 595 techniques ATT&CK gives any mitigation.
+
+**What this does and does not show.**
+
+- The gold answers come from the same ATT&CK relationships the graph traverses. The result therefore shows that the graph finds the right control and lists every technique it covers. A top-k retrieval list cannot do that for answers this long.
+- It does not validate Cyber.AI's own mapping from controls to mitigations.
+- Retrieval timings were measured on a shared CPU while other evaluations were running, so treat them as relative only.
 ## Feature 6: policy gaps by domain coverage
 
 A domain is a gap when the organisation's documents do not cover it. Parameters were tuned on the `ci` split (first 60 documents). Results below are reported on the held-out documents and on the 31 real policies (reports: `reports/coverage-holdout.md`, `reports/coverage-real.md`).

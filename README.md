@@ -185,6 +185,19 @@ The methods, and the SecureBERT masking it replaces, are benchmarked in `eval/RE
 
 The model parameters (`api/app/data/adaptive_model.json`) are fitted with EM by `api/scripts/fit_adaptive_model.py`. Until real assessments exist they are fitted on the synthetic evaluation corpus's tuning split, so refit them on real answers before relying on the estimates. `eval/README.md` compares it with the full questionnaire on held-out organisations.
 
+**Attack techniques left open (MITRE ATT&CK knowledge graph)**
+
+Controls are linked to MITRE ATT&CK in a knowledge graph: `(:AssetType)-[:PROTECTED_BY]->(:Control)-[:IMPLEMENTS]->(:Mitigation)-[:MITIGATES]->(:Technique)<-[:USES]-(:Group)`, with sub-techniques and each mitigation's related D3FEND countermeasures. A missing control therefore becomes concrete techniques, such as "T1078 Valid Accounts is not mitigated, and 49 known threat groups use it".
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /graph/stats` | Graph size and how much of ATT&CK the library mitigates |
+| `GET /graph/exposure` | Techniques with no mitigation in place, given the organisation's answers, with the control → mitigation → technique paths |
+| `GET /graph/controls/{id}/impact` | Every technique a control mitigates, and which would be left open without it |
+| `POST /graph/ask` | Questions such as "What breaks if MFA is missing?" or "How is T1078 mitigated?", answered by graph traversal |
+
+With `NEO4J_URI` set (the Docker stack runs Neo4j 5) the graph is loaded into Neo4j and exposure is computed in Cypher. Without it, the same queries run on an in-memory copy. The ATT&CK / D3FEND extract (`api/app/data/attack/attack_extract.json`) is rebuilt by `api/scripts/build_attack_extract.py`. The control → mitigation mapping (`control_mitigations.json`) is Cyber.AI's own: 32 of 48 controls map to 24 ATT&CK mitigations. Governance, physical-security and response controls have no ATT&CK Enterprise mitigation. MITRE ATT&CK® and D3FEND™ are © The MITRE Corporation, and ATT&CK is used under its [terms of use](https://attack.mitre.org/resources/legal-and-branding/terms-of-use/).
+
 See [SECURITY.md](SECURITY.md) for the security model.
 
 CI (GitHub Actions) runs API lint and tests, the frontend lint, type check and build, and builds the Docker images on every pull request.
