@@ -111,3 +111,38 @@ Task `adaptive`: simulated assessments on synthetic organisations, each answerin
 | Adaptive, stop at 0.20 | 16.8 (65% fewer) | 0.936 | 0.125 | 0.716 | 0.587 |
 
 The default threshold was chosen as the fewest questions with domain-gap κ ≥ 0.8 on the tuning split; on held-out organisations κ is 0.757, below that target, so use 0.15 when domain-level gap decisions matter more than assessment length. Choosing the next question by information gain beats questionnaire order at short budgets: at 16.8 questions it scores readiness ρ 0.936 vs 0.894 and domain-gap κ 0.716 vs 0.641. With 38 or more questions the two are equivalent. Caveat: the organisations are synthetic, generated from maturity tiers with whole domains sometimes missing, which is close to the model's own assumptions; real answer sets are needed to confirm the reduction.
+## Feature 6: policy gaps by domain coverage
+
+A domain is a gap when the organisation's documents do not cover it. Parameters were tuned on the `ci` split (first 60 documents). Results below are reported on the held-out documents and on the 31 real policies (reports: `reports/coverage-holdout.md`, `reports/coverage-real.md`).
+
+**Held-out synthetic documents** (240 documents × 12 domains; gap labels exact by construction):
+
+| Method | Gap F1 | Precision | Recall |
+|---|---|---|---|
+| Before (SecureBERT masking pipeline) | 0.619 | 0.480 | 0.872 |
+| Flag every domain | 0.634 | 0.464 | 1.000 |
+| Keyword mentions | 0.718 | 0.650 | 0.802 |
+| Semantic (sentences assigned by embedding) | 0.681 | 0.718 | 0.648 |
+| Semantic, weighted by the rules grade | 0.701 | 0.745 | 0.662 |
+| **Hybrid (keyword + graded semantic; the default)** | **0.750** | 0.715 | 0.787 |
+
+**Real policies (seeded gaps).** Real documents have no gap labels, so each one is tested by removing the paragraphs of one domain it covers and checking whether that domain is then flagged. There are 132 such variants. Which paragraphs belong to a domain is a silver label from section headings. The false-gap rate is the share of covered domains flagged as gaps in the unmodified document.
+
+| Method | Seeded gaps found | False gaps |
+|---|---|---|
+| Before | 81.8% | 80.3% |
+| Flag every domain | 100% | 100% |
+| Keyword mentions | 28.0% | 13.6% |
+| Semantic | 13.6% | 7.6% |
+| Semantic, graded | 22.7% | 12.9% |
+| Hybrid | 22.7% | 11.4% |
+
+**Reading the real-document results.**
+
+- On synthetic documents the coverage methods are clearly better than before: F1 0.62 → 0.75.
+- On real policies they rarely notice a removed domain. Real policies mention a domain in many places (definitions, scope, cross-references, other sections), so taking out its main paragraphs leaves enough evidence that the domain still counts as covered.
+- The previous method's 82% "found" is not a success: it flags 80% of covered domains as gaps too, so it barely distinguishes gaps from coverage.
+- The heat map is therefore best read as "weakly covered" rather than proof of a gap. The evidence shown with each domain is what makes it checkable.
+- **Speed:** the semantic methods took about an hour of CPU time to score the 31 real documents and their 132 variants (keyword: 20 s), because every sentence is embedded again for each variant.
+
+The held-out run was made from the working tree just before the feature was committed (the report records the previous commit, 3e4a484). The real-document run records the feature's commit.
