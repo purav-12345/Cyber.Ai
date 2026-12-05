@@ -1,0 +1,87 @@
+{
+  "created_at": "2026-12-05T00:48:43+00:00",
+  "dataset": {
+    "answers": 864,
+    "real_docs": 0,
+    "synthetic_docs": 240
+  },
+  "git_sha": "07faa01",
+  "python": "3.11.18",
+  "split": "holdout",
+  "systems": {
+    "bm25": {
+      "description": "Feature 3: structure-aware chunks, BM25 keyword search",
+      "retrieval": {
+        "chunks": 12154,
+        "k": 5,
+        "mean_chunk_chars": 100.55290439361526,
+        "mrr": 0.7519188799670543,
+        "ms_per_query": 0.14027239827053387,
+        "n_queries": 8095,
+        "ndcg_at_5": 0.7767151346446307,
+        "recall_at_1": 0.6828906732550958,
+        "recall_at_5": 0.8499073502161828,
+        "wall_seconds": 1.14
+      }
+    },
+    "current": {
+      "description": "API v0.2 behaviour: 6-term keyword corpus, exact-match negative answers, no retrieval",
+      "questions_per_assessment": 16,
+      "retrieval": {
+        "k": 5,
+        "mrr": 0.0,
+        "ms_per_query": 0.0019868469425416723,
+        "n_queries": 8095,
+        "ndcg_at_5": 0.0,
+        "recall_at_1": 0.0,
+        "recall_at_5": 0.0,
+        "wall_seconds": 0.02
+      }
+    },
+    "dense": {
+      "description": "Feature 3: structure-aware chunks, bge-small-en-v1.5 embeddings (local ONNX)",
+      "retrieval": {
+        "chunks": 12154,
+        "k": 5,
+        "mean_chunk_chars": 100.55290439361526,
+        "mrr": 0.7967675519868189,
+        "ms_per_query": 20.30937645744289,
+        "n_queries": 8095,
+        "ndcg_at_5": 0.8210448058910453,
+        "recall_at_1": 0.7269919703520692,
+        "recall_at_5": 0.8925262507720816,
+        "wall_seconds": 164.41
+      }
+    },
+    "hybrid": {
+      "description": "Feature 3: BM25 + dense fused with Reciprocal Rank Fusion (k=60)",
+      "retrieval": {
+        "chunks": 12154,
+        "k": 5,
+        "mean_chunk_chars": 100.55290439361526,
+        "mrr": 0.7992011529750848,
+        "ms_per_query": 15.84834038295244,
+        "n_queries": 8095,
+        "ndcg_at_5": 0.822484868069978,
+        "recall_at_1": 0.7311920938851143,
+        "recall_at_5": 0.8915379864113651,
+        "wall_seconds": 128.29
+      }
+    },
+    "hybrid-rerank": {
+      "description": "Feature 3: hybrid top-20 reranked by ms-marco-MiniLM-L-6-v2 cross-encoder (local ONNX)",
+      "retrieval": {
+        "chunks": 12154,
+        "k": 5,
+        "mean_chunk_chars": 100.55290439361526,
+        "mrr": 0.8411900350010264,
+        "ms_per_query": 132.26345659740576,
+        "n_queries": 8095,
+        "ndcg_at_5": 0.8600138906223609,
+        "recall_at_1": 0.7869054972205065,
+        "recall_at_5": 0.91550339715874,
+        "wall_seconds": 1070.67
+      }
+    }
+  }
+}
