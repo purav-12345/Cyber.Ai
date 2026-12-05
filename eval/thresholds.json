@@ -2,10 +2,16 @@
   "_note": "Minimum scores on the CI split (60 synthetic docs, 864 answers). Raise a value when a feature improves it so regressions fail CI.",
   "current": {
     "gap_detection.micro.f1": 0.56,
-    "answer_grading.follow_up_accuracy": 0.40
+    "answer_grading.follow_up_accuracy": 0.4
   },
   "bm25": {
     "retrieval.recall_at_5": 0.85,
     "retrieval.mrr": 0.75
+  },
+  "grader-rules": {
+    "answer_grading.follow_up_accuracy": 0.95,
+    "answer_grading.label_accuracy": 0.95,
+    "answer_grading_heldout.follow_up_accuracy": 0.78,
+    "answer_grading_heldout.label_accuracy": 0.75
   }
 }
