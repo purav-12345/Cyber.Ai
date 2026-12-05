@@ -1,0 +1,55 @@
+{
+  "n_questions": 64,
+  "n_controls": 32,
+  "mean_gold_size": 62.21875,
+  "graph_control_resolution_accuracy": 1.0,
+  "retrieval_index_seconds": 582.7,
+  "systems": {
+    "graph": {
+      "precision": 0.9973958333333334,
+      "recall": 1.0,
+      "f1": 0.9985795454545454,
+      "ms_per_question": 13.429970562583549
+    },
+    "retrieval-k10": {
+      "precision": 0.41562500000000013,
+      "recall": 0.14169878343907394,
+      "f1": 0.1744151520589137,
+      "ms_per_question": 9379.38759357803
+    },
+    "retrieval-k-oracle": {
+      "precision": 0.30272363154592274,
+      "recall": 0.30272363154592274,
+      "f1": 0.30272363154592274,
+      "ms_per_question": 26969.29111432843
+    }
+  },
+  "graph_stats": {
+    "nodes": {
+      "AssetType": 8,
+      "Control": 48,
+      "Mitigation": 44,
+      "Technique": 706,
+      "Group": 178,
+      "Defense": 57
+    },
+    "edges": {
+      "PROTECTED_BY": 48,
+      "IMPLEMENTS": 39,
+      "MITIGATES": 1477,
+      "USES": 4815,
+      "SUBTECHNIQUE_OF": 479,
+      "RELATED_DEFENSE": 89
+    },
+    "total_nodes": 1041,
+    "total_edges": 6947,
+    "techniques": 706,
+    "techniques_with_attack_mitigation": 595,
+    "techniques_mitigated_by_library": 442,
+    "share_of_techniques_mitigated_by_library": 0.6261,
+    "share_of_mitigable_techniques_covered": 0.7429,
+    "controls_mapped": 32,
+    "mitigations_used": 24,
+    "attack_modified": "2026-07-31T18:48:31.315Z"
+  }
+}
