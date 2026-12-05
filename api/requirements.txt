@@ -12,5 +12,5 @@ pyjwt[crypto]==2.15.1
 cryptography==51.0.1
 # Feature 3: retrieval (local ONNX embedding + reranker models, no GPU or API key)
 fastembed==0.9.1
-numpy==2.5.3
+numpy==2.4.6
 python-docx==1.2.0
