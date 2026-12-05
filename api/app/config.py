@@ -82,6 +82,10 @@ class Settings:
     grader_model_file: str = field(
         default_factory=lambda: os.getenv("GRADER_MODEL_FILE", "qwen2.5-1.5b-instruct-q4_k_m.gguf")
     )
+    # Feature 24: a local GGUF file (e.g. the fine-tuned grader) instead of the repository download, and
+    # the prompt it expects: "fewshot" (general model) or "finetuned" (also returns gap and follow-up).
+    grader_model_path: str = field(default_factory=lambda: os.getenv("GRADER_MODEL_PATH", ""))
+    grader_prompt: str = field(default_factory=lambda: os.getenv("GRADER_PROMPT", "fewshot"))
     # Prefill gates: on the eval CI split, the most auto-answers with false evidence <= 1%
     # (eval/reports/prefill.md). Relevance is
     # the reranker probability, or dense cosine, or question-term coverage (BM25 only).

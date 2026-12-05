@@ -104,6 +104,8 @@ async def process_answer(request: AnswerRequest, principal: Principal = Depends(
         body["policy_conflict"] = finding.to_dict() if finding.flagged else None
     if not result.needs_follow_up:
         return {**body, "message": "Positive response received"}
+    if result.follow_up:  # written by the fine-tuned grader (feature 24)
+        return {**body, "follow_up_question": result.follow_up}
     reason = f"{request.question} was answered '{request.answer[:300]}', graded {result.label}."
     try:
         follow_up = llm.generate_follow_up_question(reason, knowledge.sources_for_llm(hits))

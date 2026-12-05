@@ -78,7 +78,8 @@ def _cached_llm_grade(question: str, answer: str, context: str | None) -> Grade:
 
     s = get_settings()
     cache = models._caches()["grade"]
-    key = models._key("\x1f".join((s.grader_model_repo, s.grader_model_file, question, answer, context or "")))
+    model = (s.grader_model_path or f"{s.grader_model_repo}/{s.grader_model_file}", s.grader_prompt)
+    key = models._key("\x1f".join((*model, question, answer, context or "")))
     hit = cache.get(key)
     if hit is None:
         hit = local_llm.grade(question, answer, context)

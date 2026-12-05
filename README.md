@@ -416,6 +416,19 @@ Uploaded documents, questionnaire answers and vendor responses are untrusted. An
 - **Grading model size.** `GRADER_MODEL_FILE` selects the quantisation of the local grading model. The evaluation compares memory, speed and accuracy for each (`eval/README.md`).
 - **Monitoring.** `GET /health/performance` reports cache hit rates, the parse queue's depth and number of workers, and the API process's CPU time and peak memory.
 
+**Fine-tuned grading model (optional)**
+
+`eval/cyberai_eval/finetune.py` trains a small grader (Qwen2.5-0.5B-Instruct) to give a label, a maturity score, the gap in one sentence and a follow-up question. Everything runs locally on CPU, without a hosted model:
+
+1. `teacher`: a larger local model (Qwen2.5-7B-Instruct, GGUF) writes answers in six personas for each control, with the label, maturity, gap and follow-up.
+2. `check`: the same model grades each of its answers again, blind, with the production prompt. Only agreements are kept.
+3. `build`: training and validation sets.
+4. `train`: LoRA on CPU with PEFT (QLoRA needs a GPU), then the adapter is merged.
+5. `export`: GGUF with llama.cpp's `convert_hf_to_gguf.py` (pass its path with `--converter`).
+6. `evaluate`: the held-out hand-written answers.
+
+To serve it, set `GRADER_MODEL_PATH` to the GGUF file and `GRADER_PROMPT=finetuned`. The grader then also returns the gap and a follow-up question, and the assessment uses that question.
+
 See [SECURITY.md](SECURITY.md) for the security model.
 
 CI (GitHub Actions) runs API lint and tests, the frontend lint, type check and build, and builds the Docker images on every pull request.
