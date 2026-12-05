@@ -11,11 +11,13 @@ only"). Answers of "unknown" never contradict.
 * test split: documents 60-299 with the handwritten held-out answers (``heldout.jsonl``)
 
 Each document contributes ``--per-doc`` controls drawn at random (fixed seed),
-each with one random answer for that control. Two settings:
+each with one random answer for that control. Three settings:
 
 * ``gold``: the premise is the document's own passage for the control
 * ``e2e``: the premise is retrieved from the whole document (BM25, pre-fill
   relevance gate); controls with no relevant passage cannot be flagged
+* ``e2e-hybrid``: the same with hybrid search and cross-encoder reranking (the
+  default when the local embedding models are enabled)
 
 Systems: ``labels`` (rules grader on the policy passage vs. on the answer),
 ``nli`` (DeBERTa-v3 cross-encoders, ONNX), and ``either`` / ``both``. For
@@ -86,11 +88,10 @@ def score_items(rows: list[dict], setting: str) -> list[dict]:
             premises = [r["gold_passage"]] if r["gold_passage"] else []
         else:
             doc = r["doc"]
+            mode = "hybrid_rerank" if setting == "e2e-hybrid" else "bm25"
             if doc["doc_id"] not in indexes:
-                indexes[doc["doc_id"]] = HybridIndex(chunk_text(doc["text"], doc["doc_id"]), dense=False)
-            hits = contradictions._relevant(
-                r["question"], indexes[doc["doc_id"]].search(r["question"], k=3, mode="bm25")
-            )
+                indexes[doc["doc_id"]] = HybridIndex(chunk_text(doc["text"], doc["doc_id"]), dense=mode != "bm25")
+            hits = contradictions._relevant(r["question"], indexes[doc["doc_id"]].search(r["question"], k=3, mode=mode))
             premises = [h.chunk.text for h in hits]
         answer_label = grading.grade(r["question"], r["answer"], strategy="rules").label
         out = {k: r[k] for k in ("control_id", "state", "answer_gold", "gold", "shortfall")}
