@@ -19,7 +19,7 @@ neo4j==6.4.1
 # Feature 10: NLI contradiction model, run with the same ONNX runtime as fastembed
 onnxruntime==1.32.0
 tokenizers==0.23.3
-huggingface-hub==2.6.0
+huggingface-hub==1.33.0  # fastembed 0.9.1 needs <2.0
 # Feature 12: read-only AWS checks (List/Get/Describe calls, free)
 boto3==1.44.19
 # Feature 14: import vendors' completed questionnaires (.xlsx)
@@ -33,3 +33,5 @@ presidio-analyzer==2.2.366
 spacy==3.8.18
 en_core_web_lg @ https://github.com/explosion/spacy-models/releases/download/en_core_web_lg-3.8.0/en_core_web_lg-3.8.0-py3-none-any.whl
 detect-secrets==1.5.0
+# Feature 13: safe parsing of advisory feeds (RSS/Atom)
+defusedxml==0.7.1
