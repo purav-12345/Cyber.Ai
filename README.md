@@ -166,6 +166,19 @@ NIST CSF 2.0 text comes from NIST's reference tool (public domain). ISO, CIS and
 
 The thresholds were chosen on the evaluation tuning split as the setting with the most drafts while at most 1% of controls absent from the policy get a draft; `eval/README.md` has the held-out results.
 
+**Policy coverage and gap heat map**
+
+`GET /coverage` scores how well the organisation's uploaded documents cover each of the 12 security domains in `knowledge_base.json`, and flags domains with too little evidence as gaps; `/coverage` in the frontend shows it as a heat map with the sentences behind each score. Each domain is described by its keywords and best practices plus the ~240-term security corpus in `api/kb.py`, assigned to domains in `api/app/data/domain_vocabulary.json` (embedding similarity, then reviewed by hand; `domain_vocabulary_review.csv` lists every assignment).
+
+| `method` | How a domain is scored |
+|---|---|
+| `keyword` | Mentions of the domain's vocabulary (no model needed) |
+| `semantic` | Sentences assigned to the domain by embedding similarity (with their section heading) |
+| `semantic_graded` | As `semantic`, each sentence weighted by its grade: "MFA is not enforced" is not coverage |
+| `hybrid` (default) | Keyword mentions plus graded semantic evidence; `keyword` when embeddings are disabled |
+
+The methods, and the SecureBERT masking it replaces, are benchmarked in `eval/README.md`.
+
 See [SECURITY.md](SECURITY.md) for the security model.
 
 CI (GitHub Actions) runs API lint and tests, the frontend lint, type check and build, and builds the Docker images on every pull request.

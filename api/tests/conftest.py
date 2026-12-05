@@ -65,7 +65,7 @@ def _isolated_settings(tmp_path, monkeypatch):
 
 def _reset_caches():
     from app.config import get_settings
-    from app.services import controls, knowledge, securebert
+    from app.services import controls, coverage, knowledge, securebert
     from app.services.grading import local_llm
     from app.services.retrieval import models
 
@@ -73,6 +73,7 @@ def _reset_caches():
     securebert.load_model.cache_clear()
     knowledge.reset()
     controls.reset()
+    coverage.reset()
     models.reset()
     local_llm.reset()
     try:

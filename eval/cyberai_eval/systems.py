@@ -216,6 +216,84 @@ class PrefillHybridCascade(PrefillSystem):
     strategy = "cascade"
 
 
+class CoverageSystem:
+    """Feature 6: domain gap detection from document coverage (see app/services/coverage.py)."""
+
+    method = "semantic_graded"
+    params: dict | None = None
+
+    def domain_gaps(self, text: str) -> set[str]:
+        from app.services import coverage
+
+        return coverage.gaps(text, self.method, self.params)
+
+
+class KeywordCoverageSystem(CoverageSystem):
+    name = "coverage-keyword"
+    description = "Feature 6 baseline: counts of the full ~240-term domain vocabulary (word-count fallback)"
+    method = "keyword"
+
+
+class SemanticCoverageSystem(CoverageSystem):
+    name = "coverage-semantic"
+    description = "Feature 6: sentences embedded and assigned to domains; too little evidence = gap"
+    method = "semantic"
+
+
+class SemanticGradedCoverageSystem(CoverageSystem):
+    name = "coverage-semantic-graded"
+    description = "Feature 6: semantic coverage, each sentence weighted by its rules grade (negation-aware)"
+    method = "semantic_graded"
+
+
+class HybridCoverageSystem(CoverageSystem):
+    name = "coverage-hybrid"
+    description = "Feature 6: keyword count + graded semantic evidence"
+    method = "hybrid"
+
+
+class SecureBERTMaskSystem:
+    """The v0.2 SecureBERT masking pipeline, scored on domains.
+
+    ``securebert.analyse`` masks corpus terms and returns the model's candidate
+    terms. A domain counts as covered when a returned term (vulnerability or
+    candidate) belongs to its vocabulary; every other domain is a gap. Uses the
+    full ~240-term corpus rather than the six terms v0.2 shipped with.
+    """
+
+    name = "securebert-mask"
+    description = "v0.2 SecureBERT masked-term prediction over the full corpus, terms mapped to domains"
+
+    def __init__(self) -> None:
+        import os
+
+        os.environ["ENABLE_SECUREBERT"] = "1"
+        from app.config import get_settings
+        from app.services import coverage, securebert
+
+        get_settings.cache_clear()
+        securebert.load_model.cache_clear()
+        if securebert.load_model() is None:
+            raise RuntimeError("SecureBERT unavailable: install torch + transformers")
+        self._term_domain = {}
+        for domain in coverage.domains():
+            for phrase in coverage.reference_phrases(domain):
+                for word in phrase.lower().split():
+                    self._term_domain.setdefault(word.strip("()"), domain)
+                self._term_domain[phrase.lower().replace(" ", "")] = domain
+        from kb import security_terms_corpus
+
+        self.terms = sorted({" ".join(t.split()) for t in security_terms_corpus})
+
+    def domain_gaps(self, text: str) -> set[str]:
+        from app.services import securebert
+
+        vulnerabilities, candidates = securebert.analyse(text, self.terms)
+        found = set(vulnerabilities) | {c["term"] for c in candidates}
+        covered = {self._term_domain[t] for t in found if t in self._term_domain}
+        return set(DOMAINS) - covered
+
+
 SYSTEMS = {
     cls.name: cls
     for cls in (
@@ -231,5 +309,10 @@ SYSTEMS = {
         PrefillBM25Rules,
         PrefillHybridRules,
         PrefillHybridCascade,
+        KeywordCoverageSystem,
+        SemanticCoverageSystem,
+        SemanticGradedCoverageSystem,
+        HybridCoverageSystem,
+        SecureBERTMaskSystem,
     )
 }

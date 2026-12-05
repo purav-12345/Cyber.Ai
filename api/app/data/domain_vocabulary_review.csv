@@ -1,0 +1,240 @@
+term,assigned,best_domain,best_score,second_domain,second_score
+access control,identity_and_access_management,identity_and_access_management,0.856,physical_security,0.791
+access control policies,identity_and_access_management,identity_and_access_management,0.830,physical_security,0.751
+access control systems,identity_and_access_management,identity_and_access_management,0.845,physical_security,0.786
+access requests,identity_and_access_management,identity_and_access_management,0.753,physical_security,0.713
+access reviews,identity_and_access_management,incident_response,0.649,physical_security,0.632
+account lifecycle management,identity_and_access_management,security_monitoring_and_logging,0.678,identity_and_access_management,0.677
+account recovery procedures,authentication,disaster_recovery_and_business_continuity,0.733,data_security,0.649
+alerting,security_monitoring_and_logging,security_monitoring_and_logging,0.850,incident_response,0.779
+anomaly detection,incident_response,incident_response,0.755,network_security,0.744
+api security,application_security,application_security,0.849,data_security,0.749
+application audits,compliance,compliance,0.764,application_security,0.720
+application firewall,network_security,network_security,0.757,application_security,0.742
+application hardening,application_security,application_security,0.742,vulnerability_management,0.720
+asset management,general,vulnerability_management,0.662,physical_security,0.638
+audit compliance,compliance,compliance,0.870,cloud_security,0.659
+audit logging,security_monitoring_and_logging,security_monitoring_and_logging,0.850,compliance,0.805
+audit trails,compliance,compliance,0.763,security_monitoring_and_logging,0.690
+authentication,authentication,authentication,0.947,identity_and_access_management,0.884
+authentication logs,security_monitoring_and_logging,security_monitoring_and_logging,0.806,authentication,0.784
+authentication methods,authentication,authentication,0.844,identity_and_access_management,0.802
+authentication protocols,authentication,authentication,0.838,identity_and_access_management,0.806
+backup strategies,disaster_recovery_and_business_continuity,disaster_recovery_and_business_continuity,0.806,data_security,0.804
+biometric authentication,authentication,authentication,0.894,physical_security,0.841
+breach detection,incident_response,incident_response,0.880,network_security,0.786
+building security,physical_security,physical_security,0.782,network_security,0.738
+business continuity plan,disaster_recovery_and_business_continuity,disaster_recovery_and_business_continuity,0.753,compliance,0.683
+business impact analysis,disaster_recovery_and_business_continuity,incident_response,0.657,compliance,0.645
+ccpa,compliance,compliance,0.607,disaster_recovery_and_business_continuity,0.603
+centralized logging,security_monitoring_and_logging,security_monitoring_and_logging,0.874,compliance,0.666
+certificate-based authentication,authentication,authentication,0.809,identity_and_access_management,0.793
+cloud access security broker (casb),cloud_security,cloud_security,0.842,identity_and_access_management,0.729
+cloud backup strategies,disaster_recovery_and_business_continuity,disaster_recovery_and_business_continuity,0.764,cloud_security,0.761
+cloud compliance,compliance,compliance,0.825,cloud_security,0.803
+cloud encryption,cloud_security,cloud_security,0.843,data_security,0.833
+cloud governance,cloud_security,cloud_security,0.806,identity_and_access_management,0.679
+cloud incident response,incident_response,incident_response,0.782,cloud_security,0.773
+cloud risk assessment,cloud_security,cloud_security,0.807,vulnerability_management,0.698
+cloud security,cloud_security,cloud_security,0.891,data_security,0.755
+cloud security posture management,cloud_security,cloud_security,0.810,application_security,0.718
+cloud workload protection,cloud_security,cloud_security,0.796,data_security,0.728
+code review,application_security,incident_response,0.687,application_security,0.676
+communication plan,incident_response,incident_response,0.708,disaster_recovery_and_business_continuity,0.655
+compliance certification,compliance,compliance,0.852,authentication,0.684
+compliance documentation,compliance,compliance,0.847,authentication,0.683
+compliance management system,compliance,compliance,0.850,vulnerability_management,0.691
+compliance reporting,compliance,compliance,0.858,security_monitoring_and_logging,0.665
+compliance review,compliance,compliance,0.836,incident_response,0.665
+compliance training,compliance,compliance,0.802,authentication,0.625
+configuration management,vulnerability_management,vulnerability_management,0.728,security_monitoring_and_logging,0.700
+container security,cloud_security,application_security,0.745,physical_security,0.736
+continuity planning,disaster_recovery_and_business_continuity,disaster_recovery_and_business_continuity,0.786,security_monitoring_and_logging,0.728
+continuous monitoring,security_monitoring_and_logging,security_monitoring_and_logging,0.895,compliance,0.728
+credential management,authentication,authentication,0.749,identity_and_access_management,0.710
+crisis management,disaster_recovery_and_business_continuity,incident_response,0.687,disaster_recovery_and_business_continuity,0.683
+crowd management,physical_security,physical_security,0.669,security_monitoring_and_logging,0.667
+cybersecurity,general,network_security,0.723,application_security,0.701
+data access controls,identity_and_access_management,identity_and_access_management,0.800,data_security,0.800
+data audits,compliance,compliance,0.777,data_security,0.740
+data breach response,incident_response,incident_response,0.761,data_security,0.709
+data classification,data_security,data_security,0.738,network_security,0.643
+data compliance,compliance,compliance,0.861,data_security,0.768
+data encryption,data_security,data_security,0.892,cloud_security,0.782
+data handling procedures,data_security,data_security,0.714,security_monitoring_and_logging,0.686
+data integrity,data_security,data_security,0.794,cloud_security,0.719
+data lifecycle management,data_security,cloud_security,0.736,data_security,0.728
+data loss prevention,data_security,data_security,0.814,cloud_security,0.732
+data masking,data_security,data_security,0.737,incident_response,0.683
+data ownership,data_security,data_security,0.735,identity_and_access_management,0.713
+data privacy,data_security,data_security,0.837,cloud_security,0.707
+data protection,data_security,data_security,0.780,compliance,0.709
+data protection act,data_security,data_security,0.722,compliance,0.699
+data residency,data_security,data_security,0.726,cloud_security,0.696
+data restoration,disaster_recovery_and_business_continuity,data_security,0.738,vulnerability_management,0.698
+data retention policies,data_security,data_security,0.769,cloud_security,0.734
+data risk assessment,data_security,data_security,0.752,vulnerability_management,0.680
+data sharing policies,data_security,data_security,0.746,cloud_security,0.724
+data tokenization,data_security,data_security,0.745,cloud_security,0.704
+data validation,data_security,data_security,0.753,application_security,0.703
+ddos protection,network_security,network_security,0.721,data_security,0.696
+device security,general,application_security,0.756,physical_security,0.746
+directory services,identity_and_access_management,vulnerability_management,0.669,cloud_security,0.658
+directory synchronization,identity_and_access_management,vulnerability_management,0.689,security_monitoring_and_logging,0.685
+disaster recovery plan,disaster_recovery_and_business_continuity,disaster_recovery_and_business_continuity,0.875,incident_response,0.728
+dns security,network_security,network_security,0.824,data_security,0.734
+emergency exits,physical_security,incident_response,0.680,physical_security,0.670
+emergency response,incident_response,incident_response,0.834,compliance,0.709
+encryption,data_security,data_security,0.878,cloud_security,0.782
+endpoint security,general,application_security,0.770,cloud_security,0.744
+environmental controls,physical_security,compliance,0.697,identity_and_access_management,0.642
+event correlation,security_monitoring_and_logging,security_monitoring_and_logging,0.754,incident_response,0.679
+exploit assessment,vulnerability_management,vulnerability_management,0.787,application_security,0.720
+fire safety,physical_security,security_monitoring_and_logging,0.651,incident_response,0.646
+firewall,network_security,network_security,0.815,security_monitoring_and_logging,0.671
+forensic analysis,incident_response,incident_response,0.739,physical_security,0.645
+forensic logging,security_monitoring_and_logging,security_monitoring_and_logging,0.803,incident_response,0.732
+forensics,incident_response,incident_response,0.761,physical_security,0.638
+gdpr,compliance,compliance,0.772,data_security,0.744
+governance,compliance,compliance,0.696,identity_and_access_management,0.667
+hipaa,compliance,compliance,0.762,physical_security,0.670
+identity analytics,identity_and_access_management,identity_and_access_management,0.774,authentication,0.754
+identity and access management,identity_and_access_management,identity_and_access_management,0.855,authentication,0.769
+identity federation,identity_and_access_management,identity_and_access_management,0.739,authentication,0.718
+identity governance,identity_and_access_management,identity_and_access_management,0.770,authentication,0.736
+identity lifecycle management,identity_and_access_management,identity_and_access_management,0.785,authentication,0.724
+identity management,identity_and_access_management,identity_and_access_management,0.830,authentication,0.770
+identity risk management,identity_and_access_management,identity_and_access_management,0.794,authentication,0.741
+identity verification,authentication,authentication,0.831,identity_and_access_management,0.822
+incident analysis tools,incident_response,incident_response,0.766,compliance,0.715
+incident database,incident_response,incident_response,0.797,compliance,0.714
+incident detection,incident_response,incident_response,0.826,network_security,0.762
+incident escalation,incident_response,incident_response,0.821,compliance,0.670
+incident handling,incident_response,incident_response,0.837,compliance,0.741
+incident lifecycle,incident_response,incident_response,0.786,compliance,0.708
+incident management,incident_response,incident_response,0.816,compliance,0.730
+incident recovery,incident_response,incident_response,0.820,disaster_recovery_and_business_continuity,0.800
+incident reporting,incident_response,incident_response,0.837,compliance,0.745
+incident resolution,incident_response,incident_response,0.840,compliance,0.728
+incident response,incident_response,incident_response,0.910,compliance,0.726
+incident response plan,incident_response,incident_response,0.888,compliance,0.761
+incident response planning,incident_response,incident_response,0.865,compliance,0.763
+incident simulation,incident_response,incident_response,0.790,compliance,0.693
+incident tracking,incident_response,incident_response,0.785,security_monitoring_and_logging,0.739
+incident triage,incident_response,incident_response,0.790,compliance,0.698
+information governance,compliance,compliance,0.668,identity_and_access_management,0.646
+information security compliance,compliance,compliance,0.827,application_security,0.710
+input validation,application_security,application_security,0.760,authentication,0.688
+interior security measures,physical_security,physical_security,0.757,network_security,0.693
+intrusion detection,network_security,network_security,0.839,incident_response,0.793
+iso 27001,compliance,compliance,0.711,authentication,0.671
+it disaster recovery,disaster_recovery_and_business_continuity,disaster_recovery_and_business_continuity,0.838,data_security,0.678
+legal compliance,compliance,compliance,0.860,vulnerability_management,0.621
+log analysis,security_monitoring_and_logging,security_monitoring_and_logging,0.806,network_security,0.667
+log management,security_monitoring_and_logging,security_monitoring_and_logging,0.878,vulnerability_management,0.710
+log retention policies,security_monitoring_and_logging,security_monitoring_and_logging,0.771,data_security,0.705
+malware protection,network_security,network_security,0.709,application_security,0.707
+malware scanning,vulnerability_management,vulnerability_management,0.782,network_security,0.725
+mobile device management,general,identity_and_access_management,0.714,vulnerability_management,0.696
+multi-cloud security,cloud_security,cloud_security,0.824,data_security,0.733
+multi-factor authentication,authentication,authentication,0.873,identity_and_access_management,0.830
+network architecture security,network_security,network_security,0.796,application_security,0.745
+network audits,security_monitoring_and_logging,security_monitoring_and_logging,0.764,compliance,0.752
+network defense,network_security,network_security,0.766,security_monitoring_and_logging,0.695
+network infrastructure,network_security,network_security,0.800,security_monitoring_and_logging,0.732
+network monitoring,security_monitoring_and_logging,security_monitoring_and_logging,0.902,network_security,0.819
+network operations,network_security,network_security,0.775,security_monitoring_and_logging,0.736
+network security policies,network_security,network_security,0.794,security_monitoring_and_logging,0.740
+network segmentation,network_security,network_security,0.825,security_monitoring_and_logging,0.662
+network traffic analysis,network_security,network_security,0.796,security_monitoring_and_logging,0.730
+network vulnerability assessment,vulnerability_management,vulnerability_management,0.793,application_security,0.767
+oauth,identity_and_access_management,identity_and_access_management,0.756,authentication,0.755
+openid connect,authentication,authentication,0.660,identity_and_access_management,0.654
+packet inspection,network_security,network_security,0.762,security_monitoring_and_logging,0.746
+password management,authentication,authentication,0.801,identity_and_access_management,0.775
+password policies,authentication,authentication,0.796,identity_and_access_management,0.767
+patch management,vulnerability_management,vulnerability_management,0.852,application_security,0.716
+pci dss,compliance,compliance,0.691,physical_security,0.630
+penetration testing,vulnerability_management,network_security,0.736,application_security,0.730
+perimeter security,physical_security,physical_security,0.804,network_security,0.725
+physical access logs,security_monitoring_and_logging,security_monitoring_and_logging,0.814,physical_security,0.785
+physical barriers,physical_security,physical_security,0.774,network_security,0.622
+physical security policies,physical_security,physical_security,0.840,cloud_security,0.715
+policy adherence,compliance,compliance,0.755,disaster_recovery_and_business_continuity,0.647
+port scanning,vulnerability_management,vulnerability_management,0.741,network_security,0.706
+post incident review,incident_response,incident_response,0.876,compliance,0.704
+post-disaster analysis,disaster_recovery_and_business_continuity,incident_response,0.749,disaster_recovery_and_business_continuity,0.748
+prioritization of vulnerabilities,vulnerability_management,vulnerability_management,0.802,application_security,0.751
+privileged access management (pam),identity_and_access_management,identity_and_access_management,0.776,cloud_security,0.709
+protocol security,application_security,application_security,0.801,data_security,0.767
+real-time monitoring,security_monitoring_and_logging,security_monitoring_and_logging,0.886,network_security,0.748
+recovery plans,disaster_recovery_and_business_continuity,disaster_recovery_and_business_continuity,0.809,incident_response,0.678
+recovery point objective (rpo),disaster_recovery_and_business_continuity,disaster_recovery_and_business_continuity,0.820,data_security,0.643
+recovery time objective (rto),disaster_recovery_and_business_continuity,disaster_recovery_and_business_continuity,0.819,data_security,0.659
+regulatory compliance assessment,compliance,compliance,0.828,vulnerability_management,0.631
+regulatory requirements,compliance,compliance,0.768,authentication,0.661
+remediation,vulnerability_management,disaster_recovery_and_business_continuity,0.677,incident_response,0.656
+remediation strategies,vulnerability_management,disaster_recovery_and_business_continuity,0.687,vulnerability_management,0.659
+remote access security,identity_and_access_management,identity_and_access_management,0.782,physical_security,0.779
+resilience planning,disaster_recovery_and_business_continuity,disaster_recovery_and_business_continuity,0.753,incident_response,0.693
+resource management,general,vulnerability_management,0.704,security_monitoring_and_logging,0.702
+risk assessment,compliance,compliance,0.672,incident_response,0.660
+risk assessments,compliance,incident_response,0.676,compliance,0.676
+role-based access control (rbac),identity_and_access_management,identity_and_access_management,0.861,physical_security,0.715
+root cause analysis,incident_response,vulnerability_management,0.675,incident_response,0.661
+secure authentication,authentication,authentication,0.867,identity_and_access_management,0.831
+secure cloud architecture,cloud_security,cloud_security,0.819,application_security,0.787
+secure coding,application_security,application_security,0.857,data_security,0.785
+secure configuration,application_security,application_security,0.805,data_security,0.745
+secure data storage,data_security,data_security,0.851,cloud_security,0.840
+secure software development lifecycle,application_security,application_security,0.839,vulnerability_management,0.705
+security assessments,general,network_security,0.733,application_security,0.728
+security audits,compliance,compliance,0.781,security_monitoring_and_logging,0.735
+security compliance,compliance,compliance,0.858,application_security,0.763
+security event management,security_monitoring_and_logging,application_security,0.742,security_monitoring_and_logging,0.734
+security information and event management (siem),security_monitoring_and_logging,security_monitoring_and_logging,0.759,identity_and_access_management,0.727
+security information management,security_monitoring_and_logging,application_security,0.730,vulnerability_management,0.724
+security metrics,general,application_security,0.735,network_security,0.734
+security operations center,security_monitoring_and_logging,physical_security,0.726,cloud_security,0.692
+security personnel,physical_security,physical_security,0.774,authentication,0.687
+security policies,general,cloud_security,0.756,network_security,0.753
+security standards,general,application_security,0.745,authentication,0.737
+security standards for software,application_security,application_security,0.808,vulnerability_management,0.733
+security technology,general,application_security,0.749,physical_security,0.740
+security testing,vulnerability_management,network_security,0.782,application_security,0.776
+security training,general,physical_security,0.728,network_security,0.684
+security training for developers,application_security,application_security,0.780,network_security,0.683
+service-level agreements (slas),general,cloud_security,0.691,identity_and_access_management,0.673
+session management,authentication,security_monitoring_and_logging,0.736,vulnerability_management,0.721
+shared responsibility model,cloud_security,identity_and_access_management,0.648,compliance,0.635
+single sign-on,authentication,authentication,0.804,identity_and_access_management,0.682
+single sign-on (sso),authentication,authentication,0.755,identity_and_access_management,0.718
+social engineering prevention,application_security,application_security,0.702,compliance,0.660
+sox,compliance,compliance,0.680,cloud_security,0.596
+supply chain continuity,disaster_recovery_and_business_continuity,disaster_recovery_and_business_continuity,0.738,security_monitoring_and_logging,0.663
+surveillance systems,physical_security,physical_security,0.803,security_monitoring_and_logging,0.758
+system hardening,vulnerability_management,vulnerability_management,0.703,application_security,0.674
+testing and exercises,general,incident_response,0.665,vulnerability_management,0.659
+third party assessment,compliance,compliance,0.657,incident_response,0.655
+third-party library security,application_security,application_security,0.769,data_security,0.742
+third-party risk management,compliance,vulnerability_management,0.673,disaster_recovery_and_business_continuity,0.667
+threat detection,incident_response,incident_response,0.769,network_security,0.729
+threat hunting,incident_response,incident_response,0.703,security_monitoring_and_logging,0.690
+threat intelligence,general,network_security,0.674,incident_response,0.670
+threat modeling,application_security,incident_response,0.687,vulnerability_management,0.681
+token-based authentication,authentication,authentication,0.841,identity_and_access_management,0.818
+traffic filtering,network_security,network_security,0.813,security_monitoring_and_logging,0.691
+user activity monitoring,security_monitoring_and_logging,security_monitoring_and_logging,0.815,identity_and_access_management,0.784
+user authentication,authentication,authentication,0.877,identity_and_access_management,0.844
+user provisioning,identity_and_access_management,identity_and_access_management,0.705,vulnerability_management,0.702
+user roles,identity_and_access_management,identity_and_access_management,0.851,authentication,0.660
+virtual firewall,network_security,network_security,0.773,cloud_security,0.674
+virtual private cloud (vpc),cloud_security,cloud_security,0.750,network_security,0.696
+visitor management,physical_security,physical_security,0.762,security_monitoring_and_logging,0.683
+vpn,network_security,network_security,0.822,authentication,0.678
+vulnerability assessment,vulnerability_management,vulnerability_management,0.809,application_security,0.808
+vulnerability reporting,vulnerability_management,vulnerability_management,0.795,application_security,0.776
+vulnerability scanning,vulnerability_management,vulnerability_management,0.857,application_security,0.854
+web application security,application_security,application_security,0.826,vulnerability_management,0.730
+wireless security,network_security,network_security,0.747,physical_security,0.742
+zero trust,network_security,vulnerability_management,0.628,authentication,0.615
