@@ -265,6 +265,6 @@ Real vendor answers will look more like the hand-written set, so expect about ha
 | Hybrid + reranker | 84.9% | 1,059 |
 | BM25 | 75.8% | 1,059 |
 
-Every one of those 1,059 controls gets a citation in both modes. If the reranker's wait is too long, `ENABLE_RERANK=false` gives the BM25 timings at the cost of weaker evidence.
+Every one of those 1,059 controls gets a citation in both modes. If the reranker's wait is too long, `ENABLE_DENSE=false` gives the BM25 timings at the cost of weaker evidence. Hybrid search without the reranker (`ENABLE_RERANK=false`) was not measured.
 
 **Not measured here.** NPS comes from `POST /reports/feedback` ratings by real readers. None are simulated.
