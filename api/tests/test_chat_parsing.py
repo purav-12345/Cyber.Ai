@@ -144,3 +144,16 @@ def test_jobs_interrupted_by_a_restart_are_marked_failed(client):
     stale = client.get("/jobs/stale").json()
     assert stale["status"] == "failed" and "restart" in stale["message"]
     assert client.get(f"/jobs/{r.json()['job']['id']}").json()["status"] == "done"
+
+
+def test_ocr_thread_limit_applies_to_tesseract_only(monkeypatch):
+    """OMP_THREAD_LIMIT=1 must not be set on the API process: it would run llama.cpp on one core."""
+    import os
+
+    from app.services import parsing
+
+    monkeypatch.delenv("OMP_THREAD_LIMIT", raising=False)
+    pt = parsing._pytesseract()
+    assert "OMP_THREAD_LIMIT" not in os.environ
+    env = dict(pt.pytesseract.subprocess_args()["env"].items())
+    assert env["OMP_THREAD_LIMIT"] == "1" and env["PATH"] == os.environ["PATH"]
