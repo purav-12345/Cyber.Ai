@@ -145,6 +145,27 @@ NIST CSF 2.0 text comes from NIST's reference tool (public domain). ISO, CIS and
 | `GRADER_CONFIDENCE_THRESHOLD` | `0.7` | Rule confidence below which the LLM is consulted |
 | `GRADER_THREADS` | `4` | CPU threads for llama.cpp |
 
+**Questionnaire pre-filled from your policies**
+
+`POST /prefill` drafts an answer for every control in the library from the organisation's uploaded documents. For each control it searches the documents with the control's question, grades the best passage as if it were the answer (rules, then the local LLM when unsure), and attaches the passage as a citation (document, page, section, quote). Each control gets one of three statuses:
+
+| Status | Meaning |
+|---|---|
+| `drafted` | Relevant evidence, graded with enough confidence: confirm or edit it |
+| `suggested` | Evidence found but the grade is uncertain: shown to the user, still asked |
+| `no_evidence` | Nothing relevant in the documents: asked as normal |
+
+`POST /prefill/accept` stores the confirmed drafts as answers, so they count towards readiness. The assessment page shows the drafts with their citations and asks only about the rest.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PREFILL_MIN_RELEVANCE` | `0.95` | Minimum reranker probability for a passage to count as evidence |
+| `PREFILL_MIN_DENSE` | `0.8` | The same, when only dense search is available (no reranker) |
+| `PREFILL_MIN_KEYWORD` | `0.6` | The same with BM25 only: share of the question's terms found in the passage |
+| `PREFILL_MIN_CONFIDENCE` | `0.5` | Minimum grade confidence for a draft (below it the control is `suggested`) |
+
+The thresholds were chosen on the evaluation tuning split as the setting with the most drafts while at most 1% of controls absent from the policy get a draft; `eval/README.md` has the held-out results.
+
 See [SECURITY.md](SECURITY.md) for the security model.
 
 CI (GitHub Actions) runs API lint and tests, the frontend lint, type check and build, and builds the Docker images on every pull request.
