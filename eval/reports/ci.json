@@ -1,0 +1,86 @@
+{
+  "created_at": "2026-12-05T00:29:06+00:00",
+  "dataset": {
+    "answers": 864,
+    "real_docs": 0,
+    "synthetic_docs": 60
+  },
+  "git_sha": "4c4852b",
+  "python": "3.11.18",
+  "split": "ci",
+  "systems": {
+    "current": {
+      "answer_grading": {
+        "follow_up_accuracy": 0.4027777777777778,
+        "follow_up_detection": {
+          "f1": 0.18867924528301885,
+          "fn": 516,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 0.10416666666666667,
+          "support": 576,
+          "tp": 60
+        },
+        "label_accuracy": 0.4027777777777778,
+        "label_kappa": 0.1041666666666667,
+        "n_answers": 864,
+        "per_category_accuracy": {
+          "affirmative": 1.0,
+          "bare_no": 0.625,
+          "bare_yes": 1.0,
+          "double_negative": 1.0,
+          "informal": 0.0,
+          "negation_sentence": 0.0,
+          "partial_scope": 0.0,
+          "planned": 0.0,
+          "unknown": 0.0
+        },
+        "wall_seconds": 0.26
+      },
+      "description": "API v0.2 behaviour: 6-term keyword corpus, exact-match negative answers, no retrieval",
+      "gap_detection": {
+        "accuracy": 0.4666666666666667,
+        "gap_rate": 0.39305555555555555,
+        "macro_f1": 0.5636863196021877,
+        "micro": {
+          "f1": 0.564625850340136,
+          "fn": 34,
+          "fp": 350,
+          "precision": 0.41569282136894825,
+          "recall": 0.8798586572438163,
+          "support": 283,
+          "tp": 249
+        },
+        "n_docs": 60,
+        "n_pairs": 720,
+        "per_domain_f1": {
+          "application_security": 0.5714,
+          "authentication": 0.6047,
+          "cloud_security": 0.5,
+          "compliance": 0.6562,
+          "data_security": 0.6,
+          "disaster_recovery_and_business_continuity": 0.4615,
+          "identity_and_access_management": 0.6047,
+          "incident_response": 0.5542,
+          "network_security": 0.5,
+          "physical_security": 0.5542,
+          "security_monitoring_and_logging": 0.5526,
+          "vulnerability_management": 0.6047
+        },
+        "seconds_per_doc": 0.001377758633338999,
+        "wall_seconds": 0.08
+      },
+      "questions_per_assessment": 16,
+      "retrieval": {
+        "k": 5,
+        "mrr": 0.0,
+        "ms_per_query": 0.0029239041661336764,
+        "n_queries": 480,
+        "ndcg_at_5": 0.0,
+        "recall_at_1": 0.0,
+        "recall_at_5": 0.0,
+        "wall_seconds": 0.0
+      }
+    }
+  }
+}

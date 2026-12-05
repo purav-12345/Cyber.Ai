@@ -1,0 +1,11 @@
+{
+  "documents": 31,
+  "by_type": {
+    "company": 6,
+    "university": 12,
+    "us_federal": 3,
+    "us_state": 10
+  },
+  "characters": 1134361,
+  "present_domain_pairs": 132
+}

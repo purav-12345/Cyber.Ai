@@ -1,0 +1,7 @@
+{
+  "_note": "Minimum scores on the CI split (60 synthetic docs, 864 answers). Raise a value when a feature improves it so regressions fail CI.",
+  "current": {
+    "gap_detection.micro.f1": 0.56,
+    "answer_grading.follow_up_accuracy": 0.40
+  }
+}

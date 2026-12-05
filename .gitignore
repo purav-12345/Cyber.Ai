@@ -40,3 +40,7 @@ coverage.xml
 
 # Runtime data
 api/data/
+
+# Evaluation: downloaded third-party documents are fetched, not committed
+eval/data/real/raw/
+eval/data/real/text/

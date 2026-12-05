@@ -1,0 +1,93 @@
+import json
+
+import pytest
+
+from cyberai_eval import answers, metrics, synth
+from cyberai_eval.controls import CONTROLS, DOMAINS, controls_for
+from cyberai_eval.real import dominant_domain, paragraphs, seeded_variant, silver_label
+
+
+def test_control_bank_covers_every_domain():
+    assert len(DOMAINS) == 12
+    assert all(len(controls_for(d)) == 4 for d in DOMAINS)
+    assert len({c.id for c in CONTROLS}) == len(CONTROLS) == 48
+    for c in CONTROLS:
+        assert c.full and c.partial and c.absent and c.question.endswith("?")
+
+
+def test_generation_is_deterministic():
+    assert synth.generate_doc(5).text == synth.generate_doc(5).text
+    assert synth.generate_doc(5).text != synth.generate_doc(6).text
+
+
+@pytest.mark.parametrize("index", range(25))
+def test_passage_offsets_and_labels_are_consistent(index):
+    doc = synth.generate_doc(index)
+    for p in doc.passages:
+        assert doc.text[p.start : p.end] == p.text
+        if p.control_id:
+            assert doc.control_states[p.control_id] == p.state != "omitted"
+    present = {p.control_id for p in doc.passages if p.control_id}
+    omitted = {cid for cid, s in doc.control_states.items() if s == "omitted"}
+    assert present.isdisjoint(omitted)
+    assert present | omitted == {c.id for c in CONTROLS}
+    for domain, info in doc.domains.items():
+        assert info["is_gap"] == (info["coverage"] < synth.GAP_THRESHOLD)
+        heading_written = any(p.domain == domain for p in doc.passages)
+        assert heading_written == info["section_present"]
+
+
+def test_committed_corpus_matches_generator():
+    """The committed dataset must be reproducible from the generator."""
+    from cyberai_eval.paths import SYNTH_DIR
+
+    first = json.loads((SYNTH_DIR / "labels.jsonl").open().readline())
+    regenerated = synth.generate_doc(0).labels()
+    assert first == json.loads(json.dumps(regenerated))
+    assert (SYNTH_DIR / "docs" / "syn-0000.md").read_text() == synth.generate_doc(0).text
+
+
+def test_answers_labels():
+    items = answers.generate_answers()
+    assert len(items) == len(answers.generate_answers())
+    assert {i["label"] for i in items} == {"yes", "partial", "no", "unknown"}
+    assert all(i["needs_follow_up"] == (i["label"] != "yes") for i in items)
+    assert all("{" not in i["answer"] for i in items)
+
+
+def test_metrics():
+    prf = metrics.precision_recall_f1([True, True, False, False], [True, False, True, False])
+    assert prf["precision"] == prf["recall"] == prf["f1"] == 0.5
+    assert metrics.cohen_kappa(["a", "b", "a", "b"], ["a", "b", "a", "b"]) == 1.0
+    assert metrics.cohen_kappa(["a", "a", "b", "b"], ["a", "b", "a", "b"]) == 0.0
+    assert metrics.quadratic_weighted_kappa([0, 1, 2], [0, 1, 2], 0, 5) == 1.0
+    assert metrics.recall_at_k({"x"}, ["a", "x"], 1) == 0.0
+    assert metrics.recall_at_k({"x"}, ["a", "x"], 2) == 1.0
+    assert metrics.reciprocal_rank({"x"}, ["a", "x"]) == 0.5
+    assert metrics.ndcg_at_k({"x"}, ["x"], 5) == 1.0
+
+
+def test_real_document_helpers():
+    text = "\n\n".join(
+        [
+            "Passwords must be long. Multi-factor authentication is required for every login and credential. " * 3,
+            "Backups run daily. Disaster recovery and business continuity plans are tested; restores occur. " * 3,
+            "General introduction to the policy with no particular topic at all, describing the scope in detail. " * 3,
+        ]
+    )
+    assert dominant_domain(paragraphs(text)[0]) == "authentication"
+    variant, removed = seeded_variant(text, "authentication")
+    assert removed == 1 and "Passwords" not in variant and "Backups" in variant
+    assert silver_label(text)["domains"]["authentication"]["hits"] >= 4
+
+
+def test_current_system_baseline_runs():
+    from cyberai_eval import tasks
+    from cyberai_eval.systems import CurrentSystem
+
+    docs = [synth.generate_doc(i) for i in range(3)]
+    loaded = [{**d.labels(), "text": d.text} for d in docs]
+    result = tasks.gap_detection(CurrentSystem(), loaded)
+    assert result["n_pairs"] == 36
+    graded = CurrentSystem().grade("Q?", "We don't have MFA.")
+    assert graded["needs_follow_up"] is False  # the keyword check misses sentence negation
