@@ -1,0 +1,165 @@
+{
+  "window": [
+    "2025-12-01",
+    "2026-11-30"
+  ],
+  "recognition_on_nvd_descriptions": {
+    "cves_with_catalogue_cpe": 18047,
+    "precision": 0.9003000827814569,
+    "recall": 0.7409094779868858,
+    "most_missed": {
+      "windows-server": 3530,
+      "android": 714,
+      "m365": 708,
+      "windows": 513,
+      "rhel": 260,
+      "elasticsearch": 92,
+      "sharepoint": 42,
+      "openssl": 41
+    }
+  },
+  "real_document_stacks": {
+    "documents": 31,
+    "documents_with_products": 13,
+    "products_per_stack_mean": 2.6923076923076925,
+    "most_common": {
+      "gitlab": 6,
+      "slack": 6,
+      "windows": 5,
+      "linux": 3,
+      "active-directory": 3,
+      "macos": 2,
+      "rdp": 1,
+      "aws": 1,
+      "zoom": 1,
+      "android": 1,
+      "google-workspace": 1,
+      "okta": 1
+    }
+  },
+  "volume": {
+    "weeks": 52.1,
+    "unfiltered": {
+      "kev_per_week": 6.635616438356164,
+      "nvd_cvss7_per_week": 1126.4438356164383,
+      "nvd_all_per_week": 2219.1342465753423
+    },
+    "stacks": [
+      {
+        "stack": "illustrative (FortiGate, Jira, Windows Server 2019)",
+        "products": 3,
+        "kev_per_week": 0.3643835616438356,
+        "nvd_per_week": 23.16712328767123,
+        "weeks_with_kev_alert": 13
+      },
+      {
+        "stack": "berkeley-mssnd",
+        "products": 4,
+        "kev_per_week": 0.7287671232876712,
+        "nvd_per_week": 93.9917808219178,
+        "weeks_with_kev_alert": 22
+      },
+      {
+        "stack": "case-irp",
+        "products": 1,
+        "kev_per_week": 0.34520547945205476,
+        "nvd_per_week": 52.08767123287671,
+        "weeks_with_kev_alert": 12
+      },
+      {
+        "stack": "epa-cio-2150",
+        "products": 2,
+        "kev_per_week": 0.07671232876712328,
+        "nvd_per_week": 0.0,
+        "weeks_with_kev_alert": 3
+      },
+      {
+        "stack": "gitlab-controlled-docs",
+        "products": 2,
+        "kev_per_week": 0.07671232876712328,
+        "nvd_per_week": 1.4191780821917808,
+        "weeks_with_kev_alert": 4
+      },
+      {
+        "stack": "gitlab-data-classification",
+        "products": 3,
+        "kev_per_week": 0.07671232876712328,
+        "nvd_per_week": 1.4191780821917808,
+        "weeks_with_kev_alert": 4
+      },
+      {
+        "stack": "gitlab-incident-response",
+        "products": 3,
+        "kev_per_week": 0.07671232876712328,
+        "nvd_per_week": 1.6684931506849314,
+        "weeks_with_kev_alert": 4
+      },
+      {
+        "stack": "gitlab-password-guidelines",
+        "products": 9,
+        "kev_per_week": 0.8821917808219177,
+        "nvd_per_week": 104.25205479452055,
+        "weeks_with_kev_alert": 24
+      },
+      {
+        "stack": "gitlab-security",
+        "products": 2,
+        "kev_per_week": 0.07671232876712328,
+        "nvd_per_week": 1.4191780821917808,
+        "weeks_with_kev_alert": 4
+      },
+      {
+        "stack": "gitlab-vuln-management",
+        "products": 2,
+        "kev_per_week": 0.07671232876712328,
+        "nvd_per_week": 1.4191780821917808,
+        "weeks_with_kev_alert": 4
+      },
+      {
+        "stack": "londonmet-itsp",
+        "products": 1,
+        "kev_per_week": 0.0,
+        "nvd_per_week": 0.17260273972602738,
+        "weeks_with_kev_alert": 0
+      },
+      {
+        "stack": "michigan-1340",
+        "products": 1,
+        "kev_per_week": 0.0,
+        "nvd_per_week": 0.0,
+        "weeks_with_kev_alert": 0
+      },
+      {
+        "stack": "oregon-plan",
+        "products": 2,
+        "kev_per_week": 0.01917808219178082,
+        "nvd_per_week": 0.9397260273972602,
+        "weeks_with_kev_alert": 1
+      },
+      {
+        "stack": "wright-irp",
+        "products": 3,
+        "kev_per_week": 0.6712328767123287,
+        "nvd_per_week": 87.16438356164383,
+        "weeks_with_kev_alert": 21
+      }
+    ],
+    "median_kev_per_week": 0.07671232876712328,
+    "median_nvd_per_week": 1.4191780821917808,
+    "ms_per_stack": 490.2498610710089
+  },
+  "kev_name_fallback": {
+    "kev_entries_with_cpe": 346,
+    "precision": 0.8963963963963963,
+    "recall": 0.8468085106382979
+  },
+  "advisories": {
+    "items": 1100,
+    "per_feed": {
+      "sec.cloudapps.cisco.com": 50,
+      "api.msrc.microsoft.com": 1000,
+      "filestore.fortinet.com": 50
+    },
+    "median_matches_per_stack": 8.0
+  }
+}
