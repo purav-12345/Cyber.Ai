@@ -173,6 +173,40 @@ Generated policies average 428 words.
 - These accounts are built from the same states as the answers, so the test confirms the checks and mapping work end to end. It does not show how often real organisations misstate their controls.
 - Two controls could not be simulated: CLOUD-04, because moto cannot enable root MFA, and IAM-02, because moto cannot backdate access-key use.
 - The Prowler mapping's accuracy (55 of 60 correct on a sample) is reported in the main README.
+
+## Feature 13: threat feed tailored to the technology stack
+
+`cyberai_eval/intel_eval.py` replays one year of public feeds, from 2025-12-01 to 2026-11-30 (52 weeks). It uses the 115,712 CVEs NVD published in that period, with their CPE data, fetched from the NVD API at its public rate limit, plus the NVD records of every KEV entry added in that period, and the CISA KEV catalogue (version 2026.12.04).
+
+**Alert volume.** Without filtering, the feeds deliver 6.6 KEV additions, 1,126 CVEs with CVSS 7 or more, and 2,219 CVEs in total each week.
+
+The test stacks come from two sources:
+
+- **The example in the feature request:** FortiGate, Jira and Windows Server 2019.
+- **The 13 real policy documents that name at least one catalogue product.** Each document is treated as one organisation's stack.
+
+| Stack | KEV alerts / week | Weeks with a KEV alert | CVSS ≥ 7 CVE alerts / week |
+|---|---|---|---|
+| FortiGate, Jira, Windows Server 2019 | 0.36 | 13 of 52 | 23.2 |
+| Median of the 13 document stacks | 0.08 | 4 | 1.4 |
+| Largest document stack (9 products, including Windows, macOS and Linux) | 0.88 | 24 | 104 |
+
+Stacks that include desktop or server operating systems stay noisy for non-KEV CVEs, because Patch Tuesday alone brings dozens a month. KEV alerts remain rare. Matching one stack against a year of feeds takes 490 ms.
+
+**Matching accuracy.**
+
+- **Matching CVEs to products.** A CVE affects a product when NVD's CPE data lists that product as vulnerable, so this needs no separate test.
+- **KEV name fallback.** Used only for KEV entries NVD has not analysed yet. On the 346 KEV entries added in the window, KEV's vendor and product names alone picked the same products as NVD's CPE data with 89.6% precision and 84.7% recall.
+- **Product recognition.** The recogniser was tested on 18,047 NVD descriptions whose CPE data names a catalogue product. Precision was 90.0% and recall 74.1%. Most misses are Windows Server CVEs that the description calls plain "Windows", which the recogniser reads as desktop Windows. Descriptions are vendor wording, so this is only a proxy for how well products are found in policies.
+
+**Stacks from real documents.** 13 of the 31 real policy documents name a catalogue product, 2.7 on average. The most common were GitLab, Slack, Windows, Linux and Active Directory. Public policies rarely name their products, so in practice the stack is confirmed and completed by hand on the `/intel` page.
+
+**Vendor advisories.** A current snapshot holds 1,100 advisories: 50 from Fortinet, 50 from Cisco and 1,000 from Microsoft. The median stack matches 8 of them. The CISA advisories feed refused automated requests (HTTP 403), so it is not a default feed.
+
+**Not measured here.**
+
+- **Relevance precision as marked by users.** This comes from `POST /intel/alerts/{id}/relevance` and `GET /intel/metrics`. No marks exist yet, and none are simulated.
+- **Time from a KEV listing to the alert.** This is recorded from real use. With the daily refresh script, a new KEV entry reaches the feed within 24 hours of CISA publishing it, plus the 0.5 s it takes to match. KEV gives only the date of listing, not the time.
 ## Feature 10: answers that contradict the policies
 
 `python -m cyberai_eval.contradiction_eval --settings gold e2e e2e-hybrid --out reports/contradictions.json` (report: `reports/contradictions.md`).

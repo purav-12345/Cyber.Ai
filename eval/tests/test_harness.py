@@ -141,6 +141,27 @@ def test_verification_on_simulated_account():
     assert set(report["evidence_by_true_state"].get("absent", {})) <= {"fail"}
 
 
+def test_intel_matching_metrics():
+    from datetime import date
+
+    from cyberai_eval import intel_eval as ie
+
+    nvd = [
+        {"cve": "CVE-1", "published": "2026-01-05", "cvss": 9.8, "description": "Heap overflow in Fortinet FortiOS",
+         "cpes": [{"vendor": "fortinet", "product": "fortios", "version": "*"}]},
+        {"cve": "CVE-2", "published": "2026-01-06", "cvss": 8.0, "description": "Bug in Jira Data Center",
+         "cpes": [{"vendor": "atlassian", "product": "jira_data_center", "version": "*"}]},
+    ]  # fmt: skip
+    rec = ie.recognition(nvd)
+    assert rec["cves_with_catalogue_cpe"] == 2 and rec["precision"] == rec["recall"] == 1.0
+    kev = {"CVE-1": {"cveID": "CVE-1", "vendorProject": "Fortinet", "product": "FortiOS", "dateAdded": "2026-01-07"}}
+    fb = ie.kev_fallback(kev, {r["cve"]: r for r in nvd}, date(2026, 1, 1), date(2026, 1, 31))
+    assert fb["kev_entries_with_cpe"] == 1 and fb["precision"] == fb["recall"] == 1.0
+    vol = ie.volume([{"doc_id": "s", "stack": [{"product_id": "jira"}]}], kev, {r["cve"]: r for r in nvd},
+                    date(2026, 1, 1), date(2026, 1, 14), min_cvss=7.0)  # fmt: skip
+    assert vol["stacks"][0]["nvd_per_week"] == 0.5 and vol["stacks"][0]["kev_per_week"] == 0.0
+
+
 def test_contradiction_decision_rules_and_metrics():
     from cyberai_eval import contradiction_eval as ce
 

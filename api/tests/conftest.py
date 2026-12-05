@@ -93,6 +93,9 @@ def _reset_caches():
     from app.services import verification
 
     verification.reset()
+    from app.services import intel
+
+    intel.reset()
     models.reset()
     local_llm.reset()
     try:

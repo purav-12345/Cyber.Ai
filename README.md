@@ -105,6 +105,9 @@ The API listens on http://localhost:8000 (`/docs` for OpenAPI, `/health` for hea
 | `RERANKER_MODEL` | `Xenova/ms-marco-MiniLM-L-6-v2` | Local ONNX cross-encoder |
 | `MODEL_CACHE_DIR` | `DATA_DIR/models` | Where the models are downloaded once (~130 MB) |
 | `ENABLE_AWS_VERIFICATION` | `false` | Allow `POST /verification/aws` to run read-only AWS checks with the server's credentials |
+| `INTEL_ADVISORY_FEEDS` | Fortinet, Cisco, Microsoft | Comma-separated https RSS/Atom advisory feeds |
+| `INTEL_MIN_CVSS` | `7.0` | Lowest CVSS shown for CVEs that are not known to be exploited |
+| `NVD_API_KEY` | unset | Optional NVD API key (higher rate limit) |
 | `PARSER_BACKEND` | `builtin` | `docling` for layout-aware PDF/DOCX parsing (`requirements-docling.txt`) |
 
 **Document search and cited answers**
@@ -282,6 +285,25 @@ A passing cloud check covers only the cloud part of a control, so treat an under
 - VPC peering route checks.
 
 Review `api/app/data/prowler_mapping_review.csv` before relying on a particular check.
+
+**Threats that affect your technology stack**
+
+The dashboard's incident feed now lists only threats that affect the products you run.
+
+- **Your stack.** `GET /intel/stack/detect` finds products named in your uploaded documents, such as "FortiGate SSL-VPN running FortiOS 7.2.4", "Jira" or "Windows Server 2019". It returns the sentence each one came from and any version stated. Nothing is saved until you confirm products with `PUT /intel/stack`, where you can also add products or versions by hand. `api/app/data/tech_catalog.json` lists the 124 recognised products (`api/scripts/build_tech_catalog.py` builds it).
+- **Feeds.** These are public and fetched whole or by date window, so nothing about your organisation leaves the server:
+  - the CISA Known Exploited Vulnerabilities catalogue;
+  - CVEs from the NVD API with their CPE configurations;
+  - vendor advisory feeds (`INTEL_ADVISORY_FEEDS`; by default Fortinet PSIRT, Cisco PSIRT and the Microsoft Security Update Guide).
+- **Matching.** A CVE affects a product when NVD lists one of the product's CPE names as vulnerable. If you gave a version, it must fall in the affected range. A new KEV entry that NVD has not analysed yet is matched on KEV's vendor and product names until NVD data arrives. Advisories are matched on product names. CVEs that are not on KEV are shown from CVSS 7.0 (`INTEL_MIN_CVSS`).
+
+`GET /intel/feed` lists the alerts. Known-exploited ones come first, with CISA's due date and required action. Each alert can be marked relevant or not. `GET /intel/metrics` reports:
+
+- alerts per week;
+- relevance precision from those marks;
+- the median time from a KEV listing to the alert first being shown. This counts only listings made after the product joined the stack, and KEV gives only a date, so it is measured from midnight UTC.
+
+Keep the feeds current with `python api/scripts/refresh_threat_intel.py` (daily, e.g. from cron), or set `ENABLE_INTEL_REFRESH=true` to allow `POST /intel/refresh`. Without an `NVD_API_KEY`, NVD allows 5 requests per 30 seconds, so the first run's KEV backfill is slow. The page is at `/intel`.
 
 See [SECURITY.md](SECURITY.md) for the security model.
 
