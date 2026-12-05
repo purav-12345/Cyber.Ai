@@ -144,7 +144,7 @@ python -m cyberai_eval.vuln_priority --nvd nvd_2023.json --kev kev.json --epss e
 - The test split is documents 60-299 with the hand-written held-out answers: 1,440 pairs, 601 contradictions.
 - Each NLI threshold is chosen on the tuning split (best F1) and applied unchanged to the test split.
 
-| Policy text used | Pairs with policy text | Best system (test) | Precision | Recall | F1 | Flags per 100 answers | Time per pair |
+| Policy text used | Pairs with policy text | Best system (test) | Precision | Recall | F1 | Flags per 100 answers | Time per pair (both models, retrieval included) |
 |---|---|---|---|---|---|---|---|
 | The document's own passage for the control (upper bound) | 999 | `either`, DeBERTa-v3-small | 0.722 | 0.865 | 0.787 | 50.0 | 0.5 s |
 | Retrieved with BM25 | 239 | `either`, DeBERTa-v3-small, 0.30 | 0.763 | 0.198 | 0.314 | 10.8 | 0.13 s |
