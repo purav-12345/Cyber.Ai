@@ -97,3 +97,39 @@ The templated set (864 answers) is the development set. The 118 hand-written ans
 On the development set the rules, the LLM and the cascade all reach 1.000 follow-up accuracy; the LLM alone scores 0.866 label accuracy there (rules and cascade 1.000). The cascade sends 5.6% of templated answers and 52.5% of free-form answers to the LLM.
 
 Caveat: the held-out answers were written by the same author as the rules (with obviously fitted patterns removed afterwards), so they are a weaker test than answers collected from real respondents.
+
+## Feature 6: policy gaps by domain coverage
+
+A domain is a gap when the organisation's documents do not cover it. Parameters were tuned on the `ci` split (first 60 documents). Results below are reported on the held-out documents and on the 31 real policies (reports: `reports/coverage-holdout.md`, `reports/coverage-real.md`).
+
+**Held-out synthetic documents** (240 documents × 12 domains; gap labels exact by construction):
+
+| Method | Gap F1 | Precision | Recall |
+|---|---|---|---|
+| Before (SecureBERT masking pipeline) | 0.619 | 0.480 | 0.872 |
+| Flag every domain | 0.634 | 0.464 | 1.000 |
+| Keyword mentions | 0.718 | 0.650 | 0.802 |
+| Semantic (sentences assigned by embedding) | 0.681 | 0.718 | 0.648 |
+| Semantic, weighted by the rules grade | 0.701 | 0.745 | 0.662 |
+| **Hybrid (keyword + graded semantic; the default)** | **0.750** | 0.715 | 0.787 |
+
+**Real policies (seeded gaps).** Real documents have no gap labels, so each one is tested by removing the paragraphs of one domain it covers and checking whether that domain is then flagged. There are 132 such variants. Which paragraphs belong to a domain is a silver label from section headings. The false-gap rate is the share of covered domains flagged as gaps in the unmodified document.
+
+| Method | Seeded gaps found | False gaps |
+|---|---|---|
+| Before | 81.8% | 80.3% |
+| Flag every domain | 100% | 100% |
+| Keyword mentions | 28.0% | 13.6% |
+| Semantic | 13.6% | 7.6% |
+| Semantic, graded | 22.7% | 12.9% |
+| Hybrid | 22.7% | 11.4% |
+
+**Reading the real-document results.**
+
+- On synthetic documents the coverage methods are clearly better than before: F1 0.62 → 0.75.
+- On real policies they rarely notice a removed domain. Real policies mention a domain in many places (definitions, scope, cross-references, other sections), so taking out its main paragraphs leaves enough evidence that the domain still counts as covered.
+- The previous method's 82% "found" is not a success: it flags 80% of covered domains as gaps too, so it barely distinguishes gaps from coverage.
+- The heat map is therefore best read as "weakly covered" rather than proof of a gap. The evidence shown with each domain is what makes it checkable.
+- **Speed:** the semantic methods took about an hour of CPU time to score the 31 real documents and their 132 variants (keyword: 20 s), because every sentence is embedded again for each variant.
+
+The held-out run was made from the working tree just before the feature was committed (the report records the previous commit, 3e4a484). The real-document run records the feature's commit.
