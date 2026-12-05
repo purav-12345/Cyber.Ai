@@ -234,6 +234,18 @@ The ticked actions can be exported two ways:
 
 Effort estimates (`api/app/data/remediation.json`) are Cyber.AI's own planning defaults for an organisation of roughly 50–250 staff, not benchmarks. Override them per action with `POST /plan` and `effort_overrides`. `eval/README.md` compares the plan's order with the previous flat list.
 
+**Answers that contradict your own policies**
+
+Every answer recorded for a control is checked against what the uploaded documents say about that control. Passages are retrieved with the same relevance gate as pre-fill. Each policy sentence is then paired with each answer sentence and scored by a local natural language inference model (`cross-encoder/nli-deberta-v3-small`, Apache-2.0, ONNX on CPU, about 0.5 GB, downloaded once). The policy sentence is the premise and the answer is the hypothesis. The best policy passage is also graded like an answer, and its label is compared with the answer's.
+
+A policy reading "MFA is required for all users" with the answer "contractors use passwords only" comes back from `/answer` as `policy_conflict`, with both sentences and the policy citation. `GET /contradictions` lists every current conflict, and the assessment page shows them. Either practice falls short of the policy or the policy overstates it, and auditors flag both. `CONTRADICTION_METHOD` and `CONTRADICTION_THRESHOLD` set the decision rule:
+
+- `nli`: the NLI score alone.
+- `labels`: the label comparison alone.
+- `either` or `both`: the two combined.
+
+With `ENABLE_NLI=false`, or without the model, only labels are compared. `eval/README.md` measures precision and recall on planted contradictions.
+
 See [SECURITY.md](SECURITY.md) for the security model.
 
 CI (GitHub Actions) runs API lint and tests, the frontend lint, type check and build, and builds the Docker images on every pull request.
