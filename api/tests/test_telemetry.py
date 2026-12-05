@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+
 import pytest
 
 from app import telemetry
@@ -76,15 +78,19 @@ def test_exporters_for_collector_and_langfuse(monkeypatch):
     monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://jaeger:4318")
     monkeypatch.setenv("LANGFUSE_HOST", "https://langfuse.example")
     monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk")
-    monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk")
+    # a distinctive secret: a bare "sk" can occur by chance in the random test RSA key
+    monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-lf-test-secret-7f3a")
     get_settings.cache_clear()
     exporters = telemetry._exporters()
     assert [e._endpoint for e in exporters] == [
         "http://jaeger:4318/v1/traces",
         "https://langfuse.example/api/public/otel/v1/traces",
     ]
-    assert exporters[1]._client._headers["authorization"] == "Basic cGs6c2s="
-    assert "sk" not in repr(get_settings())
+    assert (
+        exporters[1]._client._headers["authorization"]
+        == "Basic " + base64.b64encode(b"pk:sk-lf-test-secret-7f3a").decode()
+    )
+    assert "sk-lf-test-secret-7f3a" not in repr(get_settings())
 
 
 def test_performance_endpoint_lists_stages(client):
