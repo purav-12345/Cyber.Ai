@@ -253,3 +253,28 @@ class VendorAnswer(Base):
     auto: Mapped[bool] = mapped_column(Boolean)
     reviewer_label: Mapped[str | None] = mapped_column(String(16), nullable=True)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class ReportRun(Base):
+    """One generated report: format, time to generate, and its size in sections and charts."""
+
+    __tablename__ = "report_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    tenant_id: Mapped[str] = mapped_column(String(128), index=True)
+    format: Mapped[str] = mapped_column(String(8))
+    seconds: Mapped[float] = mapped_column(Float)
+    sections: Mapped[int] = mapped_column(Integer)
+    charts: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
+
+
+class ReportFeedback(Base):
+    """A user's 0-10 "would you recommend this report" rating, for NPS."""
+
+    __tablename__ = "report_feedback"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    tenant_id: Mapped[str] = mapped_column(String(128), index=True)
+    score: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))

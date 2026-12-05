@@ -190,6 +190,20 @@ def test_vendor_eval_mapping_and_lite_vs_full():
     assert "### bm25" in md and "(deployed)" in md
 
 
+def test_report_eval_helpers():
+    from cyberai_eval import report_eval as re_
+
+    assert not re_._valid("pdf", b"not a pdf") and not re_._valid("xlsx", b"") and not re_._valid("docx", b"x")
+    assert re_._pct([1.0], 95) == 1.0 and re_._pct([float(x) for x in range(1, 101)], 50) == 50.5
+    fmt = {"seconds_median": 1.0, "seconds_p95": 2.0, "sections_mean": 4.0, "bytes_median": 2048}
+    md = re_.to_markdown(
+        {"organisations": 2, "mode": "bm25", "by_format": {"pdf": fmt}, "charts_per_report": 1, "pdf_pages_median": 8,
+         "files_valid": 1.0, "build_seconds_median": 0.5,
+         "evidence": {"controls_claimed_in_place": 10, "with_citation": 1.0, "citation_overlaps_gold_passage": 0.7}}
+    )  # fmt: skip
+    assert "| pdf | 1.00 s | 2.00 s | 4.0 | 2 KB |" in md and "70.0%" in md
+
+
 def test_contradiction_decision_rules_and_metrics():
     from cyberai_eval import contradiction_eval as ce
 

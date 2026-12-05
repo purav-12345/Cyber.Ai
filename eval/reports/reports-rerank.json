@@ -1,0 +1,33 @@
+{
+  "mode": "hybrid_rerank",
+  "organisations": 40,
+  "build_seconds_median": 13.995889058502144,
+  "by_format": {
+    "pdf": {
+      "seconds_median": 14.393513662500482,
+      "seconds_p95": 27.894238440948904,
+      "sections_mean": 4,
+      "bytes_median": 17391.0
+    },
+    "docx": {
+      "seconds_median": 14.68144435549766,
+      "seconds_p95": 26.101877274851358,
+      "sections_mean": 4,
+      "bytes_median": 83193.0
+    },
+    "xlsx": {
+      "seconds_median": 14.04115818900027,
+      "seconds_p95": 25.037790225498064,
+      "sections_mean": 3,
+      "bytes_median": 14728.5
+    }
+  },
+  "charts_per_report": 1,
+  "pdf_pages_median": 8.0,
+  "files_valid": 1.0,
+  "evidence": {
+    "controls_claimed_in_place": 1059,
+    "with_citation": 1.0,
+    "citation_overlaps_gold_passage": 0.8489140698772427
+  }
+}

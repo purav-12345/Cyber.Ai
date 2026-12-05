@@ -316,6 +316,22 @@ Keep the feeds current with `python api/scripts/refresh_threat_intel.py` (daily,
 
 `GET /vendors/metrics` reports vendors assessed, median turnaround from sending a link to submission, the share of answers graded automatically, and reviewer overrides. Measured results are in `eval/README.md`.
 
+**Reports for executives and engineers**
+
+`/reports` (or the button on the results page) downloads the assessment as PDF, Word or Excel from `GET /reports/download/{pdf|docx|xlsx}`.
+
+- **Executive summary:**
+  - a letter grade from the overall score (A ≥ 85, B ≥ 70, C ≥ 55, D ≥ 40, otherwise F; these are Cyber.AI's own bands, not a standard);
+  - a radar chart of the 12 domains;
+  - readiness per framework;
+  - expected annual loss and the 1-in-10-year loss (feature 8; illustrative ranges until you set your own);
+  - the top five actions from the plan (feature 9);
+  - the ATT&CK techniques left exposed (feature 7).
+- **Technical appendix:** for every control, the question, the answer given, its grade, the recommendation if it is not fully in place, and the frameworks it maps to. Controls answered yes or partial also cite the two passages in your uploaded documents that best support the answer, with document, section and page.
+- **Excel:** the workbook keeps the layout of the original notebook export. One row per question with its answer, a colour-coded risk level and the recommendation, plus a summary sheet with the radar chart and a sheet of top actions.
+
+`GET /reports/summary` returns the same content as JSON. `POST /reports/feedback` takes a 0-10 "would you recommend this report" rating. `GET /reports/metrics` reports generation time (p95), sections and charts per report, and NPS from those ratings.
+
 See [SECURITY.md](SECURITY.md) for the security model.
 
 CI (GitHub Actions) runs API lint and tests, the frontend lint, type check and build, and builds the Docker images on every pull request.

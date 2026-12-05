@@ -235,6 +235,39 @@ Real vendor answers will look more like the hand-written set, so expect about ha
 **Lite (12) vs full (48) questionnaire.** On the 240 held-out synthetic organisations, the lite score ranks organisations with Spearman 0.921 against the full score. The mean absolute score difference is 0.071. Across the three criticality levels, the lite questionnaire gives the same risk rating as the full one 86.4% of the time.
 
 **Not measured here.** Turnaround time, the share of vendors assessed and reviewer overrides come from real use, via `GET /vendors/metrics`. None are simulated.
+
+## Feature 15: generated reports
+
+`python -m cyberai_eval.report_eval --limit 40 --mode {bm25,hybrid_rerank}` (reports: `reports/reports-*.md`).
+
+**Setup.** For 40 held-out synthetic organisations, the policy document is indexed and the true control states are recorded as answers. Then the report is built and rendered exactly as `GET /reports/download/{fmt}` does. Timings were taken on a shared 4-core CPU that was running other evaluations at the same time (load average about 13), so they overstate what a dedicated server would see.
+
+| Evidence search | Format | Median time | p95 time |
+|---|---|---|---|
+| BM25 (dense models off) | PDF | 1.32 s | 1.76 s |
+| | Word | 1.13 s | 1.72 s |
+| | Excel | 0.98 s | 1.62 s |
+| Hybrid + reranker (default) | PDF | 14.4 s | 27.9 s |
+| | Word | 14.7 s | 26.1 s |
+| | Excel | 14.0 s | 25.0 s |
+
+**Where the time goes.** Rendering takes well under a second. The rest is building the report content (1.0 s median with BM25, 14.0 s with the reranker), and most of that is the reranker scoring evidence for each control answered yes or partial.
+
+**Report contents.**
+- Every report has 4 top-level sections (Excel: 3 sheets) and 1 chart, the 12-domain radar.
+- PDFs have 8 pages at the median.
+- All 240 files (40 organisations × 3 formats × 2 modes) reopen with their own library.
+
+**Evidence.**
+
+| Evidence search | Citation overlaps the passage written for that control | Controls answered yes or partial |
+|---|---|---|
+| Hybrid + reranker | 84.9% | 1,059 |
+| BM25 | 75.8% | 1,059 |
+
+Every one of those 1,059 controls gets a citation in both modes. If the reranker's wait is too long, `ENABLE_DENSE=false` gives the BM25 timings at the cost of weaker evidence. Hybrid search without the reranker (`ENABLE_RERANK=false`) was not measured.
+
+**Not measured here.** NPS comes from `POST /reports/feedback` ratings by real readers. None are simulated.
 ## Feature 10: answers that contradict the policies
 
 `python -m cyberai_eval.contradiction_eval --settings gold e2e e2e-hybrid --out reports/contradictions.json` (report: `reports/contradictions.md`).
