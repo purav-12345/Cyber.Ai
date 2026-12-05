@@ -525,18 +525,18 @@ The accuracy differences come from 2–3 answers out of 118, which is within noi
 
 | Step | Caches off | Caches on |
 |---|---|---|
-| upload and index 3 documents | 12.0 s | 11.0 s |
-| coverage heat map | 15.1 s | 15.5 s |
-| draft answers | 208.3 s | 222.5 s |
-| heat map again | 11.2 s | 10.6 s |
-| one more document, coverage | 17.6 s | 15.4 s |
-| draft answers again | 222.9 s | 75.7 s |
-| **total wall time** | 487.1 s | 350.7 s (−28%) |
-| **total CPU** | 554.0 s | 393.4 s (−29%) |
+| upload and index 3 documents | 9.5 s | 10.1 s |
+| coverage heat map | 14.2 s | 13.6 s |
+| draft answers | 83.0 s | 78.6 s |
+| heat map again | 9.7 s | 9.1 s |
+| one more document, coverage | 15.7 s | 14.7 s |
+| draft answers again | 82.0 s | 27.0 s |
+| **total wall time** | 214.1 s | 153.0 s (−29%) |
+| **total CPU** | 587.7 s | 383.4 s (−35%) |
 
-Drafting answers dominates: each control's best passage is graded, and the local model is consulted for the unsure ones. Only the grade cache changes this. Re-drafting after one new document took 66% less time, because grades of unchanged passages were reused (36% of grade lookups hit). The embedding and reranker caches saved 2–6 s per step, which is little against the model's grading time. The first drafting run is 7% slower with caches on, which is run-to-run noise (it has no cache hits).
+Drafting answers dominates: each control's best passage is graded, and the local model is consulted for the unsure ones. Only the grade cache changes this. Re-drafting after one new document took 67% less time, because grades of unchanged passages were reused (36% of grade lookups hit). The embedding and reranker caches saved under 1 s per step, which is little against the model's grading time.
 
-The grade cache was added after the first measurement, which showed that the embedding and reranker caches alone left the total unchanged (431 s vs 440 s).
+The grade cache was added after the first measurement, which showed that the embedding and reranker caches alone left the total unchanged (431 s vs 440 s). Those earlier totals, and a second run (487 s vs 351 s), were also slowed by a bug that the tracing of feature 26 later found. The OCR setting `OMP_THREAD_LIMIT=1` was set on the whole API process, so the local models ran on one core. With the fix (made in feature 19's branch), drafting answers takes 83 s instead of 208 s.
 
 **Concurrent searches** (caches off, so every search runs the models):
 

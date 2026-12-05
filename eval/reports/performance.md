@@ -15,18 +15,18 @@
 
 | Step | Caches off: wall | CPU | Caches on: wall | CPU |
 |---|---|---|---|---|
-| upload document 1 | 10.8 s | 11.93 s | 9.93 s | 10.86 s |
-| upload document 2 | 0.76 s | 1.78 s | 0.7 s | 1.62 s |
-| upload document 3 | 0.46 s | 1.32 s | 0.37 s | 0.93 s |
-| coverage heat map | 15.14 s | 20.95 s | 15.51 s | 21.16 s |
-| draft answers (prefill) | 208.33 s | 231.94 s | 222.5 s | 246.89 s |
-| coverage heat map again | 11.18 s | 14.81 s | 10.6 s | 10.93 s |
-| upload one more document | 0.73 s | 1.81 s | 0.75 s | 1.7 s |
-| coverage after the new document | 16.88 s | 22.09 s | 14.65 s | 16.82 s |
-| draft answers again | 222.86 s | 247.4 s | 75.66 s | 82.5 s |
-| **total** | 487.1 s | 554.0 s | 350.7 s | 393.4 s |
+| upload document 1 | 8.32 s | 9.31 s | 9.05 s | 9.99 s |
+| upload document 2 | 0.66 s | 1.6 s | 0.69 s | 1.59 s |
+| upload document 3 | 0.54 s | 1.4 s | 0.35 s | 0.9 s |
+| coverage heat map | 14.24 s | 19.6 s | 13.55 s | 18.71 s |
+| draft answers (prefill) | 82.99 s | 249.28 s | 78.6 s | 236.13 s |
+| coverage heat map again | 9.66 s | 12.8 s | 9.12 s | 9.47 s |
+| upload one more document | 0.79 s | 1.91 s | 0.65 s | 1.49 s |
+| coverage after the new document | 14.86 s | 19.58 s | 14.05 s | 15.71 s |
+| draft answers again | 82.02 s | 272.22 s | 26.98 s | 89.39 s |
+| **total** | 214.1 s | 587.7 s | 153.0 s | 383.4 s |
 
-Cache hit rates with caches on: {'passage': 0.32, 'query': 0.5, 'rerank': 0.383, 'grade': 0.364}.
+Cache hit rates with caches on: {'passage': 0.32, 'query': 0.5, 'rerank': 0.381, 'grade': 0.364}.
 
 ## Concurrent searches
 
