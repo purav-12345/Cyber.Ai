@@ -82,10 +82,10 @@
       "modes": {
         "extractive": 30
       },
-      "first_token_ms_median": 24.1,
-      "first_token_ms_p95": 36.92,
-      "total_ms_median": 24.1,
-      "total_ms_p95": 36.964999999999996,
+      "first_token_ms_median": 3.1,
+      "first_token_ms_p95": 9.235,
+      "total_ms_median": 3.1500000000000004,
+      "total_ms_p95": 9.280000000000001,
       "tokens_median": 39.0
     },
     "local LLM, streamed": {
@@ -93,10 +93,10 @@
       "modes": {
         "llm": 30
       },
-      "first_token_ms_median": 9265.8,
-      "first_token_ms_p95": 12639.7,
-      "total_ms_median": 12599.75,
-      "total_ms_p95": 18239.285000000003,
+      "first_token_ms_median": 2305.2,
+      "first_token_ms_p95": 3264.495,
+      "total_ms_median": 3174.1,
+      "total_ms_p95": 4075.165,
       "tokens_median": 15.0
     }
   }
