@@ -37,6 +37,7 @@ class CurrentSystem:
     description = "API v0.2 behaviour: 6-term keyword corpus, exact-match negative answers, no retrieval"
     questions_per_assessment = 16
 
+    NEGATIVE_ANSWERS = {"no", "not", "none", "never", "nope", "negative"}
     TERM_DOMAINS = {
         "firewall": "network_security",
         "intrusion": "network_security",
@@ -54,9 +55,7 @@ class CurrentSystem:
         return set(DOMAINS) - covered
 
     def grade(self, question: str, answer: str) -> dict:
-        from app.routers.assessment import NEGATIVE_ANSWERS
-
-        negative = answer.strip().lower() in NEGATIVE_ANSWERS
+        negative = answer.strip().lower() in self.NEGATIVE_ANSWERS  # the v0.2 rule, kept verbatim
         return {"needs_follow_up": negative, "label": "no" if negative else "yes"}
 
     def retrieve(self, doc: dict, question: str, k: int) -> list[str]:
@@ -148,7 +147,46 @@ class HybridRerankSystem(RetrievalSystem):
     mode = "hybrid_rerank"
 
 
+class GraderSystem:
+    """Feature 5: answer grading with local models (rules, local LLM, or the cascade)."""
+
+    strategy = "rules"
+
+    def grade(self, question: str, answer: str) -> dict:
+        from app.services import grading
+
+        return grading.grade(question, answer, strategy=self.strategy).to_dict()
+
+
+class RulesGraderSystem(GraderSystem):
+    name = "grader-rules"
+    description = "Feature 5: deterministic linguistic grader (negation, scope, plans, hedges)"
+    strategy = "rules"
+
+
+class LLMGraderSystem(GraderSystem):
+    name = "grader-llm"
+    description = "Feature 5: local LLM grader only (llama.cpp, GGUF on CPU)"
+    strategy = "llm"
+
+
+class CascadeGraderSystem(GraderSystem):
+    name = "grader-cascade"
+    description = "Feature 5: rules, with the local LLM for low-confidence answers"
+    strategy = "cascade"
+
+
 SYSTEMS = {
     cls.name: cls
-    for cls in (CurrentSystem, FlagEverythingSystem, BM25System, DenseSystem, HybridSystem, HybridRerankSystem)
+    for cls in (
+        CurrentSystem,
+        FlagEverythingSystem,
+        BM25System,
+        DenseSystem,
+        HybridSystem,
+        HybridRerankSystem,
+        RulesGraderSystem,
+        LLMGraderSystem,
+        CascadeGraderSystem,
+    )
 }

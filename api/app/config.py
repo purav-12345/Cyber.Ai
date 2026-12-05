@@ -74,6 +74,18 @@ class Settings:
     enable_rerank: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_RERANK"), True))
     # "builtin" (pypdf / python-docx) or "docling" (layout-aware, needs requirements-docling.txt)
     parser_backend: str = field(default_factory=lambda: os.getenv("PARSER_BACKEND", "builtin"))
+    # Answer grading (feature 5): rules always; a local GGUF model for low-confidence answers.
+    enable_llm_grader: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_LLM_GRADER"), True))
+    grader_model_repo: str = field(
+        default_factory=lambda: os.getenv("GRADER_MODEL_REPO", "Qwen/Qwen2.5-1.5B-Instruct-GGUF")
+    )
+    grader_model_file: str = field(
+        default_factory=lambda: os.getenv("GRADER_MODEL_FILE", "qwen2.5-1.5b-instruct-q4_k_m.gguf")
+    )
+    grader_threads: int = field(default_factory=lambda: int(os.getenv("GRADER_THREADS", "4")))
+    grader_confidence_threshold: float = field(
+        default_factory=lambda: float(os.getenv("GRADER_CONFIDENCE_THRESHOLD", "0.7"))
+    )
     model_cache_dir_override: str | None = field(default_factory=lambda: _env("MODEL_CACHE_DIR"))
 
     # --- Encryption at rest (Fernet key, 32 url-safe base64-encoded bytes) ---

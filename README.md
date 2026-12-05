@@ -104,7 +104,7 @@ The API listens on http://localhost:8000 (`/docs` for OpenAPI, `/health` for hea
 | `EMBEDDING_MODEL` | `BAAI/bge-small-en-v1.5` | Local ONNX embedding model (fastembed) |
 | `RERANKER_MODEL` | `Xenova/ms-marco-MiniLM-L-6-v2` | Local ONNX cross-encoder |
 | `MODEL_CACHE_DIR` | `DATA_DIR/models` | Where the models are downloaded once (~130 MB) |
-| `PARSER_BACKEND` | `pypdf` | `docling` for layout-aware PDF/DOCX parsing (`requirements-docling.txt`) |
+| `PARSER_BACKEND` | `builtin` | `docling` for layout-aware PDF/DOCX parsing (`requirements-docling.txt`) |
 
 **Document search and cited answers**
 
@@ -118,6 +118,17 @@ Uploads (PDF, DOCX, TXT, images via OCR) are parsed with page offsets, cleaned o
 | `POST /ask` `{question}` | Answer from the documents with citations (local LLM when available, otherwise the cited passages verbatim) |
 
 Follow-up questions in `/answer` are now grounded in the passages most relevant to the question, not in the whole last upload. See `eval/README.md` for retrieval measurements.
+
+**Answer grading**
+
+`POST /answer` grades each questionnaire answer as `yes` / `partial` / `no` / `unknown` with a maturity level from 0 (absent) to 5 (continuously improved), and asks a follow-up whenever the control is not fully in place. A deterministic linguistic grader handles negation, limited scope, plans, hedges and double negatives instantly. Answers it is unsure about go to a small local LLM (Qwen2.5-1.5B-Instruct, GGUF via llama.cpp on CPU), constrained to a JSON schema and given the most relevant policy passage. Nothing leaves the server, so no third-party processor handles assessment data.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `ENABLE_LLM_GRADER` | `1` | Use the local LLM for low-confidence answers (needs `requirements-llm.txt`; otherwise rules only) |
+| `GRADER_MODEL_REPO` / `GRADER_MODEL_FILE` | Qwen2.5-1.5B-Instruct Q4_K_M | GGUF model on Hugging Face |
+| `GRADER_CONFIDENCE_THRESHOLD` | `0.7` | Rule confidence below which the LLM is consulted |
+| `GRADER_THREADS` | `4` | CPU threads for llama.cpp |
 
 See [SECURITY.md](SECURITY.md) for the security model.
 

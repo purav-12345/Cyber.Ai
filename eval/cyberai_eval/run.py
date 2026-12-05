@@ -16,11 +16,18 @@ from pathlib import Path
 
 from cyberai_eval import answers as answers_mod
 from cyberai_eval import synth, tasks
-from cyberai_eval.paths import ANSWERS_PATH, REPORTS_DIR, SYNTH_DIR
+from cyberai_eval.paths import ANSWERS_PATH, HELDOUT_ANSWERS_PATH, REPORTS_DIR, SYNTH_DIR
 from cyberai_eval.real import load_real
 from cyberai_eval.systems import SYSTEMS
 
-TASKS = ("gap_detection", "answer_grading", "retrieval", "real_seeded_gaps", "real_section_retrieval")
+TASKS = (
+    "gap_detection",
+    "answer_grading",
+    "answer_grading_heldout",
+    "retrieval",
+    "real_seeded_gaps",
+    "real_section_retrieval",
+)
 SPLITS = {
     # (first doc, last doc, retrieval controls per doc (None = all)).
     # "ci" doubles as the tuning set; "holdout" was never used for tuning.
@@ -41,13 +48,19 @@ def run(system_names: list[str], task_names: list[str], split: str) -> dict:
     first, last, controls_per_doc = SPLITS[split]
     docs = synth.load_corpus(SYNTH_DIR)[first:last]
     answer_items = answers_mod.load_answers(ANSWERS_PATH)
+    heldout_answers = answers_mod.load_answers(HELDOUT_ANSWERS_PATH)
     real_docs = load_real() if split in ("full", "holdout") else []
     report = {
         "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "git_sha": _git_sha(),
         "split": split,
         "python": platform.python_version(),
-        "dataset": {"synthetic_docs": len(docs), "answers": len(answer_items), "real_docs": len(real_docs)},
+        "dataset": {
+            "synthetic_docs": len(docs),
+            "answers": len(answer_items),
+            "heldout_answers": len(heldout_answers),
+            "real_docs": len(real_docs),
+        },
         "systems": {},
     }
     for name in system_names:
@@ -59,6 +72,7 @@ def run(system_names: list[str], task_names: list[str], split: str) -> dict:
             method = {
                 "gap_detection": "domain_gaps",
                 "answer_grading": "grade",
+                "answer_grading_heldout": "grade",
                 "retrieval": "retrieve",
                 "real_seeded_gaps": "domain_gaps",
                 "real_section_retrieval": "mode",
@@ -74,6 +88,8 @@ def run(system_names: list[str], task_names: list[str], split: str) -> dict:
                 result[task] = tasks.real_section_retrieval(system, real_docs)
             elif task == "answer_grading":
                 result[task] = tasks.answer_grading(system, answer_items)
+            elif task == "answer_grading_heldout":
+                result[task] = tasks.answer_grading(system, heldout_answers)
             else:
                 result[task] = tasks.retrieval(system, docs, controls_per_doc=controls_per_doc)
                 if hasattr(system, "stats"):
