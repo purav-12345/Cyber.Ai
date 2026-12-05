@@ -91,7 +91,9 @@ async def process_answer(request: AnswerRequest, principal: Principal = Depends(
     result = grading.grade(request.question, request.answer, context=context)
     if request.control_id:
         try:
-            controls.record_response(principal.tenant_id, request.control_id, request.answer, result)
+            controls.record_response(
+                principal.tenant_id, request.control_id, request.answer, result, author=principal.user_id
+            )
         except controls.UnknownControl as exc:
             raise HTTPException(status_code=404, detail="Unknown control") from exc
     body = {"grade": result.to_dict(), "evidence": [h.chunk.citation() for h in hits]}

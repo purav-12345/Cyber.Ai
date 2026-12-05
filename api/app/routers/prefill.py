@@ -40,7 +40,7 @@ async def accept_drafts(request: AcceptRequest, principal: Principal = Depends(r
         grade = Grade(item.label, item.maturity, 1.0, method="prefill", cues=["confirmed by user"])
         answer = f"Confirmed from policy documents. Evidence: {item.evidence}".strip()
         try:
-            controls.record_response(principal.tenant_id, item.control_id, answer, grade)
+            controls.record_response(principal.tenant_id, item.control_id, answer, grade, author=principal.user_id)
         except controls.UnknownControl as exc:
             raise HTTPException(status_code=404, detail=f"Unknown control {item.control_id}") from exc
     return {"accepted": len(request.drafts)}

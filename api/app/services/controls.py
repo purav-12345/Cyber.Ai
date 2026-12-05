@@ -131,7 +131,7 @@ def framework_summaries() -> list[dict]:
     return out
 
 
-def record_response(tenant_id: str, control_id: str, answer: str, grade: Grade) -> None:
+def record_response(tenant_id: str, control_id: str, answer: str, grade: Grade, author: str | None = None) -> None:
     control(control_id)  # validates the id
     ensure_seeded()
     with session_scope() as session:
@@ -145,11 +145,15 @@ def record_response(tenant_id: str, control_id: str, answer: str, grade: Grade) 
             method=grade.method,
         )
         session.add(row)
+        session.flush()
         if grade.cues:
             from app.models import ResponseExplanation
 
-            session.flush()
             session.add(ResponseExplanation(response_id=row.id, cues_json=json.dumps(grade.cues)))
+        if author:
+            from app.models import ResponseAuthor
+
+            session.add(ResponseAuthor(response_id=row.id, user_id=author))
 
 
 def latest_responses(tenant_id: str) -> dict[str, dict]:
