@@ -204,3 +204,52 @@ class ThreatAlert(Base):
     first_shown_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
     relevant: Mapped[bool | None] = mapped_column(Boolean, nullable=True)  # the user's mark
     marked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Vendor(Base):
+    """A third party the organisation assesses (feature 14)."""
+
+    __tablename__ = "vendors"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    tenant_id: Mapped[str] = mapped_column(String(128), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    criticality: Mapped[str] = mapped_column(String(8))  # low | medium | high
+    contact_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class VendorAssessment(Base):
+    """One questionnaire sent to (or imported from) a vendor."""
+
+    __tablename__ = "vendor_assessments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    tenant_id: Mapped[str] = mapped_column(String(128), index=True)
+    vendor_id: Mapped[int] = mapped_column(ForeignKey("vendors.id"), index=True)
+    questionnaire: Mapped[str] = mapped_column(String(16))  # full | lite | import
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)  # sha256 of the link token
+    status: Mapped[str] = mapped_column(String(16))  # sent | in_progress | submitted | revoked
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    opened_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    draft_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+
+
+class VendorAnswer(Base):
+    """A graded vendor answer; ``auto`` = graded with enough confidence to need no review."""
+
+    __tablename__ = "vendor_answers"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    assessment_id: Mapped[int] = mapped_column(ForeignKey("vendor_assessments.id"), index=True)
+    control_id: Mapped[str] = mapped_column(String(32))
+    answer_encrypted: Mapped[bytes] = mapped_column(LargeBinary)
+    source_question_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    label: Mapped[str] = mapped_column(String(16))
+    confidence: Mapped[float] = mapped_column(Float)
+    method: Mapped[str] = mapped_column(String(16))
+    auto: Mapped[bool] = mapped_column(Boolean)
+    reviewer_label: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -54,16 +54,26 @@ def reset() -> None:
 
 async def rate_limit(request: Request, principal: Principal = Depends(require_principal)) -> Principal:
     """Dependency: authenticate, then allow ``RATE_LIMIT_PER_MINUTE`` requests per user."""
+    check(f"{principal.tenant_key}:{principal.user_id}")
+    return principal
+
+
+async def rate_limit_anonymous(request: Request) -> None:
+    """Dependency for unauthenticated endpoints (vendor links): limit per client address."""
+    check(f"anon:{request.client.host if request.client else 'unknown'}")
+
+
+def check(subject: str) -> None:
     limit = get_settings().rate_limit_per_minute
     window = int(time.time() // WINDOW_SECONDS)
-    key = f"rl:{principal.tenant_key}:{principal.user_id}:{window}"
+    key = f"rl:{subject}:{window}"
     try:
         count = _counter().incr(key)
     except Exception:  # pragma: no cover - Redis outage: fail open, but log
         import logging
 
         logging.getLogger(__name__).exception("Rate limiter unavailable")
-        return principal
+        return
     if count > limit:
         retry_after = WINDOW_SECONDS - int(time.time()) % WINDOW_SECONDS
         raise HTTPException(
@@ -71,4 +81,3 @@ async def rate_limit(request: Request, principal: Principal = Depends(require_pr
             detail="Rate limit exceeded",
             headers={"Retry-After": str(retry_after)},
         )
-    return principal

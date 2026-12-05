@@ -22,3 +22,5 @@ tokenizers==0.23.3
 huggingface-hub==2.6.0
 # Feature 12: read-only AWS checks (List/Get/Describe calls, free)
 boto3==1.44.19
+# Feature 14: import vendors' completed questionnaires (.xlsx)
+openpyxl==3.1.5

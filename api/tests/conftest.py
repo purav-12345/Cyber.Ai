@@ -96,6 +96,9 @@ def _reset_caches():
     from app.services import intel
 
     intel.reset()
+    from app.services import vendors
+
+    vendors.reset()
     models.reset()
     local_llm.reset()
     try:
