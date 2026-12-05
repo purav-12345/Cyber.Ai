@@ -265,6 +265,17 @@ def test_review_eval_calibration_and_routing():
     assert r[1.01]["errors_caught"] == 1.0 and r[1.01]["accuracy_not_reviewed"] is None
 
 
+def test_chat_parse_eval_renders_every_format_and_measures_recall():
+    from cyberai_eval import chat_parse_eval as cp
+
+    assert cp.recall("the policy the scope", "The policy scope") == 0.75
+    text = "# Access\n\nAccess reviews happen quarterly.\n\n## Backups\n\nBackups are tested."
+    for fmt in (".txt", ".md", ".pdf", ".docx", ".xlsx", ".csv"):
+        data, ext = cp.render(text, fmt)
+        assert data and ext.startswith(".")
+    assert cp.render(text, "degraded scan .pdf")[1] == ".pdf"
+
+
 def test_contradiction_decision_rules_and_metrics():
     from cyberai_eval import contradiction_eval as ce
 

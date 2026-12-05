@@ -26,5 +26,7 @@ boto3==1.44.19
 openpyxl==3.1.5
 # Feature 15: PDF reports
 fpdf2==2.9.0
+# Feature 19: render scanned PDF pages for OCR (Apache-2.0 / BSD-3)
+pypdfium2==5.15.2
 # Feature 13: safe parsing of advisory feeds (RSS/Atom)
 defusedxml==0.7.1

@@ -55,6 +55,7 @@ def _isolated_settings(tmp_path, monkeypatch):
     monkeypatch.setenv("RATE_LIMIT_PER_MINUTE", "1000")
     monkeypatch.setenv("ENABLE_DENSE", "0")  # no model downloads in unit tests
     monkeypatch.setenv("ENABLE_RERANK", "0")
+    monkeypatch.setenv("ENABLE_CHAT_LLM", "0")  # no model downloads; chat streams extractive answers
     monkeypatch.setenv("ENABLE_LLM_GRADER", "0")
     monkeypatch.setenv("ENABLE_NLI", "0")
     for var in ("DATABASE_URL", "REDIS_URL", "AUTH_DISABLED", "MAX_UPLOAD_MB", "NEO4J_URI"):
@@ -99,6 +100,9 @@ def _reset_caches():
     from app.services import vendors
 
     vendors.reset()
+    from app.services import jobs
+
+    jobs.reset()
     models.reset()
     local_llm.reset()
     try:

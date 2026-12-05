@@ -147,6 +147,7 @@ def test_findings_endpoints(client, intel):
     assert client.get("/risk/intel").json()["kev_entries"] == 2
 
 
-def test_csv_is_not_a_policy_document(client):
+def test_csv_upload_is_a_document_not_findings(client):
+    # Since feature 19, /upload indexes CSV as a document; scan results are imported at /risk/findings/upload only.
     r = client.post("/upload", files={"file": ("scan.csv", b"cve\nCVE-2023-0001\n", "text/csv")})
-    assert r.status_code in (400, 415, 422)
+    assert r.status_code == 200 and r.json()["parser"] == "csv"

@@ -5,11 +5,11 @@ from __future__ import annotations
 import io
 import logging
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 
 from app.auth import Principal
 from app.ratelimit import rate_limit
-from app.services import knowledge, llm, parsing, securebert, uploads
+from app.services import jobs, knowledge, llm, parsing, securebert, uploads
 from app.services import text_analysis as ta
 
 router = APIRouter(tags=["documents"], dependencies=[Depends(rate_limit)])
@@ -17,16 +17,30 @@ logger = logging.getLogger(__name__)
 
 
 @router.post("/upload")
-async def upload_file(file: UploadFile = File(...), principal: Principal = Depends(rate_limit)) -> dict:
-    """Store (encrypted), parse and index a document for search and question answering."""
+async def upload_file(
+    response: Response,
+    file: UploadFile = File(...),
+    background: bool = False,
+    principal: Principal = Depends(rate_limit),
+) -> dict:
+    """Store (encrypted), parse and index a document for search and question answering.
+
+    With ``background=true`` the call returns at once (202) with a job to poll at
+    ``GET /jobs/{id}``; use it for large or scanned documents.
+    """
     name, extension, content = await uploads.read_validated(file)
     stored = uploads.store(principal, name, extension, content)
+    if background:
+        response.status_code = 202
+        return {"job": jobs.submit(principal.tenant_id, stored, name, extension, content)}
     try:
         parsed = parsing.parse(content, extension)
     except parsing.ParseError as exc:
         stored.path.unlink(missing_ok=True)
+        jobs.record(principal.tenant_id, name, extension, "failed", message=str(exc))
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     doc = knowledge.add_document(principal.tenant_id, stored.id, name, extension, len(content), parsed)
+    jobs.record(principal.tenant_id, name, extension, "done", document_id=doc.id, parser=doc.parser)
     return {
         "message": f"Document Parsed and Ready - {doc.chunks} chunks",
         "document_id": doc.id,
@@ -76,3 +90,22 @@ async def extract_vulnerabilities(pdf: UploadFile = File(...)) -> dict:
         raise HTTPException(status_code=400, detail="Could not read PDF") from exc
     vulnerabilities, top_candidates = securebert.analyse(doc_text, ta.SECURITY_TERMS_CORPUS)
     return {"vulnerabilities": vulnerabilities, "top_candidates": top_candidates}
+
+
+@router.get("/jobs")
+async def list_jobs(principal: Principal = Depends(rate_limit)) -> list[dict]:
+    return jobs.list_jobs(principal.tenant_id)
+
+
+@router.get("/jobs/metrics")
+async def job_metrics(principal: Principal = Depends(rate_limit)) -> dict:
+    """Share of documents parsed successfully, per file type."""
+    return jobs.metrics(principal.tenant_id)
+
+
+@router.get("/jobs/{job_id}")
+async def get_job(job_id: str, principal: Principal = Depends(rate_limit)) -> dict:
+    job = jobs.get(principal.tenant_id, job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="Unknown job")
+    return job

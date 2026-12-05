@@ -39,6 +39,7 @@ def _is_text(data: bytes) -> bool:
 _SIGNATURES = {
     ".pdf": lambda b: b.startswith(b"%PDF-"),
     ".docx": lambda b: b.startswith(b"PK\x03\x04"),
+    ".xlsx": lambda b: b.startswith(b"PK\x03\x04"),
     ".png": lambda b: b.startswith(b"\x89PNG\r\n\x1a\n"),
     ".jpg": lambda b: b.startswith(b"\xff\xd8\xff"),
     ".jpeg": lambda b: b.startswith(b"\xff\xd8\xff"),
@@ -46,7 +47,7 @@ _SIGNATURES = {
     ".md": _is_text,
     ".csv": _is_text,
 }
-DOCUMENT_TYPES = frozenset(_SIGNATURES) - {".csv"}
+DOCUMENT_TYPES = frozenset(_SIGNATURES)
 PDF_ONLY = frozenset({".pdf"})
 CSV_ONLY = frozenset({".csv"})
 
