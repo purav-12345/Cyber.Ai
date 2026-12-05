@@ -132,3 +132,23 @@ python -m cyberai_eval.vuln_priority --nvd nvd_2023.json --kev kev.json --epss e
 `nvd_2023.json` holds `{"cve", "published", "cvss", "status"}` records fetched from the NVD CVE API 2.0 (published 2023-01-01 to 2023-12-31, primary CVSS v3.x base score). `kev.json` is CISA's catalogue. The EPSS file for a date is `https://epss.empiricalsecurity.com/epss_scores-2024-01-01.csv.gz`.
 
 **Expected annual loss (FAIR).** No ground truth exists for loss figures, so only the simulation itself is checked. With the illustrative default scenarios and no controls in place, expected annual loss is $1.91M (P90 year $3.86M). Across 10 random seeds of 10,000 simulated years, the coefficient of variation is 0.8%. The top three fixes are the same in every seed (VULN-02 patching, AUTH-01 MFA, BCDR-01 offline backups), and they cut expected loss by 47%, to $1.01M. A full assessment with every what-if takes at most 1.5 s. Those amounts follow from the illustrative ranges and are not a measurement of any organisation: calibrate the scenarios before using them.
+
+## Feature 11: generated policies and tabletop exercises
+
+**Template coverage.** All 48 controls in all 12 domains have policy statements (64 statements). Every framework requirement the library maps a control to is cited in the generated policy: 297 requirement references across the four frameworks.
+
+**Do generated policies close the gaps Cyber.AI detects?** `cyberai_eval/generation_eval.py` generates the policy for each domain and passes it through Cyber.AI's own detectors, which are independent of the templates:
+
+- **Coverage (feature 6):** the coverage detector no longer flags the domain as a gap for any of the 12 policies, with either the keyword or the hybrid method.
+- **Pre-fill (feature 2):** pre-fill drafts a confident "yes" for 44% of the domain's controls with BM25 and 67% with hybrid search and reranking. The rest are all "no evidence": the relevance gate did not match the policy's wording to the question's. When pre-fill found the passage, it graded the control "yes" in 22 of 23 cases (BM25), so the misses reflect pre-fill recall, not missing content.
+
+Generated policies average 428 words.
+
+**Tabletop exercises** were built for the 240 held-out organisations from their true control states:
+
+- 79 distinct scenarios were produced.
+- The most common chain, T1566 Phishing → T1059 Command and Scripting Interpreter → T1003 OS Credential Dumping → T1021 Remote Services → T1567 Exfiltration Over Web Service, was produced for 72 organisations.
+- Techniques in the scenarios are used by 67 known threat groups on average.
+- 23% of stages use a technique the organisation leaves exposed. The rest are partially mitigated techniques, chosen because they are much more widely used. Many synthetic organisations are well controlled.
+
+**Not measured here.** Expert ratings (1–5) and drafting hours saved come from reviewers through `POST /generate/documents/{id}/review` and `GET /generate/metrics`. No ratings exist yet, and none are simulated.
