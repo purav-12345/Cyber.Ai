@@ -1816,7 +1816,7 @@
    "name": "SAP NetWeaver / S/4HANA",
    "category": "app",
    "aliases": [
-    "\\bsap\\b",
+    "sap (?:erp|ecc|hana|netweaver|business one|successfactors|ariba|fiori|systems?)",
     "netweaver",
     "s/4 ?hana"
    ],

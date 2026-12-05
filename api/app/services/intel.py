@@ -303,10 +303,15 @@ def _iso(value: str) -> str:
     try:
         return parsedate_to_datetime(value).astimezone(UTC).isoformat(timespec="seconds")
     except (TypeError, ValueError):
+        pass
+    try:  # ISO 8601, or "2026-12-04 21:28:40.0" (Cisco)
+        parsed = datetime.fromisoformat(value.strip().replace(" ", "T").replace("Z", "+00:00"))
+        return (parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)).astimezone(UTC).isoformat(timespec="seconds")
+    except ValueError:
         return value[:25]
 
 
-def refresh_advisories(feeds: list[str], keep: int = 2000) -> int:
+def refresh_advisories(feeds: list[str], keep_per_feed: int = 1000) -> int:
     known = {a["id"]: a for a in _read_json(ADVISORY_FILE, [])}
     for url in feeds:
         host = urllib.parse.urlparse(url).hostname or url
@@ -314,7 +319,10 @@ def refresh_advisories(feeds: list[str], keep: int = 2000) -> int:
             raise ValueError(f"advisory feeds must be https: {url}")
         for item in parse_advisories(_get(url), host):
             known.setdefault(item["id"], item)
-    kept = sorted(known.values(), key=lambda a: a["published"], reverse=True)[:keep]
+    by_feed: dict[str, list[dict]] = {}
+    for a in sorted(known.values(), key=lambda a: a["published"], reverse=True):
+        by_feed.setdefault(a["source"], []).append(a)
+    kept = [a for items in by_feed.values() for a in items[:keep_per_feed]]
     _write_json(ADVISORY_FILE, kept)
     _cache.clear()
     return len(kept)

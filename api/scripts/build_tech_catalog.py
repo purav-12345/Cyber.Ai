@@ -695,7 +695,11 @@ P = [
         "sap",
         "SAP NetWeaver / S/4HANA",
         "app",
-        [r"\bsap\b", r"netweaver", r"s/4 ?hana"],
+        [
+            r"sap (?:erp|ecc|hana|netweaver|business one|successfactors|ariba|fiori|systems?)",
+            r"netweaver",
+            r"s/4 ?hana",
+        ],
         [
             "sap:netweaver",
             "sap:netweaver_application_server_abap",
