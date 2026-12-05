@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Send, Upload, ChevronLeft, ChevronRight, Maximize2, Minimize2, Shield, Bell, Download } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import axios from 'axios'
+import { API_BASE_URL } from '@/lib/config'
 import Link from 'next/link'
 import VulnerabilityReport from '../../components/VulnerabilityReport'
 import { Button } from "@/components/ui/button"
@@ -29,14 +30,14 @@ const BizBot = ({ onComplete, onVulnerabilityReportGenerated }) => {
   const fetchQuestions = async () => {
     setIsLoading(true)
     try {
-      const response = await axios.get('http://localhost:8000/questions')
+      const response = await axios.get(`${API_BASE_URL}/questions`)
       setQuestions(Array.isArray(response.data.questions) ? response.data.questions : [])
       setConversation([
         { type: 'bot', content: 'Welcome to Cyber Bot! What is your name?' },
       ])
     } catch (error) {
       console.error('Error fetching questions:', error)
-      setConversation([{ type: 'bot', content: 'Hello, I am Cyber Bot. I have migrated to http://localhost:8501. ' }])
+      setConversation([{ type: 'bot', content: 'Hello, I am Cyber Bot. I could not reach the assessment service right now. Please try again shortly.' }])
     }
     setIsLoading(false)
   }
@@ -50,7 +51,7 @@ const BizBot = ({ onComplete, onVulnerabilityReportGenerated }) => {
 
     setIsLoading(true)
     try {
-      const response = await axios.post('http://localhost:8000/vulnerabilities/', formData, {
+      const response = await axios.post(`${API_BASE_URL}/vulnerabilities/`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       })
       setVulnerabilityReport(response.data.vulnerabilities)
@@ -94,7 +95,7 @@ const BizBot = ({ onComplete, onVulnerabilityReportGenerated }) => {
       setIsLoading(true)
 
       try {
-        const response = await axios.post('http://localhost:8000/answer', {
+        const response = await axios.post(`${API_BASE_URL}/answer`, {
           question: currentQuestion,
           answer: answer
         })

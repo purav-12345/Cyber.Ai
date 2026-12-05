@@ -1,0 +1,3 @@
+# Optional: local LLM / RAG (llmware) and SecureBERT (torch + transformers).
+-r requirements.txt
+llmware

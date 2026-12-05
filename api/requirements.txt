@@ -1,8 +1,10 @@
-fastapi
-uvicorn[standard]
-python-multipart
-PyPDF2
-pandas
-pillow
-pytesseract
-llmware
+# Core API dependencies (pinned). Optional ML stack: requirements-ml.txt
+fastapi==0.165.1
+uvicorn[standard]==0.55.0
+python-multipart==0.0.34
+pypdf==7.2.0
+pillow==13.0.0
+pytesseract==0.3.13
+sqlalchemy==2.1.10
+psycopg[binary]==3.3.9
+redis==8.2.0

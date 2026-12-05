@@ -1,10 +1,10 @@
 'use client'
 import React, { useState } from 'react';
+import { API_BASE_URL } from '@/lib/config';
 import axios from 'axios';
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8001';
 
 const DocumentSummarizer = ({ onSummaryComplete }) => {
   const [file, setFile] = useState(null);

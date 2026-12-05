@@ -43,3 +43,52 @@ We needed to heavily rely on understanding the **context** of what was present i
 
 <h4>Future Improvements</h4>
 We think that a right exit strategy is equally important as to determine when to stop asking the questions and generate the report based on how 'complete' the information gathered is. For this we will be exploring knowledge graphs along with google's page ranking approach to determine the completness of the knowledge graph of the uploaded documentation.
+
+<h4>Development</h4>
+
+**Repository layout**
+
+| Path | Contents |
+|---|---|
+| `api/app/` | FastAPI application (`main.py` app factory, `routers/`, `services/`, `config.py`) |
+| `api/tests/` | pytest suite |
+| `frontend/` | Next.js 14 app (Clerk auth, shadcn/ui) |
+| `docker-compose.yml` | Local stack: API, Postgres (pgvector), Redis, frontend |
+
+**Run the API locally**
+
+```bash
+cd api
+python3.11 -m venv .venv && . .venv/bin/activate
+pip install -r requirements-dev.txt      # add requirements-ml.txt for the local LLM stack
+uvicorn app.main:app --reload
+```
+
+**Run the tests and linters**
+
+```bash
+cd api && ruff check . && ruff format --check . && pytest --cov
+cd frontend && npm ci && npm run lint && npm run build
+```
+
+**Run the whole stack with Docker**
+
+```bash
+cp .env.example .env   # add your Clerk keys
+docker compose up --build
+```
+
+The API listens on http://localhost:8000 (`/docs` for OpenAPI, `/health` for health checks) and the frontend on http://localhost:3000.
+
+**Configuration (API environment variables)**
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DATA_DIR` | `./data` | Uploaded files and generated artefacts |
+| `DATABASE_URL` | unset | SQLAlchemy URL (Postgres in compose) |
+| `REDIS_URL` | unset | Redis URL |
+| `CORS_ORIGINS` | `*` | Comma-separated allowed origins |
+| `ENABLE_LLM` | `1` | Use llmware models (needs `requirements-ml.txt`) |
+| `ENABLE_SECUREBERT` | `0` | Load SecureBERT (needs torch + transformers) |
+
+CI (GitHub Actions) runs API lint and tests, the frontend lint, type check and build, and builds the Docker images on every pull request.
