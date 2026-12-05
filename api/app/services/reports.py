@@ -58,6 +58,25 @@ def domain_name(d: str) -> str:
 # ---------------------------------------------------------------- report model
 
 
+def domain_scores(labels: dict[str, str]) -> list[dict]:
+    """Score per domain, 0-100: mean credit of its controls (yes 1, partial 0.5, else 0)."""
+    by_domain: dict[str, list[float]] = {}
+    answered: dict[str, int] = {}
+    for c in controls.controls():
+        by_domain.setdefault(c["domain"], []).append(CREDIT.get(labels.get(c["id"], ""), 0.0))
+        answered[c["domain"]] = answered.get(c["domain"], 0) + (c["id"] in labels)
+    return [
+        {
+            "domain": d,
+            "name": domain_name(d),
+            "score": round(100 * sum(v) / len(v), 1),
+            "answered": answered[d],
+            "controls": len(v),
+        }
+        for d, v in by_domain.items()
+    ]
+
+
 def build(tenant_id: str, org_name: str = "Your organisation", evidence: bool = True, simulations: int = 4000) -> dict:
     from app.services import graph, knowledge, plan
     from app.services.risk import fair
@@ -69,21 +88,7 @@ def build(tenant_id: str, org_name: str = "Your organisation", evidence: bool = 
     library = controls.controls()
     overall, frameworks = plan.score(labels)
 
-    by_domain: dict[str, list[float]] = {}
-    answered: dict[str, int] = {}
-    for c in library:
-        by_domain.setdefault(c["domain"], []).append(CREDIT.get(labels.get(c["id"], ""), 0.0))
-        answered[c["domain"]] = answered.get(c["domain"], 0) + (c["id"] in labels)
-    domains = [
-        {
-            "domain": d,
-            "name": domain_name(d),
-            "score": round(100 * sum(v) / len(v), 1),
-            "answered": answered[d],
-            "controls": len(v),
-        }
-        for d, v in by_domain.items()
-    ]
+    domains = domain_scores(labels)
 
     risk = fair.assess(labels, n=simulations)
     actions = plan.build(labels, simulations=simulations)["actions"][:5]

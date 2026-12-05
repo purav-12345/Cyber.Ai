@@ -204,6 +204,26 @@ def test_report_eval_helpers():
     assert "| pdf | 1.00 s | 2.00 s | 4.0 | 2 KB |" in md and "70.0%" in md
 
 
+def test_history_eval_noise_and_groups():
+    from cyberai_eval import history_eval as he
+
+    perfect = {g: {g: 1.0} for g in he.GOLD}
+    docs = [
+        {"control_states": {c: "full" for c in _control_ids()}, "industry": "retail", "size": "small"} for _ in range(7)
+    ]
+    n = he.noise(docs, perfect, repeats=2)
+    assert n["overall"]["p95"] == 0 and n["domain"]["p95"] == 0 and n["graded_minus_true_score_mean"] == 0
+    g = he.groups(docs + [{"industry": "energy", "size": "large"}], k=5)
+    assert g["groups_with_enough_peers"] == 1 and g["comparison_level"]["industry and size"] == 7 / 8
+    assert g["comparison_level"]["size"] == 0 and g["comparison_level"]["all organisations"] == 1 / 8
+
+
+def _control_ids() -> list[str]:
+    from app.services import controls
+
+    return [c["id"] for c in controls.controls()]
+
+
 def test_contradiction_decision_rules_and_metrics():
     from cyberai_eval import contradiction_eval as ce
 

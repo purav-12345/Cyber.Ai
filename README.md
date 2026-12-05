@@ -332,6 +332,19 @@ Keep the feeds current with `python api/scripts/refresh_threat_intel.py` (daily,
 
 `GET /reports/summary` returns the same content as JSON. `POST /reports/feedback` takes a 0-10 "would you recommend this report" rating. `GET /reports/metrics` reports generation time (p95), sections and charts per report, and NPS from those ratings.
 
+**Progress over time and industry benchmarks**
+
+`/history` tracks your assessments and compares them with similar organisations.
+
+- **Saving an assessment.** `POST /history/snapshots` saves one: the grade for every control, the overall score, the 12 domain scores and readiness per framework. Saving unchanged answers again does not create a duplicate.
+- **Changes.** `GET /history` lists the saved assessments and what changed since the previous one, for example "Incident response improved from 38 to 63". Some changes are marked as within measurement noise: under 14 points overall, or under 50 for one domain (`TREND_MIN_CHANGE`, `TREND_MIN_CHANGE_DOMAIN`). Rewording answers and grading errors alone move scores that much (see `eval/README.md`).
+- **Benchmarks.** Set your industry and company size with `PUT /history/profile`. `GET /history/benchmark` then compares your latest assessment with the latest assessments of peers in the same group: the average with its 95% interval, the median per domain, and your percentile.
+  - Only aggregates are returned, never other organisations' names or answers.
+  - A group is shown only with at least `BENCHMARK_MIN_PEERS` (5) other organisations. Otherwise the comparison widens to the whole industry, then the size band, then everyone.
+  - Organisations can stop sharing (`share_benchmark: false`), which removes them from everyone's peer averages.
+
+`GET /history/metrics` reports the change in score between assessments, the number of benchmark groups with enough peers, and the share of organisations that came back for a repeat assessment at least a week later.
+
 See [SECURITY.md](SECURITY.md) for the security model.
 
 CI (GitHub Actions) runs API lint and tests, the frontend lint, type check and build, and builds the Docker images on every pull request.
