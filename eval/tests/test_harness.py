@@ -389,7 +389,7 @@ def test_telemetry_eval_report():
     off = {**arm, "per_assessment_mean": {**mean, "cpu_seconds": 30.0}}
     md = te.to_markdown({"on": arm, "off": off, "prices": [0.05], "span_cost": {"off": 10.0, "on": 60.0}})
     assert "| llm.grade | 3 | 4000 ms | 6000 ms | 1 |" in md and "| /answer | 10 | 12 ms | 1,500 ms |" in md
-    assert "$0.0005 per assessment ($0.0003 of it in the model)" in md and "(+20.0%)" in md
+    assert "$0.0005 per assessment (at most $0.0003 of it in the model)" in md and "(+20.0%)" in md
     assert "0.01 s for the 120 spans of an assessment (0.017% of its CPU)" in md
 
 

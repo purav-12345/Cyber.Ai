@@ -116,7 +116,7 @@ def run(n_orgs: int, answers_per_org: int, tracing: bool) -> dict:
                 "llm_calls": len(llm),
                 "llm_prompt_tokens": sum(sp.attributes.get("gen_ai.usage.input_tokens", 0) for sp in llm),
                 "llm_completion_tokens": sum(sp.attributes.get("gen_ai.usage.output_tokens", 0) for sp in llm),
-                "llm_cpu_seconds": sum(sp.attributes.get("cyberai.cpu_seconds", 0) for sp in llm),
+                "llm_cpu_seconds": sum(sp.attributes.get("cyberai.model_cpu_seconds", 0) for sp in llm),
             }
         )
         print(tracing, n, {k: round(v, 2) for k, v in per_org[-1].items()}, flush=True)
@@ -162,6 +162,100 @@ def span_cost(n: int = 20000) -> dict:
     return {k: round(min(v), 1) for k, v in out.items()}
 
 
+MARKERS = ("Zanzibar-7731", "Quokka-2290")  # unique strings in the document and the answer
+
+
+def export_check() -> dict:
+    """Send real spans to a local OTLP/HTTP receiver, through both exporters (collector and Langfuse).
+
+    Checks that spans arrive and decode, that the Langfuse exporter sends its Basic auth header, and that
+    no span contains the marker strings planted in the uploaded document and the answer.
+    """
+    import http.server
+    import threading
+
+    from app import db, telemetry
+    from app.config import get_settings
+    from app.services import knowledge
+    from fastapi.testclient import TestClient
+    from opentelemetry.proto.collector.trace.v1 import trace_service_pb2
+
+    received: list[dict] = []
+
+    class Receiver(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):  # noqa: N802
+            body = self.rfile.read(int(self.headers["Content-Length"]))
+            req = trace_service_pb2.ExportTraceServiceRequest()
+            req.ParseFromString(body)
+            spans = [sp for rs in req.resource_spans for ss in rs.scope_spans for sp in ss.spans]
+            received.append(
+                {
+                    "path": self.path,
+                    "auth": self.headers.get("Authorization", ""),
+                    "spans": [sp.name for sp in spans],
+                    "leak": any(m.encode() in body for m in MARKERS),
+                }
+            )
+            self.send_response(200)
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Receiver)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}"
+    os.environ.update(
+        {
+            "ENABLE_TRACING": "1",
+            "AUTH_DISABLED": "1",
+            "OTEL_EXPORTER_OTLP_ENDPOINT": url,
+            "LANGFUSE_HOST": url,
+            "LANGFUSE_PUBLIC_KEY": "pk-test",
+            "LANGFUSE_SECRET_KEY": "sk-test",
+            "NO_PROXY": "127.0.0.1,localhost",
+            "DATA_DIR": tempfile.mkdtemp(prefix="telemetry-export-"),
+        }
+    )
+    get_settings.cache_clear()
+    telemetry._extra_processors[:] = []
+    telemetry.reset()
+    db.reset()
+    knowledge.reset()
+    from app.main import app
+
+    client = TestClient(app)
+    doc = f"Access policy. Access is reviewed quarterly by {MARKERS[0]}. MFA is required for all remote access."
+    statuses = [
+        client.post("/upload", files={"file": ("policy.md", doc.encode(), "text/markdown")}).status_code,
+        client.post(
+            "/answer", json={"question": "Is MFA enforced?", "answer": f"{MARKERS[1]} handles it."}
+        ).status_code,
+    ]
+    flushed = telemetry.flush()
+    server.shutdown()
+    for k in ("OTEL_EXPORTER_OTLP_ENDPOINT", "LANGFUSE_HOST", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"):
+        os.environ.pop(k)
+    telemetry.reset()
+    by_path = {p: [r for r in received if r["path"] == p] for p in {r["path"] for r in received}}
+    out = {
+        "statuses": statuses,
+        "flushed": flushed,
+        "endpoints": {
+            p: {
+                "requests": len(rs),
+                "spans": sum(len(r["spans"]) for r in rs),
+                "span_names": sorted({n for r in rs for n in r["spans"]}),
+                "basic_auth": all(r["auth"].startswith("Basic ") for r in rs),
+            }
+            for p, rs in sorted(by_path.items())
+        },
+        "marker_text_in_spans": any(r["leak"] for r in received),
+    }
+    print(out, flush=True)
+    return out
+
+
 def to_markdown(r: dict) -> str:
     on, off = r["on"], r.get("off")
     m = on["per_assessment_mean"]
@@ -189,12 +283,26 @@ def to_markdown(r: dict) -> str:
         "",
         f"- Wall time {m['seconds']:.1f} s; CPU {m['cpu_seconds']:.1f} s (all threads of the API process).",
         f"- {m['spans']:.0f} spans; {m['llm_calls']:.1f} local model calls, {m['llm_prompt_tokens']:.0f} prompt and "
-        f"{m['llm_completion_tokens']:.0f} completion tokens, {m['llm_cpu_seconds']:.1f} CPU s in the model.",
+        f"{m['llm_completion_tokens']:.0f} completion tokens, at most {m['llm_cpu_seconds']:.1f} CPU s in the model "
+        "(wall time x GRADER_THREADS, an upper bound: llama.cpp's threads are not busy all the time).",
     ]
     for price in r.get("prices", []):
         lines.append(
             f"- At ${price}/vCPU-hour: ${m['cpu_seconds'] * price / 3600:.4f} per assessment "
-            f"(${m['llm_cpu_seconds'] * price / 3600:.4f} of it in the model)."
+            f"(at most ${m['llm_cpu_seconds'] * price / 3600:.4f} of it in the model)."
+        )
+    ec = r.get("export_check")
+    if ec:
+        lines += ["", "## Export to a collector and to Langfuse", ""]
+        for path, e in ec["endpoints"].items():
+            who = "Langfuse" if "public/otel" in path else "OTLP collector"
+            lines.append(
+                f"- {who} (`{path}`): {e['requests']} requests, {e['spans']} spans "
+                f"({', '.join(e['span_names'])}); Basic auth header: {'yes' if e['basic_auth'] else 'no'}."
+            )
+        lines.append(
+            "- Text planted in the uploaded document and the answer appears in an exported span: "
+            f"{'YES' if ec['marker_text_in_spans'] else 'no'}."
         )
     sc = r.get("span_cost")
     if sc:
@@ -225,20 +333,25 @@ def main() -> None:
     p.add_argument("--price", type=float, action="append", default=[], help="example $ per vCPU-hour (repeatable)")
     p.add_argument("--no-overhead", action="store_true", help="skip the tracing-off comparison")
     p.add_argument("--span-cost-only", action="store_true", help="add the span cost to an existing --out report")
+    p.add_argument("--export-check-only", action="store_true", help="add the export check to an existing --out report")
     p.add_argument("--out", type=Path)
     a = p.parse_args()
-    run(1, a.answers, tracing=False)  # warm-up (model loading), not counted
-    if a.span_cost_only:
+    if a.span_cost_only or a.export_check_only:
         old = json.loads(a.out.read_text())
-        old["span_cost"] = span_cost()
+        if a.span_cost_only:
+            old["span_cost"] = span_cost()
+        if a.export_check_only:
+            old["export_check"] = export_check()
         md = to_markdown(old)
         print(md)
         a.out.write_text(json.dumps(old, indent=2) + "\n")
         a.out.with_suffix(".md").write_text(md)
         return
+    run(1, a.answers, tracing=False)  # warm-up (model loading), not counted
     report = {"on": run(a.orgs, a.answers, tracing=True), "prices": a.price, "span_cost": span_cost()}
     if not a.no_overhead:
         report["off"] = run(a.orgs, a.answers, tracing=False)
+    report["export_check"] = export_check()
     md = to_markdown(report)
     print(md)
     if a.out:

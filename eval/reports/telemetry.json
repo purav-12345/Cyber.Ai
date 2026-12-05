@@ -1,0 +1,339 @@
+{
+  "on": {
+    "tracing": true,
+    "organisations": 5,
+    "answers_per_org": 10,
+    "requests": 85,
+    "server_error_rate": 0.0,
+    "client_error_rate": 0.0,
+    "per_assessment_mean": {
+      "seconds": 74.92385908520009,
+      "cpu_seconds": 234.4372522318,
+      "spans": 513.8,
+      "llm_calls": 16,
+      "llm_prompt_tokens": 10059.6,
+      "llm_completion_tokens": 422,
+      "llm_cpu_seconds": 236.8982
+    },
+    "routes": {
+      "/upload": {
+        "n": 5,
+        "p50_ms": 689,
+        "p95_ms": 754
+      },
+      "/coverage": {
+        "n": 5,
+        "p50_ms": 3827,
+        "p95_ms": 4150
+      },
+      "/prefill": {
+        "n": 5,
+        "p50_ms": 38478,
+        "p95_ms": 45845
+      },
+      "/answer": {
+        "n": 50,
+        "p50_ms": 104,
+        "p95_ms": 5706
+      },
+      "/chat/sessions": {
+        "n": 5,
+        "p50_ms": 12,
+        "p95_ms": 14
+      },
+      "/chat/sessions/{id}/messages": {
+        "n": 10,
+        "p50_ms": 2978,
+        "p95_ms": 3625
+      },
+      "/reports/download/{fmt}": {
+        "n": 5,
+        "p50_ms": 1880,
+        "p95_ms": 2098
+      }
+    },
+    "stages": {
+      "coverage": {
+        "calls": 5,
+        "p50_ms": 3814.3,
+        "p95_ms": 4132.2,
+        "errors": 0
+      },
+      "embed.passages": {
+        "calls": 10,
+        "p50_ms": 294.7,
+        "p95_ms": 464.0,
+        "errors": 0
+      },
+      "embed.query": {
+        "calls": 300,
+        "p50_ms": 10.4,
+        "p95_ms": 18.2,
+        "errors": 0
+      },
+      "grade": {
+        "calls": 362,
+        "p50_ms": 67.8,
+        "p95_ms": 4412.4,
+        "errors": 0
+      },
+      "injection.scan": {
+        "calls": 397,
+        "p50_ms": 66.9,
+        "p95_ms": 132.1,
+        "errors": 0
+      },
+      "llm.chat": {
+        "calls": 10,
+        "p50_ms": 2604.4,
+        "p95_ms": 3237.6,
+        "errors": 0
+      },
+      "llm.grade": {
+        "calls": 70,
+        "p50_ms": 3187.5,
+        "p95_ms": 8468.6,
+        "errors": 0
+      },
+      "parse": {
+        "calls": 5,
+        "p50_ms": 0.1,
+        "p95_ms": 0.1,
+        "errors": 0
+      },
+      "prefill": {
+        "calls": 5,
+        "p50_ms": 38461.6,
+        "p95_ms": 45836.1,
+        "errors": 0
+      },
+      "redact": {
+        "calls": 120,
+        "p50_ms": 11.3,
+        "p95_ms": 24.6,
+        "errors": 0
+      },
+      "rerank": {
+        "calls": 300,
+        "p50_ms": 112.8,
+        "p95_ms": 142.4,
+        "errors": 0
+      },
+      "retrieval.bm25": {
+        "calls": 300,
+        "p50_ms": 0.1,
+        "p95_ms": 0.2,
+        "errors": 0
+      },
+      "retrieval.dense": {
+        "calls": 300,
+        "p50_ms": 10.5,
+        "p95_ms": 18.5,
+        "errors": 0
+      },
+      "retrieval.search": {
+        "calls": 300,
+        "p50_ms": 125.1,
+        "p95_ms": 156.5,
+        "errors": 0
+      }
+    }
+  },
+  "prices": [
+    0.05
+  ],
+  "span_cost": {
+    "off": 14.8,
+    "on": 62.3
+  },
+  "off": {
+    "tracing": false,
+    "organisations": 5,
+    "answers_per_org": 10,
+    "requests": 85,
+    "server_error_rate": 0.0,
+    "client_error_rate": 0.0,
+    "per_assessment_mean": {
+      "seconds": 76.22838808720044,
+      "cpu_seconds": 240.67085135900007,
+      "spans": 0,
+      "llm_calls": 0,
+      "llm_prompt_tokens": 0,
+      "llm_completion_tokens": 0,
+      "llm_cpu_seconds": 0
+    },
+    "routes": {
+      "/upload": {
+        "n": 5,
+        "p50_ms": 610,
+        "p95_ms": 764
+      },
+      "/coverage": {
+        "n": 5,
+        "p50_ms": 3871,
+        "p95_ms": 4245
+      },
+      "/prefill": {
+        "n": 5,
+        "p50_ms": 38430,
+        "p95_ms": 46255
+      },
+      "/answer": {
+        "n": 50,
+        "p50_ms": 106,
+        "p95_ms": 5951
+      },
+      "/chat/sessions": {
+        "n": 5,
+        "p50_ms": 12,
+        "p95_ms": 13
+      },
+      "/chat/sessions/{id}/messages": {
+        "n": 10,
+        "p50_ms": 3044,
+        "p95_ms": 3790
+      },
+      "/reports/download/{fmt}": {
+        "n": 5,
+        "p50_ms": 1838,
+        "p95_ms": 1997
+      }
+    },
+    "stages": {
+      "coverage": {
+        "calls": 5,
+        "p50_ms": 3855.5,
+        "p95_ms": 4231.3,
+        "errors": 0
+      },
+      "embed.passages": {
+        "calls": 10,
+        "p50_ms": 310.0,
+        "p95_ms": 401.7,
+        "errors": 0
+      },
+      "embed.query": {
+        "calls": 300,
+        "p50_ms": 10.6,
+        "p95_ms": 18.9,
+        "errors": 0
+      },
+      "grade": {
+        "calls": 362,
+        "p50_ms": 65.6,
+        "p95_ms": 4622.4,
+        "errors": 0
+      },
+      "injection.scan": {
+        "calls": 397,
+        "p50_ms": 65.4,
+        "p95_ms": 123.1,
+        "errors": 0
+      },
+      "llm.chat": {
+        "calls": 10,
+        "p50_ms": 2682.4,
+        "p95_ms": 3424.7,
+        "errors": 0
+      },
+      "llm.grade": {
+        "calls": 70,
+        "p50_ms": 3262.1,
+        "p95_ms": 9245.9,
+        "errors": 0
+      },
+      "parse": {
+        "calls": 5,
+        "p50_ms": 0.0,
+        "p95_ms": 0.1,
+        "errors": 0
+      },
+      "prefill": {
+        "calls": 5,
+        "p50_ms": 38420.6,
+        "p95_ms": 46245.6,
+        "errors": 0
+      },
+      "redact": {
+        "calls": 120,
+        "p50_ms": 11.4,
+        "p95_ms": 23.1,
+        "errors": 0
+      },
+      "rerank": {
+        "calls": 300,
+        "p50_ms": 118.0,
+        "p95_ms": 147.9,
+        "errors": 0
+      },
+      "retrieval.bm25": {
+        "calls": 300,
+        "p50_ms": 0.1,
+        "p95_ms": 0.2,
+        "errors": 0
+      },
+      "retrieval.dense": {
+        "calls": 300,
+        "p50_ms": 10.7,
+        "p95_ms": 19.7,
+        "errors": 0
+      },
+      "retrieval.search": {
+        "calls": 300,
+        "p50_ms": 130.9,
+        "p95_ms": 166.0,
+        "errors": 0
+      }
+    }
+  },
+  "export_check": {
+    "statuses": [
+      200,
+      200
+    ],
+    "flushed": true,
+    "endpoints": {
+      "/api/public/otel/v1/traces": {
+        "requests": 5,
+        "spans": 16,
+        "span_names": [
+          "POST /answer",
+          "POST /upload",
+          "embed.passages",
+          "embed.query",
+          "grade",
+          "injection.scan",
+          "llm.grade",
+          "parse",
+          "redact",
+          "rerank",
+          "retrieval.bm25",
+          "retrieval.dense",
+          "retrieval.search"
+        ],
+        "basic_auth": true
+      },
+      "/v1/traces": {
+        "requests": 5,
+        "spans": 16,
+        "span_names": [
+          "POST /answer",
+          "POST /upload",
+          "embed.passages",
+          "embed.query",
+          "grade",
+          "injection.scan",
+          "llm.grade",
+          "parse",
+          "redact",
+          "rerank",
+          "retrieval.bm25",
+          "retrieval.dense",
+          "retrieval.search"
+        ],
+        "basic_auth": false
+      }
+    },
+    "marker_text_in_spans": false
+  }
+}

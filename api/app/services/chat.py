@@ -137,7 +137,7 @@ def _llm_tokens(question: str, passages: list[str], history: list[dict]) -> Iter
         from app import telemetry
 
         with telemetry.stage("llm.chat", current=False) as span, local_llm._lock:
-            cpu, n = time.thread_time(), 0
+            started, n = time.perf_counter(), 0
             prompt_tokens = telemetry.count_tokens(model, [m["content"] for m in msgs])
             for chunk in model.create_chat_completion(
                 messages=msgs, stream=True, temperature=0.2, max_tokens=MAX_TOKENS
@@ -146,7 +146,7 @@ def _llm_tokens(question: str, passages: list[str], history: list[dict]) -> Iter
                 if token:
                     n += 1
                     yield token
-            telemetry.record_llm(span, local_llm.model_name(), prompt_tokens, n, time.thread_time() - cpu)
+            telemetry.record_llm(span, local_llm.model_name(), prompt_tokens, n, time.perf_counter() - started)
 
     yield from injection.filter_stream(raw(), shown)
 

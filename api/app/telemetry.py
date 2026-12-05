@@ -51,6 +51,12 @@ STAGE_SECONDS = Histogram("cyberai_stage_seconds", "Latency per stage", ["stage"
 STAGE_CPU = Counter("cyberai_stage_cpu_seconds_total", "CPU seconds per stage", ["stage"], registry=REGISTRY)
 STAGE_ERRORS = Counter("cyberai_stage_errors_total", "Errors per stage", ["stage"], registry=REGISTRY)
 LLM_TOKENS = Counter("cyberai_llm_tokens_total", "Local model tokens", ["model", "kind"], registry=REGISTRY)
+LLM_CPU = Counter(
+    "cyberai_llm_cpu_seconds_total",
+    "Local model CPU seconds, upper bound (wall time x GRADER_THREADS)",
+    ["model"],
+    registry=REGISTRY,
+)
 LLM_COST = Counter(
     "cyberai_llm_cost_usd_total", "Local model cost (CPU time x COST_PER_CPU_HOUR)", ["model"], registry=REGISTRY
 )
@@ -149,16 +155,24 @@ def _detached(name: str):
         span.end()
 
 
-def record_llm(span, model: str, prompt_tokens: int, completion_tokens: int, cpu_seconds: float) -> None:
-    """Tokens and cost of one local model call, as metrics and as gen_ai.* span attributes (Langfuse)."""
+def record_llm(span, model: str, prompt_tokens: int, completion_tokens: int, seconds: float) -> None:
+    """Tokens and cost of one local model call, as metrics and as gen_ai.* span attributes (Langfuse).
+
+    llama.cpp runs a call on GRADER_THREADS threads, so the CPU a call uses is at most its wall time x
+    GRADER_THREADS (measured: 9.0 CPU s for a 2.8 s grade with 4 threads, i.e. 80% of that bound). This
+    upper bound is what is recorded; the calling thread's own CPU time would count only about a third.
+    """
+    cpu_seconds = seconds * get_settings().grader_threads
     LLM_TOKENS.labels(model, "prompt").inc(prompt_tokens)
     LLM_TOKENS.labels(model, "completion").inc(completion_tokens)
+    LLM_CPU.labels(model).inc(cpu_seconds)
     cost = cpu_seconds * get_settings().cost_per_cpu_hour / 3600
     LLM_COST.labels(model).inc(cost)
     span.set_attribute("gen_ai.system", "llama.cpp")
     span.set_attribute("gen_ai.request.model", model)
     span.set_attribute("gen_ai.usage.input_tokens", prompt_tokens)
     span.set_attribute("gen_ai.usage.output_tokens", completion_tokens)
+    span.set_attribute("cyberai.model_cpu_seconds", round(cpu_seconds, 3))
     span.set_attribute("cyberai.cost_usd", round(cost, 8))
 
 
@@ -199,6 +213,14 @@ def stage_summary() -> dict:
 
 def prometheus_text() -> bytes:
     return generate_latest(REGISTRY)
+
+
+def flush(timeout_ms: int = 5000) -> bool:
+    """Send spans still waiting in the batch processors (called at shutdown, so the last ones are not lost)."""
+    if not tracer.cache_info().currsize:
+        return True
+    processor = getattr(tracer(), "span_processor", None)  # absent on the no-op tracer
+    return processor.force_flush(timeout_ms) if processor is not None else True
 
 
 def reset() -> None:

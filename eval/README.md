@@ -558,3 +558,33 @@ Throughput levels off at about 6 searches/s because embedding the query and rera
 On one machine, the separate worker does not protect search latency. OCR and search compete for the same four CPUs either way. The worker keeps parsing out of the API process (a crash or a long OCR job cannot take the API down) and lets workers run on other hosts. Those effects were not measured here.
 
 **How the numbers got here.** The first load test ran with caches on, and every arm drew its queries from the same 220 sentences. Later arms therefore hit the cache, and searches looked faster while parsing than when quiet (17 ms against 160 ms). The load test now runs with caches off. One rerun overlapped with the API test suite and was discarded. The figures above come from a run with nothing else on the machine.
+
+## Feature 26: tracing and monitoring
+
+`cyberai_eval/telemetry_eval.py` (report: `reports/telemetry.md`). Five held-out organisations go through a complete assessment with tracing on: upload, coverage heat map, drafted answers, 10 graded answers, 2 chat questions and the PDF report (85 requests). All local models are on, on a 4-vCPU machine with nothing else running. The spans are kept in memory and summarised.
+
+**Where the time goes** (p50 / p95 per call):
+
+| Step | Calls | p50 | p95 |
+|---|---|---|---|
+| draft answers (whole request) | 5 | 38.5 s | 45.8 s |
+| local model grade | 70 | 3.2 s | 8.5 s |
+| coverage heat map | 5 | 3.8 s | 4.1 s |
+| local model chat answer | 10 | 2.6 s | 3.2 s |
+| search (hybrid + rerank) | 300 | 125 ms | 156 ms |
+| injection scan | 397 | 67 ms | 132 ms |
+| redaction | 120 | 11 ms | 25 ms |
+
+No request failed (0 server errors, 0 client errors). An assessment took 75 s of wall time and 234 s of CPU. It made 16 local model calls (10,060 prompt and 422 completion tokens) and produced 514 spans. At an example $0.05 per vCPU-hour that is $0.0033 per assessment, almost all of it model time.
+
+**What tracing costs.** A traced step costs 15 µs of CPU with tracing off (metrics only) and 62 µs with spans exported through a batch processor, measured directly over 20,000 steps with the two settings alternated. That is 0.02 s per assessment, 0.01% of its CPU. End to end, the two arms differed by −2.6%, which is within run-to-run noise.
+
+**Export.** Spans were sent to a local OTLP/HTTP receiver through both exporters: the collector endpoint and Langfuse's OTLP endpoint with its Basic auth header. All 16 spans of an upload and a graded answer arrived at both and decoded, including the model call with its token counts. Text planted in the uploaded document and in the answer appeared in none of them. A real Jaeger, Langfuse or Grafana instance was not run here (no container runtime). The Prometheus rules are checked with promtool in CI, and the compose file with `docker compose config`.
+
+**What the tracing found.** The first run showed the local model taking 9 s per grade inside the API, with the process using one core (CPU time ≈ wall time). Called directly, the same grade took 2.8 s on about three cores. The cause was feature 19's OCR setting `OMP_THREAD_LIMIT=1`. It was set on the whole API process and also capped llama.cpp's threads. The limit now applies only to the Tesseract subprocess (fixed in feature 19's branch). Per-assessment wall time dropped from 201 s to 75 s. Chat latency (feature 19) and the assessment timings (feature 23) were measured again.
+
+**Measurement notes.**
+- **Model CPU is recorded as an upper bound:** wall time × `GRADER_THREADS`. The calling thread's own CPU time counted only about a third of it, and a direct measurement put llama.cpp at about 80% of the bound.
+- **The first end-to-end comparison showed +8.4% with tracing on, but that was run order, not tracing.** The tracing-on arm ran first, and the same organisation got cheaper on each repetition (230 s, then 213 s, then 200 s of CPU) whether tracing was on or not. That is why the cost of tracing is measured directly.
+
+**Not measured here.** Uptime, alert precision and production latency. They come from a deployment (the dashboard and alert rules in `ops/`), and none of them is simulated.

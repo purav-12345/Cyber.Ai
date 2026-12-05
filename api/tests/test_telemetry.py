@@ -61,11 +61,13 @@ def test_metrics_endpoint_needs_its_token(client, make_client, monkeypatch):
 
 def test_llm_tokens_and_cost(monkeypatch):
     monkeypatch.setenv("COST_PER_CPU_HOUR", "0.036")
+    monkeypatch.setenv("GRADER_THREADS", "4")
     get_settings.cache_clear()
     with telemetry.stage("llm.grade") as span:
-        telemetry.record_llm(span, "m.gguf", 300, 40, cpu_seconds=10.0)
+        telemetry.record_llm(span, "m.gguf", 300, 40, seconds=2.5)  # 2.5 s on 4 threads = 10 CPU s
     text = telemetry.prometheus_text().decode()
     assert 'cyberai_llm_tokens_total{kind="prompt",model="m.gguf"} 300.0' in text
+    assert 'cyberai_llm_cpu_seconds_total{model="m.gguf"} 10.0' in text
     cost = next(line for line in text.splitlines() if line.startswith('cyberai_llm_cost_usd_total{model="m.gguf"}'))
     assert float(cost.split()[-1]) == pytest.approx(10 * 0.036 / 3600)
 
