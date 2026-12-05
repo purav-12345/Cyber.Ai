@@ -342,6 +342,8 @@ def test_perf_eval_report():
     md = pe.to_markdown(report)
     assert "| upload document 1 | 2.0 s | 3.0 s | 2.0 s | 3.0 s |" in md
     assert "| a separate RQ worker | 100 / 200 ms | 100 / 200 ms | 9.5 | 2 |" in md and "error: boom" in md
+
+
 def test_contradiction_decision_rules_and_metrics():
     from cyberai_eval import contradiction_eval as ce
 
@@ -358,6 +360,8 @@ def test_contradiction_decision_rules_and_metrics():
     res = ce.evaluate(rows, model, "either", 0.7)
     assert res["precision"] == 1.0 and abs(res["recall"] - 2 / 3) < 1e-9
     assert res["shortfall_recall"] == 0.5 and res["flagged_per_100_answers"] == 50.0
+
+
 def test_plan_eval_budget_prefix_stops_at_first_misfit():
     from cyberai_eval.plan_eval import _prefix
 
