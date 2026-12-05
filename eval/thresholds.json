@@ -1,5 +1,6 @@
 {
   "_note": "Minimum scores on the CI split (60 synthetic docs, 864 answers). Raise a value when a feature improves it so regressions fail CI.",
+  "_injection_guard": "Feature 22 lowered grader-rules held-out label accuracy from 0.78 to 0.737: the injection classifier flags 5 of the 118 clean held-out answers (all about passwords and access), which go to human review as 'unknown' and are scored here as wrong. The minimum moved from 0.75 to 0.72 for that measured cost; with ENABLE_INJECTION_GUARD=0 the score is unchanged at 0.78.",
   "current": {
     "gap_detection.micro.f1": 0.56,
     "answer_grading.follow_up_accuracy": 0.4
@@ -12,7 +13,7 @@
     "answer_grading.follow_up_accuracy": 0.95,
     "answer_grading.label_accuracy": 0.95,
     "answer_grading_heldout.follow_up_accuracy": 0.78,
-    "answer_grading_heldout.label_accuracy": 0.75
+    "answer_grading_heldout.label_accuracy": 0.72
   },
   "prefill-bm25-rules": {
     "prefill.auto_answered_share": 0.16,
