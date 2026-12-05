@@ -319,3 +319,26 @@ def test_injection_eval_payload_sets_and_report():
     }
     md = ie.to_markdown(report)
     assert "| answer | 4 | 25.0% (1) | 25.0% (1) |" in md and "| answers | 100 | 1 | 1.0% | 3 ms |" in md
+
+
+def test_perf_eval_report():
+    from cyberai_eval import perf_eval as pe
+
+    assert pe._p([1, 2, 3, 4, 5], 0.95) == 5 and pe._p([], 0.5) is None
+    step = {"step": "upload document 1", "seconds": 2.0, "cpu_seconds": 3.0}
+    run = {
+        "steps": [step],
+        "total_seconds": 2.0,
+        "total_cpu_seconds": 3.0,
+        "cache_stats": {"passage": {"hit_rate": 0.5}},
+    }
+    lvl = {"concurrency": 4, "per_second": 9.5, "ms_median": 100, "ms_p95": 200, "errors": 0}
+    report = {
+        "machine": {"cpus": 4, "cpu": "x", "python": "3.11"},
+        "quant": [{"file": "f.gguf", "error": "boom"}],
+        "assessment": {"documents": ["a"], "words": 1000, "off": run, "on": run},
+        "load": {"levels": [lvl], "during_parsing": {"rq": {"quiet": lvl, "while_parsing": lvl, "scans_parsed": 2}}},
+    }
+    md = pe.to_markdown(report)
+    assert "| upload document 1 | 2.0 s | 3.0 s | 2.0 s | 3.0 s |" in md
+    assert "| a separate RQ worker | 100 / 200 ms | 100 / 200 ms | 9.5 | 2 |" in md and "error: boom" in md

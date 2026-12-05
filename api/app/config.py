@@ -109,6 +109,11 @@ class Settings:
     # Parsing and chat (feature 19): OCR for scanned PDF pages, and the model that streams chat answers.
     enable_ocr: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_OCR"), True))
     ocr_dpi: int = field(default_factory=lambda: int(os.getenv("OCR_DPI", "200")))
+    # Feature 23: in-memory caches of embeddings and reranker scores (entries; 0 = off).
+    embed_cache_size: int = field(default_factory=lambda: int(os.getenv("EMBED_CACHE_SIZE", "50000")))
+    rerank_cache_size: int = field(default_factory=lambda: int(os.getenv("RERANK_CACHE_SIZE", "50000")))
+    # "thread": parse in the API process; "rq": queue on Redis for a separate worker (docker compose `worker`).
+    job_queue: str = field(default_factory=lambda: os.getenv("JOB_QUEUE", "thread"))
     parse_workers: int = field(default_factory=lambda: int(os.getenv("PARSE_WORKERS", "1")))
     enable_chat_llm: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_CHAT_LLM"), True))
     # Redaction (feature 21): remove personal data and secrets before indexing and before any model sees text.

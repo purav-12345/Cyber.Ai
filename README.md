@@ -409,6 +409,13 @@ Uploaded documents, questionnaire answers and vendor responses are untrusted. An
 - **Output validation.** The grader's reply must be exactly `label`, `maturity` (0-5 or null) and a short `reason`; anything else is rejected and the rules grade is kept. Chat answers lose citations of passages that do not exist and links or images that are not in the passages (a common way to leak data).
 - **Settings.** `ENABLE_INJECTION_GUARD` (on), `ENABLE_INJECTION_CLASSIFIER` (on; heuristics only when off), `INJECTION_THRESHOLD` and `INJECTION_THREADS`.
 
+**Performance on CPU**
+
+- **Caches.** Embeddings of passages and questions and reranker scores are kept in memory, keyed by a hash of the text (`EMBED_CACHE_SIZE`, `RERANK_CACHE_SIZE`; 0 turns a cache off). Re-indexing after an upload, the coverage heat map and repeated questions then skip the model for text it has already seen.
+- **Parse worker.** With `JOB_QUEUE=rq` (the default in docker compose), background parsing and OCR run in the `worker` service, not in the API process. Add workers with `docker compose up --scale worker=3`. Only job identifiers and the path of the encrypted upload go through Redis, never document text.
+- **Grading model size.** `GRADER_MODEL_FILE` selects the quantisation of the local grading model. The evaluation compares memory, speed and accuracy for each (`eval/README.md`).
+- **Monitoring.** `GET /health/performance` reports cache hit rates, the parse queue's depth and number of workers, and the API process's CPU time and peak memory.
+
 See [SECURITY.md](SECURITY.md) for the security model.
 
 CI (GitHub Actions) runs API lint and tests, the frontend lint, type check and build, and builds the Docker images on every pull request.
