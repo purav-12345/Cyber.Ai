@@ -145,3 +145,9 @@ def test_contradiction_decision_rules_and_metrics():
     res = ce.evaluate(rows, model, "either", 0.7)
     assert res["precision"] == 1.0 and abs(res["recall"] - 2 / 3) < 1e-9
     assert res["shortfall_recall"] == 0.5 and res["flagged_per_100_answers"] == 50.0
+def test_plan_eval_budget_prefix_stops_at_first_misfit():
+    from cyberai_eval.plan_eval import _prefix
+
+    hours = {"a": 10, "b": 50, "c": 5}
+    assert _prefix(["a", "b", "c"], hours, 40) == ["a"]
+    assert _prefix(["a", "c", "b"], hours, 40) == ["a", "c"]
