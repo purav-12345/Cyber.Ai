@@ -20,5 +20,8 @@
     "prefill.false_evidence_rate": {
       "max": 0.01
     }
+  },
+  "coverage-keyword": {
+    "gap_detection.micro.f1": 0.65
   }
 }

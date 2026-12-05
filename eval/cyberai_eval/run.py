@@ -45,16 +45,25 @@ def _git_sha() -> str:
         return "unknown"
 
 
-def run(system_names: list[str], task_names: list[str], split: str) -> dict:
+def run(
+    system_names: list[str],
+    task_names: list[str],
+    split: str,
+    limit_docs: int | None = None,
+    limit_real: int | None = None,
+) -> dict:
+    """``limit_docs`` / ``limit_real`` keep the first N documents of the split (for slow systems)."""
     first, last, controls_per_doc = SPLITS[split]
-    docs = synth.load_corpus(SYNTH_DIR)[first:last]
+    docs = synth.load_corpus(SYNTH_DIR)[first:last][:limit_docs]
     answer_items = answers_mod.load_answers(ANSWERS_PATH)
     heldout_answers = answers_mod.load_answers(HELDOUT_ANSWERS_PATH)
-    real_docs = load_real() if split in ("full", "holdout") else []
+    real_docs = (load_real() if split in ("full", "holdout") else [])[:limit_real]
     report = {
         "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "git_sha": _git_sha(),
-        "split": split,
+        "split": split
+        if limit_docs is None and limit_real is None
+        else f"{split} (first {limit_docs} synthetic, {limit_real} real docs)",
         "python": platform.python_version(),
         "dataset": {
             "synthetic_docs": len(docs),
@@ -172,9 +181,11 @@ def main() -> None:
     parser.add_argument("--tasks", nargs="+", default=list(TASKS), choices=TASKS)
     parser.add_argument("--split", default="full", choices=sorted(SPLITS))
     parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument("--limit-docs", type=int, default=None, help="first N synthetic documents of the split")
+    parser.add_argument("--limit-real", type=int, default=None, help="first N real documents")
     args = parser.parse_args()
 
-    report = run(args.systems, args.tasks, args.split)
+    report = run(args.systems, args.tasks, args.split, args.limit_docs, args.limit_real)
     out = args.out or REPORTS_DIR / f"{args.split}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")

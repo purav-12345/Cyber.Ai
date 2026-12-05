@@ -1,0 +1,127 @@
+"""Assign the kb.py security-term corpus to the 12 knowledge-base domains.
+
+Each term goes to the domain whose profile (keywords and best practices from
+knowledge_base.json) it is most similar to, using the same local embedding
+model as search. Terms with low similarity to every domain, and generic terms
+found by review (such as "cybersecurity"), are kept as "general" and do not
+count towards any domain; OVERRIDES records every manual correction. The result is committed so the assignment is
+reviewable; rerun after changing kb.py:
+
+    python scripts/build_domain_vocabulary.py
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+API = Path(__file__).resolve().parents[1]
+ROOT = API.parent
+sys.path.insert(0, str(API))
+
+from app.services.retrieval import models  # noqa: E402
+from kb import security_terms_corpus  # noqa: E402
+
+MIN_SIMILARITY = 0.70  # below this a term is not specific to any domain
+
+# Corrections from reviewing the embedding assignment by hand (review CSV).
+# None = too generic to indicate one domain.
+OVERRIDES: dict[str, str | None] = {
+    "fire safety": "physical_security",
+    "emergency exits": "physical_security",
+    "crowd management": "physical_security",
+    "environmental controls": "physical_security",
+    "code review": "application_security",
+    "threat modeling": "application_security",
+    "container security": "cloud_security",
+    "shared responsibility model": "cloud_security",
+    "security operations center": "security_monitoring_and_logging",
+    "security event management": "security_monitoring_and_logging",
+    "security information management": "security_monitoring_and_logging",
+    "account lifecycle management": "identity_and_access_management",
+    "user provisioning": "identity_and_access_management",
+    "access reviews": "identity_and_access_management",
+    "directory services": "identity_and_access_management",
+    "directory synchronization": "identity_and_access_management",
+    "session management": "authentication",
+    "account recovery procedures": "authentication",
+    "penetration testing": "vulnerability_management",
+    "security testing": "vulnerability_management",
+    "remediation": "vulnerability_management",
+    "remediation strategies": "vulnerability_management",
+    "zero trust": "network_security",
+    "data lifecycle management": "data_security",
+    "data restoration": "disaster_recovery_and_business_continuity",
+    "business impact analysis": "disaster_recovery_and_business_continuity",
+    "post-disaster analysis": "disaster_recovery_and_business_continuity",
+    "crisis management": "disaster_recovery_and_business_continuity",
+    "root cause analysis": "incident_response",
+    "risk assessment": "compliance",
+    "risk assessments": "compliance",
+    "third-party risk management": "compliance",
+    "third party assessment": "compliance",
+    "ccpa": "compliance",
+    "pci dss": "compliance",
+    "sox": "compliance",
+    "governance": "compliance",
+    "information governance": "compliance",
+    "openid connect": "authentication",
+    "cybersecurity": None,
+    "endpoint security": None,
+    "device security": None,
+    "security metrics": None,
+    "security standards": None,
+    "security technology": None,
+    "security training": None,
+    "security policies": None,
+    "security assessments": None,
+    "mobile device management": None,
+    "asset management": None,
+    "resource management": None,
+    "threat intelligence": None,
+    "testing and exercises": None,
+}
+
+
+def main() -> None:
+    kb = json.loads((ROOT / "knowledge_base.json").read_text())["domains"]
+    domains = list(kb)
+    profiles = {d: [d.replace("_", " ")] + kb[d]["keywords"] + kb[d]["best_practices"] for d in domains}
+    terms = sorted({" ".join(t.split()).lower() for t in security_terms_corpus if t.strip()})
+    term_vecs = models.embed_passages(terms)
+    scores = np.zeros((len(terms), len(domains)), dtype=np.float32)
+    for j, d in enumerate(domains):
+        prof = models.embed_passages(profiles[d])
+        # mean of the three closest profile phrases: robust to one odd keyword
+        sims = term_vecs @ prof.T
+        scores[:, j] = np.sort(sims, axis=1)[:, -3:].mean(axis=1)
+    out = {d: {"keywords": kb[d]["keywords"], "best_practices": kb[d]["best_practices"], "terms": []} for d in domains}
+    general, rows = [], []
+    for i, term in enumerate(terms):
+        order = np.argsort(-scores[i])
+        best, second = float(scores[i, order[0]]), float(scores[i, order[1]])
+        domain = OVERRIDES[term] if term in OVERRIDES else (domains[order[0]] if best >= MIN_SIMILARITY else None)
+        if domain is None:
+            general.append(term)
+            domain = "general"
+        else:
+            out[domain]["terms"].append(term)
+        rows.append(f"{term},{domain},{domains[order[0]]},{best:.3f},{domains[order[1]]},{second:.3f}")
+    data = {
+        "_note": "Generated by scripts/build_domain_vocabulary.py from knowledge_base.json and kb.py. "
+        "Reviewed by hand; see domain_vocabulary_review.csv.",
+        "domains": out,
+        "general": general,
+    }
+    (API / "app" / "data" / "domain_vocabulary.json").write_text(json.dumps(data, indent=1) + "\n")
+    (API / "app" / "data" / "domain_vocabulary_review.csv").write_text(
+        "term,assigned,best_domain,best_score,second_domain,second_score\n" + "\n".join(rows) + "\n"
+    )
+    print({d: len(v["terms"]) for d, v in out.items()}, "general", len(general), "total", len(terms))
+
+
+if __name__ == "__main__":
+    main()
