@@ -30,6 +30,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
+from fnmatch import fnmatchcase
 from functools import lru_cache
 from pathlib import Path
 from xml.etree import ElementTree
@@ -389,9 +390,15 @@ def version_affected(cpe: dict, version: str | None) -> bool:
     return True
 
 
+def _cpe_in(pair: str, product: Product) -> bool:
+    """Exact ``vendor:product`` or a glob such as ``zyxel:*`` (vendors with one CPE product per device model)."""
+    return pair in product.cpe or any("*" in c and fnmatchcase(pair, c) for c in product.cpe)
+
+
 def cpe_match(record: dict, product: Product, version: str | None = None) -> bool:
     return any(
-        f"{c['vendor']}:{c['product']}" in product.cpe and version_affected(c, version) for c in record.get("cpes", [])
+        _cpe_in(f"{c['vendor']}:{c['product']}", product) and version_affected(c, version)
+        for c in record.get("cpes", [])
     )
 
 

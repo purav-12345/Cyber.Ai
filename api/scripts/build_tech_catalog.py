@@ -169,7 +169,7 @@ P = [
         "Microsoft Defender",
         "security",
         [r"microsoft defender", r"windows defender", r"defender for endpoint"],
-        ["microsoft:defender", "microsoft:malware_protection_engine"],
+        ["microsoft:defender*", "microsoft:malware_protection_engine"],
         ("Microsoft", r"Defender|Malware Protection Engine"),
     ),
     (
@@ -399,7 +399,7 @@ P = [
         "SonicWall firewalls / SMA",
         "network",
         [r"sonic ?wall"],
-        ["sonicwall:sonicos", "sonicwall:sma_100_firmware", "sonicwall:sma1000_firmware"],
+        ["sonicwall:sonicos", "sonicwall:sma*"],
         ("SonicWall", r".*"),
     ),
     (
@@ -407,7 +407,7 @@ P = [
         "Check Point Quantum Security Gateway",
         "network",
         [r"check ?point"],
-        ["checkpoint:quantum_security_gateway"],
+        ["checkpoint:quantum_security_gateway", "checkpoint:gaia_os", "checkpoint:quantum_security_management"],
         ("Check Point", r".*"),
     ),
     (
@@ -438,7 +438,7 @@ P = [
         ["watchguard:fireware"],
         ("WatchGuard", r".*"),
     ),
-    ("zyxel", "Zyxel firewalls", "network", [r"zyxel"], [], ("Zyxel", r".*")),
+    ("zyxel", "Zyxel network devices", "network", [r"zyxel"], ["zyxel:*"], ("Zyxel", r".*")),
     (
         "mikrotik",
         "MikroTik RouterOS",
@@ -447,7 +447,7 @@ P = [
         ["mikrotik:routeros"],
         ("MikroTik", r"RouterOS"),
     ),
-    ("ubiquiti", "Ubiquiti UniFi", "network", [r"ubiquiti", r"unifi"], [], ("Ubiquiti", r".*")),
+    ("ubiquiti", "Ubiquiti UniFi", "network", [r"ubiquiti", r"unifi"], ["ui:unifi*"], ("Ubiquiti", r".*")),
     (
         "openvpn",
         "OpenVPN",
@@ -488,7 +488,7 @@ P = [
         "Veeam Backup & Replication",
         "backup",
         [r"veeam"],
-        ["veeam:backup_\\&_replication", "veeam:backup_and_replication"],
+        ["veeam:veeam_backup_\\&_replication", "veeam:backup_\\&_replication"],
         ("Veeam", r".*"),
     ),
     (
@@ -507,7 +507,13 @@ P = [
         "Atlassian Jira",
         "app",
         [r"\bjira\b"],
-        ["atlassian:jira", "atlassian:jira_data_center", "atlassian:jira_server", "atlassian:jira_service_management"],
+        [
+            "atlassian:jira",
+            "atlassian:jira_data_center",
+            "atlassian:jira_server",
+            "atlassian:jira_service_management",
+            "atlassian:jira_service_desk",
+        ],
         ("Atlassian", r"Jira"),
     ),
     (
@@ -523,7 +529,7 @@ P = [
         "Atlassian Bitbucket",
         "dev",
         [r"bitbucket"],
-        ["atlassian:bitbucket", "atlassian:bitbucket_data_center"],
+        ["atlassian:bitbucket", "atlassian:bitbucket_data_center", "atlassian:bitbucket_server"],
         ("Atlassian", r"Bitbucket"),
     ),
     ("gitlab", "GitLab", "dev", [r"gitlab"], ["gitlab:gitlab"], ("GitLab", r".*")),
@@ -531,7 +537,7 @@ P = [
     ("jenkins", "Jenkins", "dev", [r"jenkins"], ["jenkins:jenkins"], ("Jenkins", r".*")),
     ("teamcity", "JetBrains TeamCity", "dev", [r"teamcity"], ["jetbrains:teamcity"], ("JetBrains", r"TeamCity")),
     ("servicenow", "ServiceNow", "saas", [r"servicenow"], ["servicenow:servicenow"], ("ServiceNow", r".*")),
-    ("zoom", "Zoom", "app", [r"\bzoom\b"], ["zoom:workplace", "zoom:meetings", "zoom:zoom"], ("Zoom", r".*")),
+    ("zoom", "Zoom", "app", [r"\bzoom\b"], ["zoom:workplace*", "zoom:rooms", "zoom:meetings"], ("Zoom", r".*")),
     ("slack", "Slack", "saas", [r"\bslack\b"], ["slack:slack"], None),
     ("google-workspace", "Google Workspace", "saas", [r"google workspace", r"g ?suite", r"gmail"], [], None),
     ("salesforce", "Salesforce", "saas", [r"salesforce"], ["salesforce:tableau_server"], None),
@@ -590,7 +596,14 @@ P = [
         ],
         ("SolarWinds", r".*"),
     ),
-    ("manageengine", "Zoho ManageEngine", "itsm", [r"manageengine"], [], ("Zoho", r"ManageEngine")),
+    (
+        "manageengine",
+        "Zoho ManageEngine",
+        "itsm",
+        [r"manageengine"],
+        ["zohocorp:manageengine*"],
+        ("Zoho", r"ManageEngine"),
+    ),
     ("kaseya", "Kaseya VSA", "rmm", [r"kaseya"], ["kaseya:vsa"], ("Kaseya", r".*")),
     ("nable", "N-able N-central", "rmm", [r"n-?able", r"n-central"], ["n-able:n-central"], ("N-able", r".*")),
     ("prtg", "Paessler PRTG", "monitoring", [r"\bprtg\b"], ["paessler:prtg_network_monitor"], ("Paessler", r".*")),
@@ -614,7 +627,7 @@ P = [
         ["trendmicro:apex_one"],
         ("Trend Micro", r".*"),
     ),
-    ("okta", "Okta", "identity", [r"\bokta\b"], ["okta:verify", "okta:workflows"], None),
+    ("okta", "Okta", "identity", [r"\bokta\b"], ["okta:verify", "okta:workflows", "okta:access_gateway"], None),
     ("duo", "Cisco Duo", "identity", [r"\bduo\b(?: security| mfa)?"], [], None),
     (
         "papercut",
@@ -753,9 +766,11 @@ def build() -> dict:
 
 
 def check(catalog: dict, nvd: list[dict], kev: list[dict]) -> None:
+    from fnmatch import fnmatchcase
+
     pairs = {f"{c['vendor']}:{c['product']}" for v in nvd for c in v["cpes"]}
     for p in catalog["products"]:
-        missing = [c for c in p["cpe"] if c not in pairs]
+        missing = [c for c in p["cpe"] if not any(fnmatchcase(x, c) for x in pairs)]
         hits = [
             k["cveID"]
             for k in kev

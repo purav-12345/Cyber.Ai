@@ -294,7 +294,7 @@
     "defender for endpoint"
    ],
    "cpe": [
-    "microsoft:defender",
+    "microsoft:defender*",
     "microsoft:malware_protection_engine"
    ],
    "kev": {
@@ -802,8 +802,7 @@
    ],
    "cpe": [
     "sonicwall:sonicos",
-    "sonicwall:sma_100_firmware",
-    "sonicwall:sma1000_firmware"
+    "sonicwall:sma*"
    ],
    "kev": {
     "vendor": "SonicWall",
@@ -818,7 +817,9 @@
     "check ?point"
    ],
    "cpe": [
-    "checkpoint:quantum_security_gateway"
+    "checkpoint:quantum_security_gateway",
+    "checkpoint:gaia_os",
+    "checkpoint:quantum_security_management"
    ],
    "kev": {
     "vendor": "Check Point",
@@ -877,12 +878,14 @@
   },
   {
    "id": "zyxel",
-   "name": "Zyxel firewalls",
+   "name": "Zyxel network devices",
    "category": "network",
    "aliases": [
     "zyxel"
    ],
-   "cpe": [],
+   "cpe": [
+    "zyxel:*"
+   ],
    "kev": {
     "vendor": "Zyxel",
     "product": ".*"
@@ -912,7 +915,9 @@
     "ubiquiti",
     "unifi"
    ],
-   "cpe": [],
+   "cpe": [
+    "ui:unifi*"
+   ],
    "kev": {
     "vendor": "Ubiquiti",
     "product": ".*"
@@ -1012,8 +1017,8 @@
     "veeam"
    ],
    "cpe": [
-    "veeam:backup_\\&_replication",
-    "veeam:backup_and_replication"
+    "veeam:veeam_backup_\\&_replication",
+    "veeam:backup_\\&_replication"
    ],
    "kev": {
     "vendor": "Veeam",
@@ -1080,7 +1085,8 @@
     "atlassian:jira",
     "atlassian:jira_data_center",
     "atlassian:jira_server",
-    "atlassian:jira_service_management"
+    "atlassian:jira_service_management",
+    "atlassian:jira_service_desk"
    ],
    "kev": {
     "vendor": "Atlassian",
@@ -1113,7 +1119,8 @@
    ],
    "cpe": [
     "atlassian:bitbucket",
-    "atlassian:bitbucket_data_center"
+    "atlassian:bitbucket_data_center",
+    "atlassian:bitbucket_server"
    ],
    "kev": {
     "vendor": "Atlassian",
@@ -1203,9 +1210,9 @@
     "\\bzoom\\b"
    ],
    "cpe": [
-    "zoom:workplace",
-    "zoom:meetings",
-    "zoom:zoom"
+    "zoom:workplace*",
+    "zoom:rooms",
+    "zoom:meetings"
    ],
    "kev": {
     "vendor": "Zoom",
@@ -1378,7 +1385,9 @@
    "aliases": [
     "manageengine"
    ],
-   "cpe": [],
+   "cpe": [
+    "zohocorp:manageengine*"
+   ],
    "kev": {
     "vendor": "Zoho",
     "product": "ManageEngine"
@@ -1528,7 +1537,8 @@
    ],
    "cpe": [
     "okta:verify",
-    "okta:workflows"
+    "okta:workflows",
+    "okta:access_gateway"
    ],
    "kev": null
   },

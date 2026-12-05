@@ -171,3 +171,9 @@ def test_catalog_is_valid():
     cat = intel.catalog()
     assert len(cat) > 100
     assert all(p.cpe or p.kev_vendor or p.category in {"saas", "cloud", "endpoint", "identity"} for p in cat.values())
+
+
+def test_cpe_globs_cover_per_model_firmware():
+    zyxel = intel.catalog()["zyxel"]
+    assert intel.cpe_match({"cpes": [_cpe("zyxel", "usg_flex_100_firmware")]}, zyxel)
+    assert not intel.cpe_match({"cpes": [_cpe("zyxelx", "usg")]}, zyxel)
