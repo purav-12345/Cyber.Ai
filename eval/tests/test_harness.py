@@ -160,6 +160,8 @@ def test_intel_matching_metrics():
     vol = ie.volume([{"doc_id": "s", "stack": [{"product_id": "jira"}]}], kev, {r["cve"]: r for r in nvd},
                     date(2026, 1, 1), date(2026, 1, 14), min_cvss=7.0)  # fmt: skip
     assert vol["stacks"][0]["nvd_per_week"] == 0.5 and vol["stacks"][0]["kev_per_week"] == 0.0
+
+
 def test_contradiction_decision_rules_and_metrics():
     from cyberai_eval import contradiction_eval as ce
 
@@ -176,6 +178,8 @@ def test_contradiction_decision_rules_and_metrics():
     res = ce.evaluate(rows, model, "either", 0.7)
     assert res["precision"] == 1.0 and abs(res["recall"] - 2 / 3) < 1e-9
     assert res["shortfall_recall"] == 0.5 and res["flagged_per_100_answers"] == 50.0
+
+
 def test_plan_eval_budget_prefix_stops_at_first_misfit():
     from cyberai_eval.plan_eval import _prefix
 
