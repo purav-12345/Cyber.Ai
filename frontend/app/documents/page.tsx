@@ -1,0 +1,212 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { UserButton } from "@clerk/nextjs";
+import { isAxiosError } from "axios";
+import { FileText, Loader2, Search, Trash2, Upload } from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useApi } from "@/lib/api";
+
+type DocumentInfo = {
+  id: string;
+  filename: string;
+  pages: number | null;
+  characters: number;
+  parser: string;
+  created_at: string;
+};
+
+type Citation = {
+  chunk_id: string;
+  document: string;
+  page: number | null;
+  section: string;
+  quote: string;
+};
+
+type Answer = { answer: string; mode: "llm" | "extractive" | "none"; citations: Citation[] };
+
+function errorMessage(error: unknown): string {
+  if (isAxiosError(error)) {
+    const detail = error.response?.data?.detail;
+    if (typeof detail === "string") return detail;
+    if (error.response?.status === 429) return "Too many requests, please wait a moment.";
+  }
+  return "Something went wrong. Please try again.";
+}
+
+export default function DocumentsPage() {
+  const api = useApi();
+  const [documents, setDocuments] = useState<DocumentInfo[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [question, setQuestion] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [answer, setAnswer] = useState<Answer | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      const { data } = await api.get<{ documents: DocumentInfo[] }>("/documents");
+      setDocuments(data.documents);
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  }, [api]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  async function upload(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setUploading(true);
+    setError(null);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      await api.post("/upload", form);
+      await refresh();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function remove(id: string) {
+    setError(null);
+    try {
+      await api.delete(`/documents/${id}`);
+      await refresh();
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  }
+
+  async function ask(event: React.FormEvent) {
+    event.preventDefault();
+    if (question.trim().length < 2) return;
+    setAsking(true);
+    setError(null);
+    try {
+      const { data } = await api.post<Answer>("/ask", { question });
+      setAnswer(data);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setAsking(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <header className="flex items-center justify-between border-b bg-white px-6 py-4">
+        <h1 className="text-xl font-semibold">Policy documents</h1>
+        <UserButton />
+      </header>
+
+      <main className="mx-auto grid max-w-6xl gap-8 px-6 py-8 md:grid-cols-5">
+        <section className="md:col-span-2" aria-labelledby="documents-heading">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 id="documents-heading" className="text-lg font-medium">
+              Your documents
+            </h2>
+            <Button asChild variant="outline" size="sm" disabled={uploading}>
+              <label className="cursor-pointer">
+                {uploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
+                Upload
+                <input
+                  type="file"
+                  className="sr-only"
+                  accept=".pdf,.docx,.txt,.png,.jpg,.jpeg"
+                  onChange={upload}
+                  disabled={uploading}
+                />
+              </label>
+            </Button>
+          </div>
+          {documents.length === 0 ? (
+            <p className="text-sm text-slate-500">
+              Upload your security policies (PDF, Word, text or scanned images) to search them and get cited answers.
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {documents.map((doc) => (
+                <li key={doc.id} className="flex items-center gap-3 rounded-md border bg-white p-3">
+                  <FileText className="h-5 w-5 shrink-0 text-slate-400" aria-hidden />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{doc.filename}</p>
+                    <p className="text-xs text-slate-500">
+                      {doc.pages ? `${doc.pages} pages · ` : ""}
+                      {new Date(doc.created_at).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <Button variant="ghost" size="icon" aria-label={`Delete ${doc.filename}`} onClick={() => remove(doc.id)}>
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="md:col-span-3" aria-labelledby="ask-heading">
+          <h2 id="ask-heading" className="mb-4 text-lg font-medium">
+            Ask your documents
+          </h2>
+          <form onSubmit={ask} className="flex gap-2">
+            <Input
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              placeholder="e.g. Who must be notified when an incident is suspected?"
+              aria-label="Question"
+              maxLength={1000}
+            />
+            <Button type="submit" disabled={asking || documents.length === 0}>
+              {asking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+              <span className="ml-2">Ask</span>
+            </Button>
+          </form>
+
+          {error && (
+            <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              {error}
+            </p>
+          )}
+
+          {answer && (
+            <div className="mt-6 space-y-4">
+              {answer.mode === "llm" && <p className="whitespace-pre-wrap rounded-md bg-white p-4 shadow-sm">{answer.answer}</p>}
+              {answer.mode === "none" && <p className="text-sm text-slate-500">{answer.answer}</p>}
+              {answer.citations.length > 0 && (
+                <div>
+                  <h3 className="mb-2 text-sm font-medium text-slate-600">
+                    {answer.mode === "llm" ? "Sources" : "Most relevant passages"}
+                  </h3>
+                  <ol className="space-y-3">
+                    {answer.citations.map((c, i) => (
+                      <li key={c.chunk_id} className="rounded-md border bg-white p-3">
+                        <div className="mb-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                          <Badge variant="secondary">[{i + 1}]</Badge>
+                          <span className="font-medium text-slate-700">{c.document}</span>
+                          {c.page && <span>page {c.page}</span>}
+                          {c.section && <span className="truncate">· {c.section}</span>}
+                        </div>
+                        <blockquote className="text-sm text-slate-800">{c.quote}</blockquote>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      </main>
+    </div>
+  );
+}
