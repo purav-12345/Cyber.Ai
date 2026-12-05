@@ -97,3 +97,19 @@ The templated set (864 answers) is the development set. The 118 hand-written ans
 On the development set the rules, the LLM and the cascade all reach 1.000 follow-up accuracy; the LLM alone scores 0.866 label accuracy there (rules and cascade 1.000). The cascade sends 5.6% of templated answers and 52.5% of free-form answers to the LLM.
 
 Caveat: the held-out answers were written by the same author as the rules (with obviously fitted patterns removed afterwards), so they are a weaker test than answers collected from real respondents.
+
+## Feature 2: questionnaire pre-filled from policies
+
+`python -m cyberai_eval.run --systems prefill-bm25-rules --tasks prefill --split holdout`. Results are in `reports/prefill-holdout-*.json`.
+
+For each held-out synthetic policy, every one of the 48 controls is pre-filled from the policy. The draft is compared with the control's true state in that policy (full = yes, partial = partial, absent or omitted = no). An **omitted** control is never mentioned in the policy, so any draft for it is false evidence. The thresholds were tuned on the `ci` split (documents 0-59) to draft as much as possible while keeping false evidence at or below 1%. The held-out documents (60-299) were not used for tuning.
+
+| Search (rules grader) | Documents | Drafted | Draft accuracy | False evidence (omitted controls drafted) | Questions left (of 48) | Accuracy if the user answers the rest | Time per document |
+|---|---|---|---|---|---|---|---|
+| BM25 | 240 | 16.0% | 80.7% | 0.85% | 40.3 | 96.9% | 7 ms |
+| BM25 | first 80 | 15.2% | 81.8% | 0.58% | 40.7 | 97.2% | 14 ms |
+| Hybrid + reranker (default with dense models) | first 80 | 23.9% | 77.8% | 0.83% | 36.5 | 94.7% | 51 s |
+
+- **Draft accuracy by true state (hybrid).** Full 95.3% (653 drafts), absent 45.5% (165), partial 18.0% (89). With BM25, partial is 0% (31 drafts on the first 80). Drafts are reliable when the policy states a control is in place. They are weak when the policy limits or rules out a control, which the rules grader tends to read as "yes".
+- **Assumptions.** "Accuracy if the user answers the rest" assumes the user answers the remaining questions correctly and confirms drafts without editing them. In practice, the user reviews every draft before it is stored (`POST /prefill/accept`), so this is a lower bound for a careful user.
+- **Hybrid run.** It covers only the first 80 held-out documents, because it took 68 minutes on a shared 4-core CPU. That time includes indexing each document with the embedding model. The cascade grader (rules, then the local LLM) was not measured on the held-out split.
