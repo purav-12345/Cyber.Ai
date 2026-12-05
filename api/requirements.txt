@@ -19,6 +19,6 @@ neo4j==6.4.1
 # Feature 10: NLI contradiction model, run with the same ONNX runtime as fastembed
 onnxruntime==1.32.0
 tokenizers==0.23.3
-huggingface-hub==2.6.0
+huggingface-hub==1.33.0  # fastembed 0.9.1 needs <2.0
 # Feature 12: read-only AWS checks (List/Get/Describe calls, free)
 boto3==1.44.19
