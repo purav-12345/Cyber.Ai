@@ -387,9 +387,12 @@ def test_telemetry_eval_report():
         "stages": {"llm.grade": {"calls": 3, "p50_ms": 4000.0, "p95_ms": 6000.0, "errors": 1}},
     }
     off = {**arm, "per_assessment_mean": {**mean, "cpu_seconds": 30.0}}
-    md = te.to_markdown({"on": arm, "off": off, "prices": [0.05]})
+    md = te.to_markdown({"on": arm, "off": off, "prices": [0.05], "span_cost": {"off": 10.0, "on": 60.0}})
     assert "| llm.grade | 3 | 4000 ms | 6000 ms | 1 |" in md and "| /answer | 10 | 12 ms | 1,500 ms |" in md
     assert "$0.0005 per assessment ($0.0003 of it in the model)" in md and "(+20.0%)" in md
+    assert "0.01 s for the 120 spans of an assessment (0.017% of its CPU)" in md
+
+
 def test_contradiction_decision_rules_and_metrics():
     from cyberai_eval import contradiction_eval as ce
 
@@ -406,6 +409,8 @@ def test_contradiction_decision_rules_and_metrics():
     res = ce.evaluate(rows, model, "either", 0.7)
     assert res["precision"] == 1.0 and abs(res["recall"] - 2 / 3) < 1e-9
     assert res["shortfall_recall"] == 0.5 and res["flagged_per_100_answers"] == 50.0
+
+
 def test_plan_eval_budget_prefix_stops_at_first_misfit():
     from cyberai_eval.plan_eval import _prefix
 
