@@ -65,3 +65,63 @@ class Chunk(Base):
     page: Mapped[int | None] = mapped_column(Integer, nullable=True)
     section_encrypted: Mapped[bytes] = mapped_column(LargeBinary)
     embedding: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+
+
+class Framework(Base):
+    """A compliance framework (NIST CSF 2.0, ISO/IEC 27001:2022, CIS Controls v8, SOC 2)."""
+
+    __tablename__ = "frameworks"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    unit: Mapped[str] = mapped_column(String(32))
+    url: Mapped[str] = mapped_column(String(300))
+    source_note: Mapped[str] = mapped_column(String(500))
+
+
+class FrameworkRequirement(Base):
+    """One requirement of a framework (a CSF subcategory, an Annex A control, a CIS safeguard, a SOC 2 criterion)."""
+
+    __tablename__ = "framework_requirements"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)  # "<framework>:<ref>"
+    framework_id: Mapped[str] = mapped_column(String(32), ForeignKey("frameworks.id"), index=True)
+    ref: Mapped[str] = mapped_column(String(32))
+    title: Mapped[str] = mapped_column(String(500))
+    group: Mapped[str] = mapped_column(String(200))
+    ordinal: Mapped[int] = mapped_column(Integer)
+
+
+class Control(Base):
+    """A Cyber.AI control: one question that can satisfy requirements in several frameworks."""
+
+    __tablename__ = "controls"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    domain: Mapped[str] = mapped_column(String(64), index=True)
+    title: Mapped[str] = mapped_column(String(300))
+    question: Mapped[str] = mapped_column(String(500))
+    ordinal: Mapped[int] = mapped_column(Integer)
+
+
+class ControlMapping(Base):
+    __tablename__ = "control_mappings"
+
+    control_id: Mapped[str] = mapped_column(String(32), ForeignKey("controls.id"), primary_key=True)
+    requirement_id: Mapped[str] = mapped_column(String(64), ForeignKey("framework_requirements.id"), primary_key=True)
+
+
+class ControlResponse(Base):
+    """A graded questionnaire answer for one control. The latest per tenant and control counts."""
+
+    __tablename__ = "control_responses"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    tenant_id: Mapped[str] = mapped_column(String(128), index=True)
+    control_id: Mapped[str] = mapped_column(String(32), ForeignKey("controls.id"), index=True)
+    answer_encrypted: Mapped[bytes] = mapped_column(LargeBinary)
+    label: Mapped[str] = mapped_column(String(16))
+    maturity: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    confidence: Mapped[float] = mapped_column(Float)
+    method: Mapped[str] = mapped_column(String(16))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)

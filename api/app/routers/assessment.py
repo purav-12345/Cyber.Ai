@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import csv
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.auth import Principal
-from app.data.questions import sorted_questions
 from app.ratelimit import rate_limit
-from app.services import grading, knowledge, llm, uploads
+from app.services import controls, grading, knowledge, llm, uploads
 
 router = APIRouter(tags=["assessment"], dependencies=[Depends(rate_limit)])
 
@@ -27,6 +26,7 @@ _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 class AnswerRequest(BaseModel):
     question: str = Field(max_length=2000)
     answer: str = Field(max_length=10000)
+    control_id: str | None = Field(default=None, max_length=32, description="Store the graded answer for this control")
 
 
 class SaveResultsRequest(BaseModel):
@@ -40,7 +40,14 @@ def csv_safe(value: str) -> str:
 
 @router.get("/questions")
 async def get_questions() -> dict:
-    return {"questions": sorted_questions()}
+    """The questionnaire: one question per control in the library, grouped by domain."""
+    titles = {d["id"]: d["title"] for d in controls.library()["domains"]}
+    return {
+        "questions": [
+            {"id": c["id"], "topic": titles[c["domain"]], "domain": c["domain"], "question": c["question"]}
+            for c in controls.controls()
+        ]
+    }
 
 
 @router.post("/answer")
@@ -49,6 +56,11 @@ async def process_answer(request: AnswerRequest, principal: Principal = Depends(
     hits = knowledge.search(principal.tenant_id, request.question, k=3)
     context = "\n\n".join(h.chunk.text for h in hits) or None
     result = grading.grade(request.question, request.answer, context=context)
+    if request.control_id:
+        try:
+            controls.record_response(principal.tenant_id, request.control_id, request.answer, result)
+        except controls.UnknownControl as exc:
+            raise HTTPException(status_code=404, detail="Unknown control") from exc
     body = {"grade": result.to_dict(), "evidence": [h.chunk.citation() for h in hits]}
     if not result.needs_follow_up:
         return {**body, "message": "Positive response received"}

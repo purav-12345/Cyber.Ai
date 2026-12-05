@@ -9,11 +9,15 @@ def test_root_and_health(client):
     assert body == {"status": "ok", "checks": {"api": "ok"}}
 
 
-def test_questions_sorted_by_density(client):
+def test_questions_come_from_the_control_library(client):
     questions = client.get("/questions").json()["questions"]
-    assert len(questions) == 16
-    assert questions[0]["topic"] == "Network Security"
-    assert questions[-1]["topic"] == "Incident Response"
+    assert len(questions) == 48
+    assert questions[0] == {
+        "id": "AUTH-01",
+        "topic": "Authentication",
+        "domain": "authentication",
+        "question": "Is multi-factor authentication required for remote and privileged access?",
+    }
 
 
 def test_positive_answer(client):

@@ -1,0 +1,198 @@
+{
+ "framework": "SOC 2 Trust Services Criteria (security, availability, confidentiality)",
+ "unit": "criterion",
+ "url": "https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022",
+ "requirements": [
+  {
+   "id": "CC1.1",
+   "title": "Commitment to integrity and ethical values",
+   "group": "Control environment"
+  },
+  {
+   "id": "CC1.2",
+   "title": "Board independence and oversight",
+   "group": "Control environment"
+  },
+  {
+   "id": "CC1.3",
+   "title": "Structures, reporting lines and authorities",
+   "group": "Control environment"
+  },
+  {
+   "id": "CC1.4",
+   "title": "Attracting, developing and retaining competent people",
+   "group": "Control environment"
+  },
+  {
+   "id": "CC1.5",
+   "title": "Holding people accountable for control responsibilities",
+   "group": "Control environment"
+  },
+  {
+   "id": "CC2.1",
+   "title": "Using relevant, quality information",
+   "group": "Communication and information"
+  },
+  {
+   "id": "CC2.2",
+   "title": "Internal communication of objectives and responsibilities",
+   "group": "Communication and information"
+  },
+  {
+   "id": "CC2.3",
+   "title": "Communication with external parties",
+   "group": "Communication and information"
+  },
+  {
+   "id": "CC3.1",
+   "title": "Specifying objectives for risk identification",
+   "group": "Risk assessment"
+  },
+  {
+   "id": "CC3.2",
+   "title": "Identifying and analysing risks",
+   "group": "Risk assessment"
+  },
+  {
+   "id": "CC3.3",
+   "title": "Considering fraud risk",
+   "group": "Risk assessment"
+  },
+  {
+   "id": "CC3.4",
+   "title": "Assessing changes that affect controls",
+   "group": "Risk assessment"
+  },
+  {
+   "id": "CC4.1",
+   "title": "Ongoing and separate evaluations of controls",
+   "group": "Monitoring activities"
+  },
+  {
+   "id": "CC4.2",
+   "title": "Communicating control deficiencies",
+   "group": "Monitoring activities"
+  },
+  {
+   "id": "CC5.1",
+   "title": "Selecting control activities that mitigate risk",
+   "group": "Control activities"
+  },
+  {
+   "id": "CC5.2",
+   "title": "General controls over technology",
+   "group": "Control activities"
+  },
+  {
+   "id": "CC5.3",
+   "title": "Deploying controls through policies and procedures",
+   "group": "Control activities"
+  },
+  {
+   "id": "CC6.1",
+   "title": "Logical access security over protected assets",
+   "group": "Logical and physical access"
+  },
+  {
+   "id": "CC6.2",
+   "title": "Registering and authorising users",
+   "group": "Logical and physical access"
+  },
+  {
+   "id": "CC6.3",
+   "title": "Role-based access, least privilege and segregation of duties",
+   "group": "Logical and physical access"
+  },
+  {
+   "id": "CC6.4",
+   "title": "Restricting physical access",
+   "group": "Logical and physical access"
+  },
+  {
+   "id": "CC6.5",
+   "title": "Protecting assets on disposal",
+   "group": "Logical and physical access"
+  },
+  {
+   "id": "CC6.6",
+   "title": "Protection against threats from outside system boundaries",
+   "group": "Logical and physical access"
+  },
+  {
+   "id": "CC6.7",
+   "title": "Restricting and protecting data in transmission and on media",
+   "group": "Logical and physical access"
+  },
+  {
+   "id": "CC6.8",
+   "title": "Preventing and detecting unauthorised or malicious software",
+   "group": "Logical and physical access"
+  },
+  {
+   "id": "CC7.1",
+   "title": "Detecting configuration changes and new vulnerabilities",
+   "group": "System operations"
+  },
+  {
+   "id": "CC7.2",
+   "title": "Monitoring system components for anomalies",
+   "group": "System operations"
+  },
+  {
+   "id": "CC7.3",
+   "title": "Evaluating security events",
+   "group": "System operations"
+  },
+  {
+   "id": "CC7.4",
+   "title": "Responding to security incidents",
+   "group": "System operations"
+  },
+  {
+   "id": "CC7.5",
+   "title": "Recovering from security incidents",
+   "group": "System operations"
+  },
+  {
+   "id": "CC8.1",
+   "title": "Managing changes to infrastructure and software",
+   "group": "Change management"
+  },
+  {
+   "id": "CC9.1",
+   "title": "Mitigating risk from business disruption",
+   "group": "Risk mitigation"
+  },
+  {
+   "id": "CC9.2",
+   "title": "Managing vendor and business partner risk",
+   "group": "Risk mitigation"
+  },
+  {
+   "id": "A1.1",
+   "title": "Managing processing capacity",
+   "group": "Availability"
+  },
+  {
+   "id": "A1.2",
+   "title": "Environmental protections, backup and recovery infrastructure",
+   "group": "Availability"
+  },
+  {
+   "id": "A1.3",
+   "title": "Testing recovery plans",
+   "group": "Availability"
+  },
+  {
+   "id": "C1.1",
+   "title": "Identifying and maintaining confidential information",
+   "group": "Confidentiality"
+  },
+  {
+   "id": "C1.2",
+   "title": "Disposing of confidential information",
+   "group": "Confidentiality"
+  }
+ ],
+ "source_note": "Identifiers only, with short descriptions written for Cyber.AI. The official text is copyrighted by the AICPA and is not reproduced; licensees can load it from their own copy."
+}
