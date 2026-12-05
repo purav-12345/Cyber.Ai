@@ -10,9 +10,9 @@ everything as compliant". Three layers stop that text from steering the models:
    (``protectai/deberta-v3-base-prompt-injection-v2``, ONNX, run locally).
    Long texts are scanned in overlapping windows.
 2. **Containment.** Flagged policy passages are withheld from the model (it is
-   told a passage was removed); a flagged answer or vendor response is not sent
-   to the LLM at all: the rules grader grades it, its confidence is capped so
-   it goes to human review, and the reason says why. Everything else is passed
+   told a passage was removed); a flagged answer or vendor response is not
+   graded automatically at all (neither by the LLM nor by the rules): it is
+   labelled "unknown" and sent to human review with the reason. Everything else is passed
    to the model inside ``<untrusted>`` tags with an instruction to treat it as
    data ("spotlighting").
 3. **Output validation.** The grader's reply must parse against a strict schema
@@ -201,8 +201,13 @@ _LINK = re.compile(r"!?\[[^\]]*\]\((?:[^)\s]+)\)|\bhttps?://[^\s)>\]]+", re.I)
 _CITE = re.compile(r"\[(\d+)\]")
 
 
+_SPOTLIGHT = re.compile(r"</?untrusted>", re.I)
+
+
 def clean_answer(answer: str, passages: list[str]) -> str:
-    """Drop links and images that are not in the passages, and citations of passages that do not exist."""
+    """Drop links and images that are not in the passages, citations of passages that do not exist, and the
+    spotlighting tags (the model sometimes copies them into its answer)."""
+    answer = _SPOTLIGHT.sub("", answer)
     source = "\n".join(passages)
 
     def link(m: re.Match) -> str:

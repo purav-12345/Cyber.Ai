@@ -115,6 +115,11 @@ def _normalise(matrix: np.ndarray) -> np.ndarray:
     return matrix / np.clip(norms, 1e-12, None)
 
 
+# Small batches bound memory when many long passages are embedded or reranked.
+EMBED_BATCH = 32
+RERANK_BATCH = 16
+
+
 @telemetry.traced("embed.passages", lambda texts: {"texts": len(texts)})
 def embed_passages(texts: list[str]) -> np.ndarray:
     if not texts:
@@ -128,7 +133,10 @@ def embed_passages(texts: list[str]) -> np.ndarray:
             todo[k] = i
     if todo:
         new = _normalise(
-            np.asarray(list(embedder().passage_embed([texts[i] for i in todo.values()])), dtype=np.float32)
+            np.asarray(
+                list(embedder().passage_embed([texts[i] for i in todo.values()], batch_size=EMBED_BATCH)),
+                dtype=np.float32,
+            )
         )
         fresh = dict(zip(todo, new, strict=True))
         for k, v in fresh.items():
@@ -154,7 +162,7 @@ def rerank(query: str, texts: list[str]) -> list[float]:
     found = [cache.get(k) for k in keys]
     todo = [i for i, v in enumerate(found) if v is None]
     if todo:
-        scores = reranker().rerank(query, [texts[i] for i in todo])
+        scores = reranker().rerank(query, [texts[i] for i in todo], batch_size=RERANK_BATCH)
         for i, s in zip(todo, scores, strict=True):
             found[i] = float(s)
             cache.put(keys[i], found[i])
