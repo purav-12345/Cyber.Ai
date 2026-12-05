@@ -61,52 +61,52 @@
       "steps": [
         {
           "step": "upload document 1",
-          "seconds": 10.8,
-          "cpu_seconds": 11.93
+          "seconds": 8.32,
+          "cpu_seconds": 9.31
         },
         {
           "step": "upload document 2",
-          "seconds": 0.76,
-          "cpu_seconds": 1.78
+          "seconds": 0.66,
+          "cpu_seconds": 1.6
         },
         {
           "step": "upload document 3",
-          "seconds": 0.46,
-          "cpu_seconds": 1.32
+          "seconds": 0.54,
+          "cpu_seconds": 1.4
         },
         {
           "step": "coverage heat map",
-          "seconds": 15.14,
-          "cpu_seconds": 20.95
+          "seconds": 14.24,
+          "cpu_seconds": 19.6
         },
         {
           "step": "draft answers (prefill)",
-          "seconds": 208.33,
-          "cpu_seconds": 231.94
+          "seconds": 82.99,
+          "cpu_seconds": 249.28
         },
         {
           "step": "coverage heat map again",
-          "seconds": 11.18,
-          "cpu_seconds": 14.81
+          "seconds": 9.66,
+          "cpu_seconds": 12.8
         },
         {
           "step": "upload one more document",
-          "seconds": 0.73,
-          "cpu_seconds": 1.81
+          "seconds": 0.79,
+          "cpu_seconds": 1.91
         },
         {
           "step": "coverage after the new document",
-          "seconds": 16.88,
-          "cpu_seconds": 22.09
+          "seconds": 14.86,
+          "cpu_seconds": 19.58
         },
         {
           "step": "draft answers again",
-          "seconds": 222.86,
-          "cpu_seconds": 247.4
+          "seconds": 82.02,
+          "cpu_seconds": 272.22
         }
       ],
-      "total_seconds": 487.1,
-      "total_cpu_seconds": 554.0,
+      "total_seconds": 214.1,
+      "total_cpu_seconds": 587.7,
       "cache_stats": {
         "passage": {
           "entries": 0,
@@ -143,52 +143,52 @@
       "steps": [
         {
           "step": "upload document 1",
-          "seconds": 9.93,
-          "cpu_seconds": 10.86
+          "seconds": 9.05,
+          "cpu_seconds": 9.99
         },
         {
           "step": "upload document 2",
-          "seconds": 0.7,
-          "cpu_seconds": 1.62
+          "seconds": 0.69,
+          "cpu_seconds": 1.59
         },
         {
           "step": "upload document 3",
-          "seconds": 0.37,
-          "cpu_seconds": 0.93
+          "seconds": 0.35,
+          "cpu_seconds": 0.9
         },
         {
           "step": "coverage heat map",
-          "seconds": 15.51,
-          "cpu_seconds": 21.16
+          "seconds": 13.55,
+          "cpu_seconds": 18.71
         },
         {
           "step": "draft answers (prefill)",
-          "seconds": 222.5,
-          "cpu_seconds": 246.89
+          "seconds": 78.6,
+          "cpu_seconds": 236.13
         },
         {
           "step": "coverage heat map again",
-          "seconds": 10.6,
-          "cpu_seconds": 10.93
+          "seconds": 9.12,
+          "cpu_seconds": 9.47
         },
         {
           "step": "upload one more document",
-          "seconds": 0.75,
-          "cpu_seconds": 1.7
+          "seconds": 0.65,
+          "cpu_seconds": 1.49
         },
         {
           "step": "coverage after the new document",
-          "seconds": 14.65,
-          "cpu_seconds": 16.82
+          "seconds": 14.05,
+          "cpu_seconds": 15.71
         },
         {
           "step": "draft answers again",
-          "seconds": 75.66,
-          "cpu_seconds": 82.5
+          "seconds": 26.98,
+          "cpu_seconds": 89.39
         }
       ],
-      "total_seconds": 350.7,
-      "total_cpu_seconds": 393.4,
+      "total_seconds": 153.0,
+      "total_cpu_seconds": 383.4,
       "cache_stats": {
         "passage": {
           "entries": 730,
@@ -205,11 +205,11 @@
           "hit_rate": 0.5
         },
         "rerank": {
-          "entries": 1050,
+          "entries": 1052,
           "capacity": 50000,
-          "hits": 735,
-          "misses": 1185,
-          "hit_rate": 0.383
+          "hits": 731,
+          "misses": 1189,
+          "hit_rate": 0.381
         },
         "grade": {
           "entries": 28,
@@ -296,5 +296,5 @@
       }
     }
   },
-  "peak_rss_mb_this_process": 119
+  "peak_rss_mb_this_process": 39
 }
