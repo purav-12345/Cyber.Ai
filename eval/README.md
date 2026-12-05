@@ -97,3 +97,17 @@ The templated set (864 answers) is the development set. The 118 hand-written ans
 On the development set the rules, the LLM and the cascade all reach 1.000 follow-up accuracy; the LLM alone scores 0.866 label accuracy there (rules and cascade 1.000). The cascade sends 5.6% of templated answers and 52.5% of free-form answers to the LLM.
 
 Caveat: the held-out answers were written by the same author as the rules (with obviously fitted patterns removed afterwards), so they are a weaker test than answers collected from real respondents.
+
+## Feature 4: adaptive questioning
+
+Task `adaptive`: simulated assessments on synthetic organisations, each answering every asked question truthfully from its document's control states (yes / partial / no). After the stopping rule fires, asked controls keep their answers and the rest are estimated. The result is compared with the full 48-question questionnaire on overall readiness (Spearman ρ across organisations), per-framework readiness (MAE), which domains score below 0.5 (κ, agreement) and every control's label (κ). The model is fitted and the stopping threshold chosen on the tuning split; results are on the 240 held-out organisations (`reports/adaptive.md`).
+
+| System (held-out) | Questions | Readiness ρ | Framework readiness MAE | Domain-gap κ | Control κ |
+|---|---|---|---|---|---|
+| Full questionnaire | 48 | 1.000 | 0.000 | 1.000 | 1.000 |
+| **Adaptive** (default, stop at domain std 0.18) | **24.0 (50% fewer)** | **0.957** | **0.096** | **0.757** | **0.693** |
+| Questionnaire order, same number of questions, same model | 24.0 | 0.934 | 0.133 | 0.752 | 0.659 |
+| Adaptive, stop at 0.15 | 30.4 (37% fewer) | 0.970 | 0.070 | 0.821 | 0.777 |
+| Adaptive, stop at 0.20 | 16.8 (65% fewer) | 0.936 | 0.125 | 0.716 | 0.587 |
+
+The default threshold was chosen as the fewest questions with domain-gap κ ≥ 0.8 on the tuning split; on held-out organisations κ is 0.757, below that target, so use 0.15 when domain-level gap decisions matter more than assessment length. Choosing the next question by information gain beats questionnaire order at short budgets: at 16.8 questions it scores readiness ρ 0.936 vs 0.894 and domain-gap κ 0.716 vs 0.641. With 38 or more questions the two are equivalent. Caveat: the organisations are synthetic, generated from maturity tiers with whole domains sometimes missing, which is close to the model's own assumptions; real answer sets are needed to confirm the reduction.
