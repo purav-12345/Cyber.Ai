@@ -33,7 +33,8 @@ from datetime import UTC, date, datetime, timedelta
 from fnmatch import fnmatchcase
 from functools import lru_cache
 from pathlib import Path
-from xml.etree import ElementTree
+
+from defusedxml import ElementTree
 
 from app.services.risk import vulns
 
@@ -148,8 +149,10 @@ def _write_json(name: str, data) -> None:
 
 
 def _get(url: str, timeout: int = 120) -> bytes:
+    if not url.startswith("https://"):
+        raise ValueError(f"only https feeds are fetched: {url}")
     req = urllib.request.Request(url, headers={"User-Agent": "cyberai-threat-intel"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 - configured https feeds
+    with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310  # nosec B310 - https checked above
         data = r.read(MAX_FEED_BYTES + 1)
     if len(data) > MAX_FEED_BYTES:
         raise ValueError(f"feed larger than {MAX_FEED_BYTES} bytes: {url}")
@@ -216,7 +219,7 @@ def refresh_nvd(days: int = 30, keep_days: int = 120, pause: float = 6.5, api_ke
         req = urllib.request.Request(f"{NVD_API}?{query}", headers={"User-Agent": "cyberai-threat-intel"})
         if api_key:
             req.add_header("apiKey", api_key)
-        with urllib.request.urlopen(req, timeout=180) as r:  # noqa: S310 - fixed https URL
+        with urllib.request.urlopen(req, timeout=180) as r:  # noqa: S310  # nosec B310 - NVD_API is a fixed https URL
             data = json.load(r)
         for v in data["vulnerabilities"]:
             rec = nvd_record(v["cve"])
@@ -247,7 +250,7 @@ def backfill_kev(since: str = "", limit: int = 100, pause: float = 6.5, api_key:
         req = urllib.request.Request(f"{NVD_API}?cveId={cve}", headers={"User-Agent": "cyberai-threat-intel"})
         if api_key:
             req.add_header("apiKey", api_key)
-        with urllib.request.urlopen(req, timeout=60) as r:  # noqa: S310 - fixed https URL
+        with urllib.request.urlopen(req, timeout=60) as r:  # noqa: S310  # nosec B310 - NVD_API is a fixed https URL
             data = json.load(r)
         for v in data.get("vulnerabilities", []):
             rec = nvd_record(v["cve"])
@@ -263,7 +266,7 @@ def parse_advisories(raw: bytes, source: str) -> list[dict]:
     """RSS 2.0 or Atom items: id, title, link, published, summary."""
     if b"<!DOCTYPE" in raw[:2000].upper() or b"<!ENTITY" in raw.upper():
         raise ValueError("feeds with DTDs or entities are refused")
-    root = ElementTree.fromstring(raw)  # noqa: S314 - DTDs and entities refused above
+    root = ElementTree.fromstring(raw)  # defusedxml; DTDs and entities are also refused above
     ns = {"a": "http://www.w3.org/2005/Atom"}
     items = []
     for it in root.iter("item"):
