@@ -18,7 +18,7 @@ class _FakeEmbedder:
         rng = np.random.default_rng(abs(hash(t)) % 2**32)
         return rng.normal(size=8).astype(np.float32)
 
-    def passage_embed(self, texts):
+    def passage_embed(self, texts, batch_size=None):
         self.seen += list(texts)
         return [self._vec(t) for t in texts]
 
@@ -31,7 +31,7 @@ class _FakeReranker:
     def __init__(self):
         self.pairs = 0
 
-    def rerank(self, query, texts):
+    def rerank(self, query, texts, batch_size=None):
         self.pairs += len(texts)
         return [float(len(t)) for t in texts]
 
