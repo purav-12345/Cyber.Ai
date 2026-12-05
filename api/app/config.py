@@ -93,6 +93,8 @@ class Settings:
     # models are on (eval/reports/contradictions.md); with BM25 only, tuning picked 0.30.
     enable_nli: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_NLI"), True))
     nli_model: str = field(default_factory=lambda: os.getenv("NLI_MODEL", "cross-encoder/nli-deberta-v3-small"))
+    # Downloads are pinned to a commit (see contradictions.NLI_REVISIONS); set this for another NLI_MODEL.
+    nli_model_revision: str = field(default_factory=lambda: os.getenv("NLI_MODEL_REVISION", ""))
     contradiction_method: str = field(default_factory=lambda: os.getenv("CONTRADICTION_METHOD", "either"))
     contradiction_threshold: float = field(default_factory=lambda: float(os.getenv("CONTRADICTION_THRESHOLD", "0.95")))
     prefill_min_confidence: float = field(default_factory=lambda: float(os.getenv("PREFILL_MIN_CONFIDENCE", "0.5")))

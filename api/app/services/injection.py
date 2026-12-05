@@ -41,6 +41,7 @@ from app.config import get_settings
 logger = logging.getLogger(__name__)
 
 CLASSIFIER = "protectai/deberta-v3-base-prompt-injection-v2"
+CLASSIFIER_REVISION = "90c9989b1a342275dd0d1a95aad283c04e075671"  # the commit that was evaluated
 WINDOW_TOKENS = 512
 STRIDE_TOKENS = 384
 
@@ -118,6 +119,7 @@ def classifier() -> _Classifier:
 
         path = snapshot_download(
             CLASSIFIER,
+            revision=CLASSIFIER_REVISION,
             allow_patterns=["onnx/model.onnx", "onnx/tokenizer.json", "config.json"],
             cache_dir=str(settings.model_cache_dir / "injection"),
         )
