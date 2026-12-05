@@ -1,0 +1,103 @@
+{
+  "parsing_documents": 20,
+  "parsing": {
+    ".txt": {
+      "documents": 20,
+      "parsed": 1.0,
+      "word_recall_mean": 1.0,
+      "word_recall_min": 1.0,
+      "seconds_median": 0.0005975910000870499
+    },
+    ".md": {
+      "documents": 20,
+      "parsed": 1.0,
+      "word_recall_mean": 1.0,
+      "word_recall_min": 1.0,
+      "seconds_median": 0.0005567509999764297
+    },
+    ".pdf": {
+      "documents": 20,
+      "parsed": 1.0,
+      "word_recall_mean": 0.9932513530460035,
+      "word_recall_min": 0.9254587155963303,
+      "seconds_median": 0.010652692500002559
+    },
+    ".docx": {
+      "documents": 20,
+      "parsed": 1.0,
+      "word_recall_mean": 1.0,
+      "word_recall_min": 1.0,
+      "seconds_median": 0.08050030250001328
+    },
+    ".xlsx": {
+      "documents": 20,
+      "parsed": 1.0,
+      "word_recall_mean": 1.0,
+      "word_recall_min": 1.0,
+      "seconds_median": 0.004629588000057083
+    },
+    ".csv": {
+      "documents": 20,
+      "parsed": 1.0,
+      "word_recall_mean": 1.0,
+      "word_recall_min": 1.0,
+      "seconds_median": 0.0007538184999020814
+    },
+    "scanned .pdf": {
+      "documents": 20,
+      "parsed": 1.0,
+      "word_recall_mean": 0.9825015539125974,
+      "word_recall_min": 0.8733812949640288,
+      "seconds_median": 5.085130325000023
+    },
+    "degraded scan .pdf": {
+      "documents": 20,
+      "parsed": 1.0,
+      "word_recall_mean": 0.8391055605521358,
+      "word_recall_min": 0.804920913884007,
+      "seconds_median": 5.744347222499982
+    },
+    ".png": {
+      "documents": 20,
+      "parsed": 1.0,
+      "word_recall_mean": 0.9974232416601132,
+      "word_recall_min": 0.9898477157360406,
+      "seconds_median": 1.1076329589999432
+    }
+  },
+  "real_pdfs": {
+    "documents": 22,
+    "parsed": 1.0,
+    "characters_median": 23203.5,
+    "seconds_median": 0.42677126150010736,
+    "seconds_max": 5.8939143289999265,
+    "parsers": {
+      "pypdf": 21,
+      "pypdf+tesseract": 1
+    }
+  },
+  "chat": {
+    "extractive": {
+      "questions": 30,
+      "modes": {
+        "extractive": 30
+      },
+      "first_token_ms_median": 24.1,
+      "first_token_ms_p95": 36.92,
+      "total_ms_median": 24.1,
+      "total_ms_p95": 36.964999999999996,
+      "tokens_median": 39.0
+    },
+    "local LLM, streamed": {
+      "questions": 30,
+      "modes": {
+        "llm": 30
+      },
+      "first_token_ms_median": 9265.8,
+      "first_token_ms_p95": 12639.7,
+      "total_ms_median": 12599.75,
+      "total_ms_p95": 18239.285000000003,
+      "tokens_median": 15.0
+    }
+  }
+}

@@ -293,6 +293,7 @@ def main() -> None:
     p.add_argument("--docs", type=int, default=20)
     p.add_argument("--questions", type=int, default=30)
     p.add_argument("--no-llm", action="store_true")
+    p.add_argument("--reuse-parsing", action="store_true", help="keep the parsing results already in --out")
     p.add_argument("--out", type=Path)
     a = p.parse_args()
     from app.services import controls
@@ -300,7 +301,11 @@ def main() -> None:
     first, last, _ = SPLITS["holdout"]
     docs = synth.load_corpus(SYNTH_DIR)[first:last][: a.docs]
     questions = [c["question"] for c in controls.controls()][: a.questions]
-    report = {"parsing_documents": len(docs), "parsing": parsing_eval(docs), "real_pdfs": real_pdfs(), "chat": {}}
+    if a.reuse_parsing and a.out and a.out.exists():  # re-measure chat only
+        previous = json.loads(a.out.read_text())
+        report = {k: previous[k] for k in ("parsing_documents", "parsing", "real_pdfs")} | {"chat": {}}
+    else:
+        report = {"parsing_documents": len(docs), "parsing": parsing_eval(docs), "real_pdfs": real_pdfs(), "chat": {}}
     report["chat"]["extractive"] = chat_eval(docs[0], questions, llm=False)
     if not a.no_llm:
         report["chat"]["local LLM, streamed"] = chat_eval(docs[0], questions, llm=True)

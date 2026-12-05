@@ -271,3 +271,32 @@ With a minimum of 10, only 3 groups qualify and 85% fall back to industry only. 
 | 50 | ±5.7 |
 
 **Not measured here.** The change in score between real assessments and the rate of repeat assessments come from use (`GET /history/metrics`). None are simulated.
+
+## Feature 19: file types, background parsing and chat
+
+`cyberai_eval/chat_parse_eval.py` (report: `reports/chat-parsing.md`).
+
+**Parsing.** Each of 20 held-out synthetic policies was written out in every supported format and uploaded through the parser. Word recall is the share of the source's words (counted with repeats) found in the extracted text.
+
+| Format | Parsed | Word recall (mean) | Word recall (worst) | Median time |
+|---|---|---|---|---|
+| Text, Markdown, Word, Excel, CSV | 100% | 100% | 100% | ≤ 0.08 s |
+| PDF with a text layer | 100% | 99.3% | 92.5% | 0.01 s |
+| Scanned PDF (clean page images, OCR) | 100% | 98.3% | 87.3% | 5.1 s |
+| Degraded scan (skewed 1°, blurred, speckled, JPEG) | 100% | 83.9% | 80.5% | 5.7 s |
+| PNG of one page (OCR) | 100% | 99.7% | 99.0% | 1.1 s |
+
+All 22 real policy PDFs parsed (median 23,204 characters, median 0.43 s, slowest 5.9 s). One of them had image-only pages and went through OCR. Real scans vary more than these renders: the degraded scan is the better guide, and recall around 84% means some words in a scanned policy will not be searchable.
+
+OCR is fast only with Tesseract limited to one thread. With its default OpenMP threads, one page took over 2 minutes on the loaded 4-core test machine; with one thread, about 1 s. The parser now sets `OMP_THREAD_LIMIT=1` unless it is already set.
+
+**Chat latency.** 30 control questions were asked, in one conversation, about one held-out policy (BM25 search, top 3 passages).
+
+| Answer | Time to first token (median) | p95 | Total time (median) | p95 |
+|---|---|---|---|---|
+| Quoted passages (no model) | 24 ms | 37 ms | 24 ms | 37 ms |
+| Local model (Qwen2.5-1.5B Q4_K_M, CPU), streamed | 9.3 s | 12.6 s | 12.6 s | 18.2 s |
+
+The machine was heavily loaded during this run (load average about 10 on 4 cores, with other evaluations running), so the model times are pessimistic. Most of the wait before the first token is the model reading the prompt (passages and history). The first version of the chat prompt made the model answer with a bare citation ("[1]"); the prompt now asks for full sentences. Answer quality was checked by hand on a few answers from tuning documents only, not measured.
+
+Not measured here: parse success on real users' uploads, and chat latency in production. Both are reported live (`GET /jobs/metrics`, `GET /chat/metrics`).
