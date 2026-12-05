@@ -22,6 +22,7 @@ from app.routers import (
     intel,
     plan,
     prefill,
+    reports,
     risk,
     search,
     vendors,
@@ -73,6 +74,7 @@ def create_app() -> FastAPI:
     app.include_router(intel.router)
     app.include_router(vendors.router)
     app.include_router(vendors.portal)
+    app.include_router(reports.router)
     return app
 
 
