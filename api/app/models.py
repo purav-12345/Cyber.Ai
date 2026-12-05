@@ -154,3 +154,20 @@ class GeneratedDocument(Base):
     rating: Mapped[int | None] = mapped_column(Integer, nullable=True)  # reviewer's 1-5 rating
     hours_to_draft: Mapped[float | None] = mapped_column(Float, nullable=True)  # reviewer's estimate
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class VerificationRun(Base):
+    """A comparison of answers with live configuration evidence (feature 12)."""
+
+    __tablename__ = "verification_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    tenant_id: Mapped[str] = mapped_column(String(128), index=True)
+    source: Mapped[str] = mapped_column(String(16))  # prowler | aws
+    checks: Mapped[int] = mapped_column(Integer)
+    controls: Mapped[int] = mapped_column(Integer)
+    answers_verified: Mapped[int] = mapped_column(Integer)
+    mismatches: Mapped[int] = mapped_column(Integer)
+    seconds: Mapped[float] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    report_encrypted: Mapped[bytes] = mapped_column(LargeBinary)  # per-control evidence (resource ids), encrypted

@@ -103,6 +103,8 @@ class Settings:
     neo4j_password: str = field(default_factory=lambda: os.getenv("NEO4J_PASSWORD", ""), repr=False)
     # Let the API download the CISA KEV / FIRST EPSS feeds on request (otherwise: scripts/refresh_threat_intel.py).
     enable_intel_refresh: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_INTEL_REFRESH")))
+    # Live verification (feature 12): let the API run read-only AWS checks with its own credentials.
+    enable_aws_verification: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_AWS_VERIFICATION")))
     grader_threads: int = field(default_factory=lambda: int(os.getenv("GRADER_THREADS", "4")))
     grader_confidence_threshold: float = field(
         default_factory=lambda: float(os.getenv("GRADER_CONFIDENCE_THRESHOLD", "0.7"))
