@@ -204,6 +204,7 @@ A domain is a gap when the organisation's documents do not cover it. Parameters 
 - **Speed:** the semantic methods took about an hour of CPU time to score the 31 real documents and their 132 variants (keyword: 20 s), because every sentence is embedded again for each variant.
 
 The held-out run was made from the working tree just before the feature was committed (the report records the previous commit, 3e4a484). The real-document run records the feature's commit.
+
 ## Feature 2: questionnaire pre-filled from policies
 
 `python -m cyberai_eval.run --systems prefill-bm25-rules --tasks prefill --split holdout`. Results are in `reports/prefill-holdout-*.json`.
