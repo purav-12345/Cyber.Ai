@@ -47,7 +47,9 @@ def embedder():
     try:
         from fastembed import TextEmbedding
 
-        return TextEmbedding(settings.embedding_model, cache_dir=str(settings.model_cache_dir))
+        return TextEmbedding(
+            settings.embedding_model, cache_dir=str(settings.model_cache_dir), threads=settings.model_threads
+        )
     except Exception as exc:  # pragma: no cover - optional dependency / download
         raise ModelUnavailable(f"Embedding model unavailable: {exc}") from exc
 
@@ -58,7 +60,9 @@ def reranker():
     try:
         from fastembed.rerank.cross_encoder import TextCrossEncoder
 
-        return TextCrossEncoder(settings.reranker_model, cache_dir=str(settings.model_cache_dir))
+        return TextCrossEncoder(
+            settings.reranker_model, cache_dir=str(settings.model_cache_dir), threads=settings.model_threads
+        )
     except Exception as exc:  # pragma: no cover
         raise ModelUnavailable(f"Reranker model unavailable: {exc}") from exc
 

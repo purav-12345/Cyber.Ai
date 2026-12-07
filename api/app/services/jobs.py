@@ -58,6 +58,12 @@ def _pool() -> ThreadPoolExecutor:
 def _recover() -> None:
     from app.models import ParseJob
 
+    if get_settings().web_concurrency > 1:
+        # Another API process may be parsing these jobs right now (feature 35): only a single process can tell
+        # that a job was interrupted. Run several processes with JOB_QUEUE=rq.
+        logger.warning("WEB_CONCURRENCY > 1 with JOB_QUEUE=thread: interrupted jobs are not marked failed")
+        return
+
     with session_scope() as session:
         for job in session.scalars(select(ParseJob).where(ParseJob.status.in_(("queued", "parsing", "indexing")))):
             job.status, job.message, job.finished_at = "failed", "Interrupted by a server restart", datetime.now(UTC)

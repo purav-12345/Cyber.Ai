@@ -283,3 +283,20 @@ def test_worker_without_the_key_fails_clearly(client, fake_queue, monkeypatch, t
     crypto.reset()
     done = client.get(f"/jobs/{job['id']}").json()
     assert done["status"] == "failed" and done["message"] == "Worker has no encryption key"
+
+
+def test_one_process_does_not_fail_another_processes_jobs(client, monkeypatch):
+    """Feature 35: with several API processes a running job may belong to a sibling; it is left alone."""
+    from app.db import session_scope
+    from app.models import ParseJob
+
+    with session_scope() as session:
+        session.add(ParseJob(id="busy", tenant_id="org_test", filename="a.pdf", status="parsing", extension=".pdf"))
+    monkeypatch.setenv("WEB_CONCURRENCY", "2")
+    get_settings.cache_clear()
+    jobs._recover()
+    assert client.get("/jobs/busy").json()["status"] == "parsing"
+    monkeypatch.setenv("WEB_CONCURRENCY", "1")
+    get_settings.cache_clear()
+    jobs._recover()
+    assert client.get("/jobs/busy").json()["status"] == "failed"

@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import base64
 import logging
+import os
 import threading
 import time
 from collections import defaultdict, deque
@@ -73,8 +74,12 @@ SHADOW_GRADES = Counter(
     registry=REGISTRY,
 )
 # Feature 34: the parsing queue, refreshed whenever /metrics is scraped.
-PARSE_QUEUE = Gauge("cyberai_parse_queue_depth", "Parse jobs waiting in the Redis queue", registry=REGISTRY)
-PARSE_WORKERS = Gauge("cyberai_parse_workers", "Workers listening on the parse queue", registry=REGISTRY)
+PARSE_QUEUE = Gauge(
+    "cyberai_parse_queue_depth", "Parse jobs waiting in the Redis queue", registry=REGISTRY, multiprocess_mode="max"
+)
+PARSE_WORKERS = Gauge(
+    "cyberai_parse_workers", "Workers listening on the parse queue", registry=REGISTRY, multiprocess_mode="max"
+)
 SHADOW_DROPPED = Counter(
     "cyberai_shadow_dropped_total", "Shadow grades not queued because the queue was full", registry=REGISTRY
 )
@@ -230,6 +235,17 @@ def stage_summary() -> dict:
 
 
 def prometheus_text() -> bytes:
+    """Metrics of this process or, with several API processes (feature 35), of all of them.
+
+    app/serve.py sets PROMETHEUS_MULTIPROC_DIR before the processes start; each one then writes its
+    counters and histograms to files there, and whichever process answers the scrape adds them up.
+    """
+    if os.environ.get("PROMETHEUS_MULTIPROC_DIR"):
+        from prometheus_client import multiprocess
+
+        registry = CollectorRegistry()
+        multiprocess.MultiProcessCollector(registry)
+        return generate_latest(registry)
     return generate_latest(REGISTRY)
 
 
