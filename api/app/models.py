@@ -349,6 +349,28 @@ class ReviewDecision(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
 
 
+class GradeProvenance(Base):
+    """Which model produced an AI grade (feature 29), so reviewer overrides can be counted per model."""
+
+    __tablename__ = "grade_provenance"
+
+    response_id: Mapped[int] = mapped_column(ForeignKey("control_responses.id"), primary_key=True)
+    model: Mapped[str] = mapped_column(String(200))
+
+
+class ShadowGrade(Base):
+    """A challenger model's grade of a stored answer (feature 30): compared, never shown or scored."""
+
+    __tablename__ = "shadow_grades"
+
+    response_id: Mapped[int] = mapped_column(ForeignKey("control_responses.id"), primary_key=True)
+    model: Mapped[str] = mapped_column(String(200))
+    label: Mapped[str] = mapped_column(String(16))
+    maturity: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    seconds: Mapped[float] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
 class ResponseAuthor(Base):
     """Who recorded an answer (feature 18: people per assessment)."""
 

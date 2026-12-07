@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from app.auth import Principal
 from app.ratelimit import rate_limit
-from app.services import review
+from app.services import review, shadow
 
 router = APIRouter(prefix="/review", tags=["review"], dependencies=[Depends(rate_limit)])
 
@@ -54,3 +54,9 @@ async def labelled(principal: Principal = Depends(rate_limit)) -> Response:
 @router.get("/metrics")
 async def metrics(principal: Principal = Depends(rate_limit)) -> dict:
     return review.metrics(principal.tenant_id)
+
+
+@router.get("/shadow")
+async def shadow_comparison(principal: Principal = Depends(rate_limit)) -> dict:
+    """Production grader vs the shadow challenger (feature 30): agreement and accuracy on reviewed answers."""
+    return shadow.report(principal.tenant_id)

@@ -27,6 +27,7 @@ class Grade:
     method: str = "rules"
     cues: list[str] = field(default_factory=list)
     follow_up: str = ""  # a follow-up question written by the fine-tuned grader (feature 24)
+    model: str = ""  # the model file that produced the grade, for per-model monitoring (feature 29)
 
     @property
     def needs_follow_up(self) -> bool:

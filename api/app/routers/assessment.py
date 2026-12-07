@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from app.auth import Principal
 from app.config import get_settings
 from app.ratelimit import rate_limit
-from app.services import adaptive, contradictions, controls, coverage, grading, knowledge, llm, uploads
+from app.services import adaptive, contradictions, controls, coverage, grading, knowledge, llm, shadow, uploads
 
 router = APIRouter(tags=["assessment"], dependencies=[Depends(rate_limit)])
 
@@ -91,11 +91,12 @@ async def process_answer(request: AnswerRequest, principal: Principal = Depends(
     result = grading.grade(request.question, request.answer, context=context)
     if request.control_id:
         try:
-            controls.record_response(
+            response_id = controls.record_response(
                 principal.tenant_id, request.control_id, request.answer, result, author=principal.user_id
             )
         except controls.UnknownControl as exc:
             raise HTTPException(status_code=404, detail="Unknown control") from exc
+        shadow.submit(response_id, request.question, request.answer, context, result)
     body = {"grade": result.to_dict(), "evidence": [h.chunk.citation() for h in hits]}
     if request.control_id and result.label != "unknown":
         control = controls.control(request.control_id)
