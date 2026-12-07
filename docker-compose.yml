@@ -41,8 +41,12 @@ services:
   api:
     build:
       context: ./api
+      # API_TARGET=app-models bakes the pinned models into the image (feature 32); INSTALL_LLM=1 adds
+      # the local LLM grader.
+      target: ${API_TARGET:-app}
       args:
         INSTALL_ML: ${INSTALL_ML:-0}
+        INSTALL_LLM: ${INSTALL_LLM:-0}
     environment: &api-env
       DATABASE_URL: postgresql+psycopg://cyberai:${POSTGRES_PASSWORD:-cyberai}@db:5432/cyberai
       REDIS_URL: redis://redis:6379/0
@@ -84,8 +88,12 @@ services:
   worker:
     build:
       context: ./api
+      # API_TARGET=app-models bakes the pinned models into the image (feature 32); INSTALL_LLM=1 adds
+      # the local LLM grader.
+      target: ${API_TARGET:-app}
       args:
         INSTALL_ML: ${INSTALL_ML:-0}
+        INSTALL_LLM: ${INSTALL_LLM:-0}
     command: ["rq", "worker", "parsing", "--url", "redis://redis:6379/0"]
     environment: *api-env
     volumes:

@@ -140,21 +140,22 @@ def _messages(question: str, answer: str, context: str | None = None) -> list[di
     return messages
 
 
-def _open(repo: str, filename: str, path: str, threads: int):
+def model_file(repo: str, filename: str) -> str:
+    """The GGUF file at the pinned revision: from MODEL_CACHE_DIR when present (works with HF_HUB_OFFLINE=1,
+    e.g. in an image built with INSTALL_MODELS=1), otherwise downloaded once (feature 32)."""
+    from huggingface_hub import hf_hub_download
+
     settings = get_settings()
+    return hf_hub_download(
+        repo, filename, revision=settings.grader_model_revision, cache_dir=str(settings.model_cache_dir)
+    )
+
+
+def _open(repo: str, filename: str, path: str, threads: int):
     try:
         from llama_cpp import Llama
 
-        if path:
-            return Llama(model_path=path, n_ctx=2048, n_threads=threads, verbose=False)
-        return Llama.from_pretrained(
-            repo_id=repo,
-            filename=filename,
-            cache_dir=str(settings.model_cache_dir),
-            n_ctx=2048,
-            n_threads=threads,
-            verbose=False,
-        )
+        return Llama(model_path=path or model_file(repo, filename), n_ctx=2048, n_threads=threads, verbose=False)
     except Exception as exc:  # pragma: no cover - optional dependency / download
         raise LocalLLMUnavailable(f"Local grading model unavailable: {exc}") from exc
 

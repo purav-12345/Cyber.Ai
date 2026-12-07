@@ -87,6 +87,10 @@ class Settings:
     # Feature 24: a local GGUF file (e.g. the fine-tuned grader) instead of the repository download, and
     # the prompt it expects: "fewshot" (general model) or "finetuned" (also returns gap and follow-up).
     grader_model_path: str = field(default_factory=lambda: os.getenv("GRADER_MODEL_PATH", ""))
+    # Feature 32: the repository commit the GGUF files are downloaded from (offline-capable, reproducible).
+    grader_model_revision: str = field(
+        default_factory=lambda: os.getenv("GRADER_MODEL_REVISION", "91cad51170dc346986eccefdc2dd33a9da36ead9")
+    )
     grader_prompt: str = field(default_factory=lambda: os.getenv("GRADER_PROMPT", "fewshot"))
     # Feature 30: shadow grading. A challenger model (a file in GRADER_MODEL_REPO, or a local path) grades
     # the same answers in the background; its grades are stored and compared, never shown or scored.
