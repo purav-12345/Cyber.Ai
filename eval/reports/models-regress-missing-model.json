@@ -1,0 +1,71 @@
+{
+  "created_at": "2026-12-07T01:29:44+00:00",
+  "dataset": {
+    "answers": 864,
+    "heldout_answers": 118,
+    "real_docs": 0,
+    "reviewed_answers": 0,
+    "synthetic_docs": 60
+  },
+  "git_sha": "d8467fe",
+  "python": "3.11.18",
+  "split": "ci",
+  "systems": {
+    "grader-cascade": {
+      "answer_grading_heldout": {
+        "follow_up_accuracy": 0.7966101694915254,
+        "follow_up_detection": {
+          "f1": 0.8032786885245902,
+          "fn": 21,
+          "fp": 3,
+          "precision": 0.9423076923076923,
+          "recall": 0.7,
+          "support": 70,
+          "tp": 49
+        },
+        "label_accuracy": 0.7372881355932204,
+        "label_kappa": 0.6159176816463671,
+        "maturity_mae": 0.6633663366336634,
+        "maturity_qwk": 0.76187781738622,
+        "method_share": {
+          "injection_guard": 0.0424,
+          "rules": 0.9576
+        },
+        "n_answers": 118,
+        "per_category_accuracy": {
+          "handwritten": 0.7966
+        },
+        "wall_seconds": 7.62
+      },
+      "description": "Feature 5: rules, with the local LLM for low-confidence answers"
+    },
+    "grader-llm": {
+      "answer_grading_heldout": {
+        "follow_up_accuracy": 0.7966101694915254,
+        "follow_up_detection": {
+          "f1": 0.8032786885245902,
+          "fn": 21,
+          "fp": 3,
+          "precision": 0.9423076923076923,
+          "recall": 0.7,
+          "support": 70,
+          "tp": 49
+        },
+        "label_accuracy": 0.7372881355932204,
+        "label_kappa": 0.6159176816463671,
+        "maturity_mae": 0.6633663366336634,
+        "maturity_qwk": 0.76187781738622,
+        "method_share": {
+          "injection_guard": 0.0424,
+          "rules": 0.9576
+        },
+        "n_answers": 118,
+        "per_category_accuracy": {
+          "handwritten": 0.7966
+        },
+        "wall_seconds": 12.52
+      },
+      "description": "Feature 5: local LLM grader only (llama.cpp, GGUF on CPU)"
+    }
+  }
+}
