@@ -118,6 +118,19 @@ def test_gate_checks_minimums_and_maximums():
     assert check(report, {"s": {"t.good": 0.8, "t.err": {"max": 0.05}}}) == []
     failures = check(report, {"s": {"t.good": 0.95, "t.err": {"max": 0.01}}, "missing": {"t.good": 0}})
     assert len(failures) == 3
+    # a metric absent from the report (e.g. no grade came from the local model) fails instead of crashing
+    assert check(report, {"s": {"t.method_share.local_llm": 0.9}}) == ["s t.method_share.local_llm: missing"]
+
+
+def test_answer_grading_reports_which_grader_produced_each_grade():
+    from cyberai_eval.tasks import answer_grading
+
+    class Fallback:
+        def grade(self, question, answer):
+            return {"needs_follow_up": True, "label": "no", "method": "rules"}
+
+    answers = [{"question": "q", "answer": "a", "needs_follow_up": True, "category": "c", "label": "no"}] * 2
+    assert answer_grading(Fallback(), answers)["method_share"] == {"rules": 1.0}
 
 
 def test_vuln_priority_metrics():
