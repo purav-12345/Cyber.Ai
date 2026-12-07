@@ -5,7 +5,7 @@
 #
 #   pip install -r requirements-tracking.txt
 #   dvc repro eval-ci            # dataset -> CI report -> gate
-#   dvc repro finetune-evaluate  # teacher data -> training set -> LoRA -> GGUF -> evaluation (hours on CPU)
+#   dvc repro finetune-evaluate  # teacher data -> training set -> LoRA -> evaluation (hours on CPU)
 #   dvc metrics show
 stages:
   build-dataset:
