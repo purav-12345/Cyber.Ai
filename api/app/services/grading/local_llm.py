@@ -142,7 +142,7 @@ def _messages(question: str, answer: str, context: str | None = None) -> list[di
 
 def model_file(repo: str, filename: str) -> str:
     """The GGUF file at the pinned revision: from MODEL_CACHE_DIR when present (works with HF_HUB_OFFLINE=1,
-    e.g. in an image built with INSTALL_MODELS=1), otherwise downloaded once (feature 32)."""
+    e.g. in the app-models image), otherwise downloaded once (feature 32)."""
     from huggingface_hub import hf_hub_download
 
     settings = get_settings()
