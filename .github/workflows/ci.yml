@@ -26,9 +26,19 @@ jobs:
         options: >-
           --health-cmd "wget -q --spider http://localhost:7474 || exit 1"
           --health-interval 5s --health-timeout 5s --health-retries 30
+      pgvector:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: ci-test-password
+          POSTGRES_DB: cyberai_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
     env:
       NEO4J_TEST_URI: bolt://localhost:7687
       NEO4J_TEST_PASSWORD: ci-test-password
+      PGVECTOR_TEST_URL: postgresql+psycopg://postgres:ci-test-password@localhost:5432/cyberai_test
     defaults:
       run:
         working-directory: api

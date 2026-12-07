@@ -37,6 +37,8 @@ class Settings:
     data_dir: Path = field(default_factory=lambda: Path(os.getenv("DATA_DIR", "./data")).resolve())
     # SQL database. Defaults to SQLite inside DATA_DIR; Postgres in docker-compose.
     database_url: str | None = field(default_factory=lambda: _env("DATABASE_URL"))
+    # Feature 31: where dense vectors are searched: "memory" (each instance loads them) or "pgvector".
+    vector_store: str = field(default_factory=lambda: os.getenv("VECTOR_STORE", "memory"))
     # Optional Redis (rate limiting, job queue, cache).
     redis_url: str | None = field(default_factory=lambda: _env("REDIS_URL"))
     # Origins allowed by CORS. Never "*" together with credentials.
