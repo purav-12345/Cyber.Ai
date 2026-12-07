@@ -703,3 +703,29 @@ A model that got worse could hide behind the others, and nothing alerted.
 The old single number for the cascade would have been 13.6% (16 of 118). The breakdown shows the local model at 6.6% on the answers it actually grades, and the rules, which take the easy confident cases, at 13.5%. Recording the decision adds nothing measurable: the median `POST /review` was 12.5 ms in both arms.
 
 **Limits.** The reviewer here is simulated from the gold labels and reviews every grade. In production, reviewers see mostly low-confidence grades (feature 17), so live override rates will be higher than these error rates. The alert thresholds are a starting point and need tuning on real traffic.
+
+## Feature 30: shadow grading of a challenger model
+
+`cyberai_eval/shadow_eval.py` (report: `reports/shadow.json`).
+
+**Before.** The only way to try another grading model was to switch production to it, or to run an offline evaluation on a fixed set. Neither shows how the model would grade the answers users actually give.
+
+**After.**
+- **What it does.** With `SHADOW_GRADER_MODEL_FILE` (or `_PATH`), a challenger model grades each answer the production model graded. It runs in a background thread after the response has been sent, and its grade is stored next to the production grade, never shown.
+- **What it reports.** `GET /review/shadow` reports how often the two agree, and both models' accuracy on the answers a reviewer has decided. `cyberai_shadow_grades_total` counts the comparisons.
+- **Controls.** `SHADOW_SAMPLE_RATE` limits the share of answers shadow-graded, `SHADOW_THREADS` its CPU threads and `SHADOW_QUEUE_SIZE` the backlog. Grades beyond the backlog are dropped and counted, so production is never held up waiting for the challenger.
+
+**Measured.** The 118 held-out answers were replayed through the production cascade, with q4_k_m in production and q5_k_m as the challenger, then reviewed by a reviewer who knows the true label. Run on one 4-vCPU machine:
+
+| | Shadow off | Shadow on |
+|---|---|---|
+| `POST /answer` median / p95 | 2.34 s / 3.65 s | 3.46 s / 5.74 s |
+| Replay time (118 answers) | 194 s | 276 s (challenger done after 469 s) |
+| Answers graded by the production model | 61 | 61 |
+| Challenger agreed with production | – | 60 of 61 (98.4%); one `no` → `unknown` |
+| Accuracy on the reviewed answers | – | production 93.4%, challenger 93.4% |
+| Shadow grades dropped | – | 0 |
+
+On this data the q5 challenger is no better than q4. It is larger and slower, so the measurement says to keep q4. That is the kind of decision the comparison is for.
+
+**Cost.** Production answers were unchanged; shadow grading only adds latency. On 4 vCPUs the challenger competes with production for the same cores, which made the median 1.1 s slower (+48%). On a server, give the challenger its own cores or sample a share of answers. Shadow grading is off unless a challenger is configured.
