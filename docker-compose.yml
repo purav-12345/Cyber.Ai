@@ -98,8 +98,11 @@ services:
         INSTALL_LLM: ${INSTALL_LLM:-0}
     command: ["rq", "worker", "parsing", "--url", "redis://redis:6379/0"]
     environment: *api-env
+    # Since feature 34 the upload comes with the job through Redis; the volume only holds the development
+    # encryption key and the model cache here. With DATA_ENCRYPTION_KEY set, a worker on another machine
+    # needs no volume at all.
     volumes:
-      - apidata:/data  # the encrypted uploads, shared with the API
+      - apidata:/data
     healthcheck:
       disable: true
     depends_on:
