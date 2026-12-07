@@ -668,6 +668,12 @@ and gates them. The report now also says which grader produced each grade (`meth
   - label accuracy is 0.737 for both graders;
   - follow-up accuracy is 0.797;
   - the local model made no grades at all.
+- **A prompt edit that drops the few-shot examples.** The grader still runs and the model makes every grade, so the method check passes. The old CI passes too. Quality drops, and the new gate fails on 5 checks:
+
+  | | Label accuracy | Follow-up accuracy | Maturity QWK |
+  |---|---|---|---|
+  | grader-llm | 0.864 → 0.814 | 0.983 → 0.924 | 0.813 → 0.691 |
+  | grader-cascade | 0.864 → 0.805 | 0.958 → 0.907 | |
 - **A prompt for the other model** (`GRADER_PROMPT=finetuned` with the 1.5B model). llama.cpp aborts while compiling the output grammar, so the workflow fails before the gate runs.
 
 ## Feature 29: reviewer overrides monitored per grading model
@@ -729,3 +735,158 @@ The old single number for the cascade would have been 13.6% (16 of 118). The bre
 On this data the q5 challenger is no better than q4. It is larger and slower, so the measurement says to keep q4. That is the kind of decision the comparison is for.
 
 **Cost.** Production answers were unchanged; shadow grading only adds latency. On 4 vCPUs the challenger competes with production for the same cores, which made the median 1.1 s slower (+48%). On a server, give the challenger its own cores or sample a share of answers. Shadow grading is off unless a challenger is configured.
+
+## Feature 36: experiment tracking, a model registry and a reproducible pipeline
+
+`cyberai_eval/tracking.py`, `cyberai_eval/registry.py`, `dvc.yaml`.
+
+**Before.**
+- **Reports.** An evaluation wrote `reports/*.json` over the previous one. Which commit, dataset and model file produced a number lived in commit messages and README prose.
+- **Grader choice.** The grader in production was whatever the `GRADER_*` settings said where it was deployed.
+- **Rerunning.** Nothing said which results were out of date after a change, so the whole evaluation had to be run again to find out.
+
+**After.**
+- **MLflow tracking.** `--track` on `cyberai_eval.run` and `cyberai_eval.finetune` (or setting `MLFLOW_TRACKING_URI`) records each run with:
+  - its git commit;
+  - content hashes of the synthetic corpus and both answer sets;
+  - the grader file, pinned revision and prompt;
+  - the embedding and reranker models;
+  - every numeric metric, and the report as an artifact.
+- **Registry.** `cyberai_eval.registry` keeps the GGUF graders as registered versions (repository, file and pinned revision, or a path) with the aliases `champion`, `challenger` and `previous`:
+  - `promote` makes the challenger the champion and keeps the old champion as `previous` for a rollback;
+  - `env` prints the settings that serve the champion and shadow-grade the challenger (feature 30).
+- **DVC pipeline.** `dvc.yaml` describes the dataset build, the CI evaluation and gate, and the fine-tuning steps. `dvc repro` reruns only the stages whose code, data or settings changed, and `dvc.lock` records their hashes.
+- **CI.** CI checks the DVC graph, runs its evaluation with tracking on and uploads the MLflow store with the report.
+
+**Measured** on 4 vCPUs, with nothing else running:
+
+| | Before | After |
+|---|---|---|
+| Rebuild the dataset and rerun the CI evaluation and gate | 105 s, by hand | `dvc repro gate-ci`: 105 s |
+| Same again, nothing changed | 105 s (nothing tells you it is current) | **1 s**: every stage skipped |
+| Only `thresholds.json` changed | 105 s | **1 s**: only the gate reruns |
+| Lineage of a reported number | commit message | MLflow run: 166 metrics, 11 parameters (incl. 3 dataset hashes, grader revision), commit tag |
+| Which grader is in production | settings where it is deployed | registry alias; `registry env` prints the settings |
+
+- **Reproducible data.** Rebuilding the dataset from scratch gave byte-identical files: no git changes under `data/`.
+- **Reproducible metrics.** The rebuilt evaluation's 164 non-timing values were identical to those of a separately tracked run.
+- **Registry round trip.** q4_k_m (champion) and q5_k_m (challenger) were registered, `env` printed both, and `promote` swapped them and kept q4_k_m as `previous`. This only exercised the mechanism: feature 30 measured q5 as no better, so q4 stays the real champion.
+
+**Finding.** The first "nothing changed" rerun took 105 s, not 1 s. Running a stage writes `__pycache__` files into the code folders it depends on, which changed their hashes. `.dvcignore` now excludes byte code.
+
+**Not run.** The fine-tuning stages are in the pipeline but were not reproduced through it: each takes hours on CPU (feature 24). `dvc status` lists them as never run. Tracking and the registry are optional (`requirements-tracking.txt`); nothing in the API depends on them.
+## Feature 35: several API processes per container
+
+`cyberai_eval/scale_eval.py` (report: `reports/scaling.json`).
+
+**Before.** The image started a single uvicorn process. Python's GIL limits it: the request handling around the models runs one thread at a time, so one process cannot keep 4 cores busy. Running more processes with plain `uvicorn --workers N` broke three things:
+- `/metrics` showed only the counters of whichever process answered the scrape.
+- Each process gave the embedding and reranker models every core, so the processes oversubscribed the CPUs.
+- With `JOB_QUEUE=thread`, a process restarting its job pool marked a sibling's running parse jobs as failed.
+
+**After.**
+- **Launcher.** `python -m app.serve` (now the image's command) starts `WEB_CONCURRENCY` processes.
+- **Metrics.** Before the processes start, it points `PROMETHEUS_MULTIPROC_DIR` at an emptied folder, so `/metrics` adds every process's counters and histograms together. The queue gauges are combined with max.
+- **Threads.** The models get the cores divided between the processes; `MODEL_THREADS` overrides this.
+- **Jobs.** In thread mode with several processes, no process marks another's jobs as failed.
+
+Everything else the processes share already lives outside them:
+- the database, with the versioned index of feature 31;
+- Redis, for rate limits, the model caches of feature 33 and the parse queue of feature 34.
+
+**Measured.** 220 distinct searches (hybrid with reranking, caches off), 8 at a time, against four held-out documents, on 4 vCPUs. Every process was warmed up first.
+
+| Arm | Processes | Searches/s | Median | p95 | Searches counted on `/metrics` |
+|---|---|---|---|---|---|
+| `app.serve` (= before, one process) | 1 | 7.0 | 1,097 ms | 1,384 ms | 100% |
+| plain `uvicorn --workers 2` (before) | 2 | 10.1 | 704 ms | 1,301 ms | **50.4%** |
+| `app.serve` | 2 | 10.4 | 693 ms | 1,126 ms | 100% |
+| `app.serve` | 4 | **14.7** | **337 ms** | 1,092 ms | 100% |
+
+Four processes serve 2.1 times the searches of one on the same 4 cores, with no errors and every request counted. The cost is memory: each process loads its own copy of the models, which is about 0.44 GB with the search models (measured for feature 31). The 1.5B grader adds about 1.8 GB per process (measured for feature 24). On a machine with little memory, keep fewer processes, or run more containers behind a load balancer. These are single runs.
+## Feature 34: parse workers without a shared disk
+
+`cyberai_eval/worker_eval.py` (report: `reports/workers.json`).
+
+**Before.** With `JOB_QUEUE=rq` (feature 23), the job told the worker where the encrypted upload was on disk. The worker had to mount the API's data volume, so workers could only run on the API's machine, or behind a network file system.
+
+**After.**
+- **The upload travels with the job.** The job carries the upload's ciphertext through Redis (`JOB_PAYLOAD=redis`, the default). The payload expires after `JOB_PAYLOAD_TTL` and is deleted when the job ends. A worker needs Redis, the database and the API's `DATA_ENCRYPTION_KEY`, nothing else.
+- **Clear failure without the key.** A worker without the key now fails the job with "Worker has no encryption key". Before, it generated a development key that could never decrypt the file.
+- **Monitoring.** Queue depth and listening workers are on `/metrics`. Two alerts cover them, unit-tested with promtool in CI: a backlog over 20 for 15 minutes, and jobs queued with no worker. Grafana has a panel for both.
+- **Fallback.** `JOB_PAYLOAD=volume` keeps the old behaviour.
+
+**Measured.** An API and one RQ worker ran as separate processes with Redis and one database. Each arm uploaded 8 scanned PDFs (two OCR pages, 540 KB each) in the background and followed every job to the end:
+
+| Arm | Jobs done | Upload request median | Upload to done, median | Payload in Redis |
+|---|---|---|---|---|
+| before: worker shares the API's disk | 8 / 8 | 24 ms | 12.8 s | none |
+| before: worker on its own disk | **0 / 8** ("Stored upload unreadable") | 14 ms | – | none |
+| after: worker on its own disk | **8 / 8** | 15 ms | 12.1 s | 720 KB, deleted after each job |
+
+Sending the file through Redis costs nothing measurable, because OCR takes the time. The payload is the encrypted file: Fernet's base64 makes it 4/3 of the PDF's size. With the default 20 MB upload limit a payload stays well under Redis's 512 MB value limit. Uploads queued at the same time add up in Redis memory until workers take them. These are single runs on 4 vCPUs.
+## Feature 31: one search state for every API instance
+
+`cyberai_eval/shared_index_eval.py` (reports: `reports/shared-index-*.json`).
+
+**Before.** Each API process built its search index from the database the first time a tenant searched, and kept it. Another instance never noticed a change:
+- documents uploaded through one instance were invisible to the others;
+- deleted documents kept being returned by any instance that had loaded them;
+- this stayed so until a restart.
+
+**After.**
+- **Index versions.** Adding or deleting a document increments the tenant's index version in the database, in the same transaction. Every search reads the version first and reloads the index when it changed, so an instance is never behind the database.
+- **pgvector.** With `VECTOR_STORE=pgvector` (Postgres with the pgvector extension), the chunk embeddings live in Postgres. Dense search runs there (`<#>` inner product, exact), and instances no longer hold every vector in memory.
+- **Testing.** The pgvector store is tested against the in-memory one in CI, with a pgvector service container.
+
+**Measured.** Two API processes, A and B, each had its own data directory, as on two machines, and shared one Postgres database:
+- 6 held-out documents were uploaded through A, and B was searched right after each upload;
+- 60 searches were sent to both;
+- a third instance, C, was started after the uploads (so it had them loaded with either code), then the documents were deleted through A and C was searched.
+
+| | Before | After (in memory) | After (pgvector) |
+|---|---|---|---|
+| uploads to A that B finds | **0%** | **100%** | **100%** |
+| deleted documents C still returns | **100%** | **0%** | **0%** |
+| searches where B returns exactly A's top 5 | none (B has nothing) | **100%** | **100%** |
+| B's median search | 4.8 ms (empty index) | 145 ms | 146 ms |
+| B's memory | 121 MB (no models loaded) | 437 MB | 437 MB |
+
+Before, B answered in 5 ms because its index was empty. After, B does the full hybrid search with reranking, like A. The version check is one indexed lookup per search, and pgvector search took the same time as the in-memory search.
+
+**Not shown.** With 6 documents the vectors are a few megabytes, so pgvector's memory saving does not show here. It grows with the corpus, about 1.5 KB per chunk per instance (384 float32s), and was not measured at scale.
+
+## Feature 33: model caches shared through Redis
+
+`cyberai_eval/shared_cache_eval.py` (report: `reports/shared-cache.json`).
+
+**Before.** The embedding, reranker and grade caches of feature 23 lived inside each process. A second API process, a worker, or the same process after a restart computed every vector and score again.
+
+**After.**
+- **Two layers.** With `CACHE_BACKEND=redis` (on in docker-compose), each in-process cache sits in front of a cache in Redis that every process shares.
+- **Keys.** Keys carry the model that produced the value, so a new embedding or reranker model never reads the old model's vectors. The grade key also covers the grader's pinned revision and prompt.
+- **Values.** Values are float32 bytes or JSON, never pickled, and expire after `SHARED_CACHE_TTL` (7 days).
+- **Outages.** If Redis is unreachable, a lookup counts as a miss and the model is called, so an outage slows requests but never fails them.
+
+**Measured.** Each instance was a fresh process that ran the CI retrieval benchmark: it indexed 60 documents and answered 480 questions with hybrid search and reranking. Models were loaded before timing. The runs were sequential on an otherwise idle 4-vCPU machine:
+
+| Run | Time | Passages embedded | Reranker pairs scored | Recall@5 |
+|---|---|---|---|---|
+| in-process cache, instance A | 26.0 s | 1,198 | 4,552 | 0.925 |
+| in-process cache, instance B | 27.1 s | 1,198 | 4,552 | 0.925 |
+| Redis, instance A (cold, writes) | 26.2 s | 1,198 | 4,552 | 0.925 |
+| Redis, instance B | **0.51 s** | **0** | **0** | 0.925 |
+
+- **Second instance.** Instance B repeated all of A's model work with the in-process cache. With Redis it did none, and finished 53 times faster.
+- **Cost of writing.** Writing to Redis cost A 0.2 s (under 1%).
+- **Results.** Identical in all four runs.
+- **Size.** Redis held 4,821 entries in 3.6 MB.
+
+**Limits.** This is the best case: B repeats exactly A's work. The benefit in practice depends on how much model work instances repeat:
+- several replicas serving one tenant;
+- a restart;
+- re-drafting the same answers;
+- a worker indexing a document the API has already embedded.
+
+Instance B's 0.51 s includes every Redis lookup; lookups are batched with MGET, one per call.
+**On GitHub's runners** the first workflow run took 14.5 min, including installs, the llama.cpp build and the model download. The grader-llm label accuracy came out at 0.873 there against 0.864 here: one held-out answer graded differently, because llama.cpp's arithmetic differs slightly between CPUs. Every other metric was identical. That is why the minimums sit a few answers below the measured values.
