@@ -131,7 +131,8 @@ def framework_summaries() -> list[dict]:
     return out
 
 
-def record_response(tenant_id: str, control_id: str, answer: str, grade: Grade, author: str | None = None) -> None:
+def record_response(tenant_id: str, control_id: str, answer: str, grade: Grade, author: str | None = None) -> int:
+    """Store a graded answer; returns the response id."""
     control(control_id)  # validates the id
     ensure_seeded()
     with session_scope() as session:
@@ -158,6 +159,7 @@ def record_response(tenant_id: str, control_id: str, answer: str, grade: Grade, 
             from app.models import ResponseAuthor
 
             session.add(ResponseAuthor(response_id=row.id, user_id=author))
+        return row.id
 
 
 def latest_responses(tenant_id: str) -> dict[str, dict]:

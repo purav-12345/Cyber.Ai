@@ -86,6 +86,20 @@ class Settings:
     # the prompt it expects: "fewshot" (general model) or "finetuned" (also returns gap and follow-up).
     grader_model_path: str = field(default_factory=lambda: os.getenv("GRADER_MODEL_PATH", ""))
     grader_prompt: str = field(default_factory=lambda: os.getenv("GRADER_PROMPT", "fewshot"))
+    # Feature 30: shadow grading. A challenger model (a file in GRADER_MODEL_REPO, or a local path) grades
+    # the same answers in the background; its grades are stored and compared, never shown or scored.
+    shadow_grader_model_file: str = field(default_factory=lambda: os.getenv("SHADOW_GRADER_MODEL_FILE", ""))
+    shadow_grader_model_path: str = field(default_factory=lambda: os.getenv("SHADOW_GRADER_MODEL_PATH", ""))
+    shadow_grader_prompt: str = field(default_factory=lambda: os.getenv("SHADOW_GRADER_PROMPT", "fewshot"))
+    shadow_sample_rate: float = field(default_factory=lambda: float(os.getenv("SHADOW_SAMPLE_RATE", "1.0")))
+    # One thread by default, so the challenger takes at most one core from production grading.
+    shadow_threads: int = field(default_factory=lambda: int(os.getenv("SHADOW_THREADS", "1")))
+    shadow_queue_size: int = field(default_factory=lambda: int(os.getenv("SHADOW_QUEUE_SIZE", "100")))
+
+    @property
+    def shadow_enabled(self) -> bool:
+        return bool(self.shadow_grader_model_file or self.shadow_grader_model_path)
+
     # Prefill gates: on the eval CI split, the most auto-answers with false evidence <= 1%
     # (eval/reports/prefill.md). Relevance is
     # the reranker probability, or dense cosine, or question-term coverage (BM25 only).

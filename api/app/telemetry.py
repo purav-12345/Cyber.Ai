@@ -66,6 +66,15 @@ REVIEW_DECISIONS = Counter(
     ["model", "ai_label", "decision"],
     registry=REGISTRY,
 )
+SHADOW_GRADES = Counter(
+    "cyberai_shadow_grades_total",
+    "Shadow grades (feature 30) per production and challenger model: agree yes/no, or error",
+    ["production_model", "shadow_model", "agree"],
+    registry=REGISTRY,
+)
+SHADOW_DROPPED = Counter(
+    "cyberai_shadow_dropped_total", "Shadow grades not queued because the queue was full", registry=REGISTRY
+)
 
 # Exact recent percentiles per stage for /health/performance and the evaluation (Prometheus histograms
 # only give bucketed estimates).
