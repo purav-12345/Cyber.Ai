@@ -669,3 +669,37 @@ and gates them. The report now also says which grader produced each grade (`meth
   - follow-up accuracy is 0.797;
   - the local model made no grades at all.
 - **A prompt for the other model** (`GRADER_PROMPT=finetuned` with the 1.5B model). llama.cpp aborts while compiling the output grammar, so the workflow fails before the gate runs.
+
+## Feature 29: reviewer overrides monitored per grading model
+
+`cyberai_eval/override_monitor_eval.py` (report: `reports/override-monitoring.md`).
+
+**Before.** Review decisions gave one override rate for the whole system (`GET /review/metrics`). Three things share that number:
+- the rules;
+- the local model;
+- the injection guard, whose grades are always overridden because a flagged answer goes to a human with the label `unknown`.
+
+A model that got worse could hide behind the others, and nothing alerted.
+
+**After.**
+- Every grade made by the local model records which model file produced it (`grade_provenance`).
+- Each review decision increments `cyberai_review_decisions_total{model, ai_label, decision}`.
+- `GET /review/metrics` adds `override_rate_by_model`.
+- Prometheus records the 7-day override rate per model and has two alerts, both unit-tested with promtool in CI:
+  - `CyberAIGraderOverrideRateHigh`: above 35% with at least 20 decisions in the week;
+  - `CyberAIGraderOverrideRateRising`: 1.5 times the previous 4 weeks.
+- Grafana shows the rate and the decisions per day.
+
+**Measured.** The 118 held-out answers were replayed through the API, and a reviewer who knows the true label reviewed every grade. For every model the rate on `/metrics` equals its error rate measured directly from the same grades:
+
+| Arm | Model | Grades | Error rate (direct) | Override rate (`/metrics`) |
+|---|---|---|---|---|
+| rules only | rules | 113 | 23.0% | 23.0% |
+| rules only | injection guard | 5 | 100% | 100% |
+| production cascade | qwen2.5-1.5b q4_k_m | 61 | 6.6% | 6.6% |
+| production cascade | rules | 52 | 13.5% | 13.5% |
+| production cascade | injection guard | 5 | 100% | 100% |
+
+The old single number for the cascade would have been 13.6% (16 of 118). The breakdown shows the local model at 6.6% on the answers it actually grades, and the rules, which take the easy confident cases, at 13.5%. Recording the decision adds nothing measurable: the median `POST /review` was 12.5 ms in both arms.
+
+**Limits.** The reviewer here is simulated from the gold labels and reviews every grade. In production, reviewers see mostly low-confidence grades (feature 17), so live override rates will be higher than these error rates. The alert thresholds are a starting point and need tuning on real traffic.
