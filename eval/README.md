@@ -729,3 +729,33 @@ The old single number for the cascade would have been 13.6% (16 of 118). The bre
 On this data the q5 challenger is no better than q4. It is larger and slower, so the measurement says to keep q4. That is the kind of decision the comparison is for.
 
 **Cost.** Production answers were unchanged; shadow grading only adds latency. On 4 vCPUs the challenger competes with production for the same cores, which made the median 1.1 s slower (+48%). On a server, give the challenger its own cores or sample a share of answers. Shadow grading is off unless a challenger is configured.
+
+## Feature 35: several API processes per container
+
+`cyberai_eval/scale_eval.py` (report: `reports/scaling.json`).
+
+**Before.** The image started a single uvicorn process. Python's GIL limits it: the request handling around the models runs one thread at a time, so one process cannot keep 4 cores busy. Running more processes with plain `uvicorn --workers N` broke three things:
+- `/metrics` showed only the counters of whichever process answered the scrape.
+- Each process gave the embedding and reranker models every core, so the processes oversubscribed the CPUs.
+- With `JOB_QUEUE=thread`, a process restarting its job pool marked a sibling's running parse jobs as failed.
+
+**After.**
+- **Launcher.** `python -m app.serve` (now the image's command) starts `WEB_CONCURRENCY` processes.
+- **Metrics.** Before the processes start, it points `PROMETHEUS_MULTIPROC_DIR` at an emptied folder, so `/metrics` adds every process's counters and histograms together. The queue gauges are combined with max.
+- **Threads.** The models get the cores divided between the processes; `MODEL_THREADS` overrides this.
+- **Jobs.** In thread mode with several processes, no process marks another's jobs as failed.
+
+Everything else the processes share already lives outside them:
+- the database, with the versioned index of feature 31;
+- Redis, for rate limits, the model caches of feature 33 and the parse queue of feature 34.
+
+**Measured.** 220 distinct searches (hybrid with reranking, caches off), 8 at a time, against four held-out documents, on 4 vCPUs. Every process was warmed up first.
+
+| Arm | Processes | Searches/s | Median | p95 | Searches counted on `/metrics` |
+|---|---|---|---|---|---|
+| `app.serve` (= before, one process) | 1 | 7.0 | 1,097 ms | 1,384 ms | 100% |
+| plain `uvicorn --workers 2` (before) | 2 | 10.1 | 704 ms | 1,301 ms | **50.4%** |
+| `app.serve` | 2 | 10.4 | 693 ms | 1,126 ms | 100% |
+| `app.serve` | 4 | **14.7** | **337 ms** | 1,092 ms | 100% |
+
+Four processes serve 2.1 times the searches of one on the same 4 cores, with no errors and every request counted. The cost is memory: each process loads its own copy of the models, which is about 0.44 GB with the search models (measured for feature 31). The 1.5B grader adds about 1.8 GB per process (measured for feature 24). On a machine with little memory, keep fewer processes, or run more containers behind a load balancer. These are single runs.
