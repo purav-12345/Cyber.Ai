@@ -354,10 +354,11 @@ def find(text: str, threshold: float | None = None) -> list[Finding]:
     settings = get_settings()
     threshold = settings.redaction_threshold if threshold is None else threshold
     found = _patterns(text) + _cards(text) + _detect_secrets(text)
-    try:
-        found += _presidio(text, threshold)
-    except Exception:  # model missing: secrets are still removed, and the gap is logged
-        logger.exception("Presidio is unavailable; only secrets were redacted")
+    if settings.redaction_presidio:
+        try:
+            found += _presidio(text, threshold)
+        except Exception:  # model missing: secrets are still removed, and the gap is logged
+            logger.exception("Presidio is unavailable; only secrets were redacted")
     return _merge(found)
 
 

@@ -177,6 +177,9 @@ class Settings:
     enable_redaction: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_REDACTION"), True))
     redaction_threshold: float = field(default_factory=lambda: float(os.getenv("REDACTION_THRESHOLD", "0.4")))
     redaction_spacy_model: str = field(default_factory=lambda: os.getenv("REDACTION_SPACY_MODEL", "en_core_web_lg"))
+    # Presidio (names, addresses and other free-text personal data) needs a spaCy model. Without it, redaction
+    # still removes secrets, keys, card numbers and pattern-shaped data (the serverless demo runs this way).
+    redaction_presidio: bool = field(default_factory=lambda: _bool(os.getenv("REDACTION_PRESIDIO"), True))
     # Prompt-injection guard (feature 22): heuristics plus a local classifier on untrusted text sent to models.
     enable_injection_guard: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_INJECTION_GUARD"), True))
     enable_injection_classifier: bool = field(

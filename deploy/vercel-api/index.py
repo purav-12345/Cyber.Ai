@@ -17,7 +17,8 @@ for name, value in {
     "ENABLE_LLM_GRADER": "0",
     "ENABLE_CHAT_LLM": "0",
     "ENABLE_INJECTION_CLASSIFIER": "0",
-    "ENABLE_REDACTION": "0",
+    "ENABLE_REDACTION": "1",
+    "REDACTION_PRESIDIO": "0",  # no spaCy model: secrets, keys, cards and patterns only
     "ENABLE_OCR": "0",
     "JOB_QUEUE": "thread",
     "PARSE_WORKERS": "1",

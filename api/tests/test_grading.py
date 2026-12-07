@@ -184,3 +184,25 @@ def test_grader_file_is_pinned_and_models_can_be_prefetched(monkeypatch):
     get_settings.cache_clear()
     names = [name for name, _ in fetch_models.plan()]
     assert [n.split()[0] for n in names] == ["embeddings", "reranker", "injection", "NLI", "grader", "shadow"]
+
+
+@pytest.mark.parametrize(
+    "passage",
+    [
+        "- Systems are not scanned for vulnerabilities.",
+        "- Laptops and USB drives are not encrypted.",
+        "- Logs are not monitored and nobody reviews alerts.",
+        "- The portal has never been penetration tested.",
+        "- No internal or external security audits have been performed in the last three years.",
+        "3. No recovery time or recovery point objectives are defined.",
+    ],
+)
+def test_rules_read_negated_policy_bullets(passage):
+    """Policy passages: passive negations, and a "No ..." sentence behind a list marker."""
+    assert rules.grade("Is this control in place?", passage).label == "no"
+
+
+def test_rules_list_markers_do_not_change_affirmative_bullets():
+    passage = "- The server room door is controlled by a key card and access is logged."
+    g = rules.grade("Is physical access controlled?", passage)
+    assert g.label == "yes"

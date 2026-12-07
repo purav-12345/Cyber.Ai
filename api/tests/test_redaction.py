@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from app.services import redaction
 
 SAMPLE = (
@@ -71,5 +73,21 @@ def test_redaction_can_be_switched_off(monkeypatch):
     get_settings.cache_clear()
     try:
         assert redaction.redact(SAMPLE).text == SAMPLE
+    finally:
+        get_settings.cache_clear()
+
+
+def test_secrets_are_redacted_without_presidio(monkeypatch):
+    """The serverless demo has no spaCy model: keys and secrets must still go, without calling Presidio."""
+    from app.config import get_settings
+
+    monkeypatch.setenv("REDACTION_PRESIDIO", "0")
+    get_settings.cache_clear()
+    monkeypatch.setattr(redaction, "_presidio", lambda *a, **k: pytest.fail("Presidio must not run"))
+    try:
+        text = "The shipping API uses access key AKIAIOSFODNN7EXAMPLE. Ask Jane Doe."
+        out = redaction.redact(text).text
+        assert "AKIAIOSFODNN7EXAMPLE" not in out and "<AWS_KEY_1>" in out
+        assert "Jane Doe" in out  # names need Presidio
     finally:
         get_settings.cache_clear()

@@ -287,6 +287,17 @@ export default function DocumentsPage() {
               ))}
             </ul>
           )}
+          <p className="mt-4 text-xs text-slate-500">
+            Want to see it find problems? Download a{" "}
+            <a
+              href="/samples/brightwater-logistics-flawed-policy.pdf"
+              download
+              className="underline hover:text-slate-700"
+            >
+              policy with deliberate weaknesses (PDF)
+            </a>{" "}
+            (a fictional company) and upload it.
+          </p>
         </section>
 
         <section className="md:col-span-3" aria-labelledby="ask-heading">
