@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from cyberai_eval import metrics as m
 from cyberai_eval.controls import CONTROLS_BY_ID, DOMAINS
@@ -48,6 +48,11 @@ def answer_grading(system, answers: list[dict]) -> dict:
         "follow_up_detection": m.precision_recall_f1(gold_fu, pred_fu),
         "follow_up_accuracy": m.accuracy(gold_fu, pred_fu),
         "per_category_accuracy": {},
+        # Which grader produced each grade. A model that fails to load falls back to the rules grader
+        # (by design, in production); the model gate checks this share so it cannot silently measure rules.
+        "method_share": {
+            k: round(v / len(outputs), 4) for k, v in sorted(Counter(o.get("method", "") for o in outputs).items())
+        },
     }
     by_cat: dict[str, list[bool]] = defaultdict(list)
     for a, p in zip(answers, pred_fu, strict=True):
