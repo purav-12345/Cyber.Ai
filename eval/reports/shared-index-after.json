@@ -1,0 +1,10 @@
+{
+  "api_dir": "/tmp/claude-0/s/362422117867/scratchpad/wt31/api",
+  "vector_store": "memory",
+  "documents": 6,
+  "uploads_seen_by_b": 1.0,
+  "deleted_still_returned_by_c": 0.0,
+  "b_search_ms_median": 144.9,
+  "identical_top5_a_vs_b": 1,
+  "b_rss_mb": 437
+}

@@ -1,0 +1,847 @@
+{
+ "framework": "CIS Critical Security Controls v8",
+ "unit": "safeguard",
+ "url": "https://www.cisecurity.org/controls/v8",
+ "groups": [
+  {
+   "id": "1",
+   "title": "Inventory and control of enterprise assets"
+  },
+  {
+   "id": "2",
+   "title": "Inventory and control of software assets"
+  },
+  {
+   "id": "3",
+   "title": "Data protection"
+  },
+  {
+   "id": "4",
+   "title": "Secure configuration of assets and software"
+  },
+  {
+   "id": "5",
+   "title": "Account management"
+  },
+  {
+   "id": "6",
+   "title": "Access control management"
+  },
+  {
+   "id": "7",
+   "title": "Continuous vulnerability management"
+  },
+  {
+   "id": "8",
+   "title": "Audit log management"
+  },
+  {
+   "id": "9",
+   "title": "Email and web browser protections"
+  },
+  {
+   "id": "10",
+   "title": "Malware defences"
+  },
+  {
+   "id": "11",
+   "title": "Data recovery"
+  },
+  {
+   "id": "12",
+   "title": "Network infrastructure management"
+  },
+  {
+   "id": "13",
+   "title": "Network monitoring and defence"
+  },
+  {
+   "id": "14",
+   "title": "Security awareness and skills training"
+  },
+  {
+   "id": "15",
+   "title": "Service provider management"
+  },
+  {
+   "id": "16",
+   "title": "Application software security"
+  },
+  {
+   "id": "17",
+   "title": "Incident response management"
+  },
+  {
+   "id": "18",
+   "title": "Penetration testing"
+  }
+ ],
+ "requirements": [
+  {
+   "id": "1.1",
+   "title": "Detailed enterprise asset inventory",
+   "group": "1. Inventory and control of enterprise assets"
+  },
+  {
+   "id": "1.2",
+   "title": "Address unauthorised assets",
+   "group": "1. Inventory and control of enterprise assets"
+  },
+  {
+   "id": "1.3",
+   "title": "Active discovery tool for assets",
+   "group": "1. Inventory and control of enterprise assets"
+  },
+  {
+   "id": "1.4",
+   "title": "DHCP logging to update the asset inventory",
+   "group": "1. Inventory and control of enterprise assets"
+  },
+  {
+   "id": "1.5",
+   "title": "Passive asset discovery tool",
+   "group": "1. Inventory and control of enterprise assets"
+  },
+  {
+   "id": "2.1",
+   "title": "Software inventory",
+   "group": "2. Inventory and control of software assets"
+  },
+  {
+   "id": "2.2",
+   "title": "Only currently supported software is authorised",
+   "group": "2. Inventory and control of software assets"
+  },
+  {
+   "id": "2.3",
+   "title": "Address unauthorised software",
+   "group": "2. Inventory and control of software assets"
+  },
+  {
+   "id": "2.4",
+   "title": "Automated software inventory tools",
+   "group": "2. Inventory and control of software assets"
+  },
+  {
+   "id": "2.5",
+   "title": "Allowlist authorised software",
+   "group": "2. Inventory and control of software assets"
+  },
+  {
+   "id": "2.6",
+   "title": "Allowlist authorised libraries",
+   "group": "2. Inventory and control of software assets"
+  },
+  {
+   "id": "2.7",
+   "title": "Allowlist authorised scripts",
+   "group": "2. Inventory and control of software assets"
+  },
+  {
+   "id": "3.1",
+   "title": "Data management process",
+   "group": "3. Data protection"
+  },
+  {
+   "id": "3.2",
+   "title": "Data inventory",
+   "group": "3. Data protection"
+  },
+  {
+   "id": "3.3",
+   "title": "Data access control lists",
+   "group": "3. Data protection"
+  },
+  {
+   "id": "3.4",
+   "title": "Data retention",
+   "group": "3. Data protection"
+  },
+  {
+   "id": "3.5",
+   "title": "Secure data disposal",
+   "group": "3. Data protection"
+  },
+  {
+   "id": "3.6",
+   "title": "Encrypt data on end-user devices",
+   "group": "3. Data protection"
+  },
+  {
+   "id": "3.7",
+   "title": "Data classification scheme",
+   "group": "3. Data protection"
+  },
+  {
+   "id": "3.8",
+   "title": "Document data flows",
+   "group": "3. Data protection"
+  },
+  {
+   "id": "3.9",
+   "title": "Encrypt data on removable media",
+   "group": "3. Data protection"
+  },
+  {
+   "id": "3.10",
+   "title": "Encrypt sensitive data in transit",
+   "group": "3. Data protection"
+  },
+  {
+   "id": "3.11",
+   "title": "Encrypt sensitive data at rest",
+   "group": "3. Data protection"
+  },
+  {
+   "id": "3.12",
+   "title": "Segment data processing and storage by sensitivity",
+   "group": "3. Data protection"
+  },
+  {
+   "id": "3.13",
+   "title": "Data loss prevention",
+   "group": "3. Data protection"
+  },
+  {
+   "id": "3.14",
+   "title": "Log sensitive data access",
+   "group": "3. Data protection"
+  },
+  {
+   "id": "4.1",
+   "title": "Secure configuration process",
+   "group": "4. Secure configuration of assets and software"
+  },
+  {
+   "id": "4.2",
+   "title": "Secure configuration process for network infrastructure",
+   "group": "4. Secure configuration of assets and software"
+  },
+  {
+   "id": "4.3",
+   "title": "Automatic session locking on enterprise assets",
+   "group": "4. Secure configuration of assets and software"
+  },
+  {
+   "id": "4.4",
+   "title": "Firewalls on servers",
+   "group": "4. Secure configuration of assets and software"
+  },
+  {
+   "id": "4.5",
+   "title": "Firewalls on end-user devices",
+   "group": "4. Secure configuration of assets and software"
+  },
+  {
+   "id": "4.6",
+   "title": "Securely manage assets and software",
+   "group": "4. Secure configuration of assets and software"
+  },
+  {
+   "id": "4.7",
+   "title": "Manage default accounts",
+   "group": "4. Secure configuration of assets and software"
+  },
+  {
+   "id": "4.8",
+   "title": "Uninstall or disable unnecessary services",
+   "group": "4. Secure configuration of assets and software"
+  },
+  {
+   "id": "4.9",
+   "title": "Trusted DNS servers on assets",
+   "group": "4. Secure configuration of assets and software"
+  },
+  {
+   "id": "4.10",
+   "title": "Automatic device lockout on portable devices",
+   "group": "4. Secure configuration of assets and software"
+  },
+  {
+   "id": "4.11",
+   "title": "Remote wipe for portable devices",
+   "group": "4. Secure configuration of assets and software"
+  },
+  {
+   "id": "4.12",
+   "title": "Separate enterprise workspaces on mobile devices",
+   "group": "4. Secure configuration of assets and software"
+  },
+  {
+   "id": "5.1",
+   "title": "Inventory of accounts",
+   "group": "5. Account management"
+  },
+  {
+   "id": "5.2",
+   "title": "Unique passwords",
+   "group": "5. Account management"
+  },
+  {
+   "id": "5.3",
+   "title": "Disable dormant accounts",
+   "group": "5. Account management"
+  },
+  {
+   "id": "5.4",
+   "title": "Restrict administrator privileges to dedicated admin accounts",
+   "group": "5. Account management"
+  },
+  {
+   "id": "5.5",
+   "title": "Inventory of service accounts",
+   "group": "5. Account management"
+  },
+  {
+   "id": "5.6",
+   "title": "Centralise account management",
+   "group": "5. Account management"
+  },
+  {
+   "id": "6.1",
+   "title": "Access granting process",
+   "group": "6. Access control management"
+  },
+  {
+   "id": "6.2",
+   "title": "Access revoking process",
+   "group": "6. Access control management"
+  },
+  {
+   "id": "6.3",
+   "title": "MFA for externally exposed applications",
+   "group": "6. Access control management"
+  },
+  {
+   "id": "6.4",
+   "title": "MFA for remote network access",
+   "group": "6. Access control management"
+  },
+  {
+   "id": "6.5",
+   "title": "MFA for administrative access",
+   "group": "6. Access control management"
+  },
+  {
+   "id": "6.6",
+   "title": "Inventory of authentication and authorisation systems",
+   "group": "6. Access control management"
+  },
+  {
+   "id": "6.7",
+   "title": "Centralise access control",
+   "group": "6. Access control management"
+  },
+  {
+   "id": "6.8",
+   "title": "Role-based access control",
+   "group": "6. Access control management"
+  },
+  {
+   "id": "7.1",
+   "title": "Vulnerability management process",
+   "group": "7. Continuous vulnerability management"
+  },
+  {
+   "id": "7.2",
+   "title": "Remediation process",
+   "group": "7. Continuous vulnerability management"
+  },
+  {
+   "id": "7.3",
+   "title": "Automated operating system patch management",
+   "group": "7. Continuous vulnerability management"
+  },
+  {
+   "id": "7.4",
+   "title": "Automated application patch management",
+   "group": "7. Continuous vulnerability management"
+  },
+  {
+   "id": "7.5",
+   "title": "Automated vulnerability scans of internal assets",
+   "group": "7. Continuous vulnerability management"
+  },
+  {
+   "id": "7.6",
+   "title": "Automated vulnerability scans of externally exposed assets",
+   "group": "7. Continuous vulnerability management"
+  },
+  {
+   "id": "7.7",
+   "title": "Remediate detected vulnerabilities",
+   "group": "7. Continuous vulnerability management"
+  },
+  {
+   "id": "8.1",
+   "title": "Audit log management process",
+   "group": "8. Audit log management"
+  },
+  {
+   "id": "8.2",
+   "title": "Collect audit logs",
+   "group": "8. Audit log management"
+  },
+  {
+   "id": "8.3",
+   "title": "Adequate audit log storage",
+   "group": "8. Audit log management"
+  },
+  {
+   "id": "8.4",
+   "title": "Standardise time synchronisation",
+   "group": "8. Audit log management"
+  },
+  {
+   "id": "8.5",
+   "title": "Collect detailed audit logs",
+   "group": "8. Audit log management"
+  },
+  {
+   "id": "8.6",
+   "title": "Collect DNS query audit logs",
+   "group": "8. Audit log management"
+  },
+  {
+   "id": "8.7",
+   "title": "Collect URL request audit logs",
+   "group": "8. Audit log management"
+  },
+  {
+   "id": "8.8",
+   "title": "Collect command-line audit logs",
+   "group": "8. Audit log management"
+  },
+  {
+   "id": "8.9",
+   "title": "Centralise audit logs",
+   "group": "8. Audit log management"
+  },
+  {
+   "id": "8.10",
+   "title": "Retain audit logs",
+   "group": "8. Audit log management"
+  },
+  {
+   "id": "8.11",
+   "title": "Conduct audit log reviews",
+   "group": "8. Audit log management"
+  },
+  {
+   "id": "8.12",
+   "title": "Collect service provider logs",
+   "group": "8. Audit log management"
+  },
+  {
+   "id": "9.1",
+   "title": "Only fully supported browsers and email clients",
+   "group": "9. Email and web browser protections"
+  },
+  {
+   "id": "9.2",
+   "title": "DNS filtering services",
+   "group": "9. Email and web browser protections"
+  },
+  {
+   "id": "9.3",
+   "title": "Network-based URL filters",
+   "group": "9. Email and web browser protections"
+  },
+  {
+   "id": "9.4",
+   "title": "Restrict unnecessary browser and email extensions",
+   "group": "9. Email and web browser protections"
+  },
+  {
+   "id": "9.5",
+   "title": "DMARC",
+   "group": "9. Email and web browser protections"
+  },
+  {
+   "id": "9.6",
+   "title": "Block unnecessary file types",
+   "group": "9. Email and web browser protections"
+  },
+  {
+   "id": "9.7",
+   "title": "Email server anti-malware protections",
+   "group": "9. Email and web browser protections"
+  },
+  {
+   "id": "10.1",
+   "title": "Anti-malware software",
+   "group": "10. Malware defences"
+  },
+  {
+   "id": "10.2",
+   "title": "Automatic anti-malware signature updates",
+   "group": "10. Malware defences"
+  },
+  {
+   "id": "10.3",
+   "title": "Disable autorun for removable media",
+   "group": "10. Malware defences"
+  },
+  {
+   "id": "10.4",
+   "title": "Automatic anti-malware scanning of removable media",
+   "group": "10. Malware defences"
+  },
+  {
+   "id": "10.5",
+   "title": "Anti-exploitation features",
+   "group": "10. Malware defences"
+  },
+  {
+   "id": "10.6",
+   "title": "Centrally manage anti-malware",
+   "group": "10. Malware defences"
+  },
+  {
+   "id": "10.7",
+   "title": "Behaviour-based anti-malware",
+   "group": "10. Malware defences"
+  },
+  {
+   "id": "11.1",
+   "title": "Data recovery process",
+   "group": "11. Data recovery"
+  },
+  {
+   "id": "11.2",
+   "title": "Automated backups",
+   "group": "11. Data recovery"
+  },
+  {
+   "id": "11.3",
+   "title": "Protect recovery data",
+   "group": "11. Data recovery"
+  },
+  {
+   "id": "11.4",
+   "title": "Isolated instance of recovery data",
+   "group": "11. Data recovery"
+  },
+  {
+   "id": "11.5",
+   "title": "Test data recovery",
+   "group": "11. Data recovery"
+  },
+  {
+   "id": "12.1",
+   "title": "Network infrastructure kept up to date",
+   "group": "12. Network infrastructure management"
+  },
+  {
+   "id": "12.2",
+   "title": "Secure network architecture",
+   "group": "12. Network infrastructure management"
+  },
+  {
+   "id": "12.3",
+   "title": "Securely manage network infrastructure",
+   "group": "12. Network infrastructure management"
+  },
+  {
+   "id": "12.4",
+   "title": "Architecture diagrams",
+   "group": "12. Network infrastructure management"
+  },
+  {
+   "id": "12.5",
+   "title": "Centralise network authentication, authorisation and auditing",
+   "group": "12. Network infrastructure management"
+  },
+  {
+   "id": "12.6",
+   "title": "Secure network management and communication protocols",
+   "group": "12. Network infrastructure management"
+  },
+  {
+   "id": "12.7",
+   "title": "Remote devices connect via VPN and AAA",
+   "group": "12. Network infrastructure management"
+  },
+  {
+   "id": "12.8",
+   "title": "Dedicated computing resources for administrative work",
+   "group": "12. Network infrastructure management"
+  },
+  {
+   "id": "13.1",
+   "title": "Centralise security event alerting",
+   "group": "13. Network monitoring and defence"
+  },
+  {
+   "id": "13.2",
+   "title": "Host-based intrusion detection",
+   "group": "13. Network monitoring and defence"
+  },
+  {
+   "id": "13.3",
+   "title": "Network intrusion detection",
+   "group": "13. Network monitoring and defence"
+  },
+  {
+   "id": "13.4",
+   "title": "Traffic filtering between network segments",
+   "group": "13. Network monitoring and defence"
+  },
+  {
+   "id": "13.5",
+   "title": "Access control for remote assets",
+   "group": "13. Network monitoring and defence"
+  },
+  {
+   "id": "13.6",
+   "title": "Collect network traffic flow logs",
+   "group": "13. Network monitoring and defence"
+  },
+  {
+   "id": "13.7",
+   "title": "Host-based intrusion prevention",
+   "group": "13. Network monitoring and defence"
+  },
+  {
+   "id": "13.8",
+   "title": "Network intrusion prevention",
+   "group": "13. Network monitoring and defence"
+  },
+  {
+   "id": "13.9",
+   "title": "Port-level access control",
+   "group": "13. Network monitoring and defence"
+  },
+  {
+   "id": "13.10",
+   "title": "Application-layer filtering",
+   "group": "13. Network monitoring and defence"
+  },
+  {
+   "id": "13.11",
+   "title": "Tune security event alerting thresholds",
+   "group": "13. Network monitoring and defence"
+  },
+  {
+   "id": "14.1",
+   "title": "Security awareness programme",
+   "group": "14. Security awareness and skills training"
+  },
+  {
+   "id": "14.2",
+   "title": "Train staff to recognise social engineering",
+   "group": "14. Security awareness and skills training"
+  },
+  {
+   "id": "14.3",
+   "title": "Train staff on authentication best practices",
+   "group": "14. Security awareness and skills training"
+  },
+  {
+   "id": "14.4",
+   "title": "Train staff on data handling",
+   "group": "14. Security awareness and skills training"
+  },
+  {
+   "id": "14.5",
+   "title": "Train staff on causes of unintentional data exposure",
+   "group": "14. Security awareness and skills training"
+  },
+  {
+   "id": "14.6",
+   "title": "Train staff to recognise and report incidents",
+   "group": "14. Security awareness and skills training"
+  },
+  {
+   "id": "14.7",
+   "title": "Train staff to spot missing security updates",
+   "group": "14. Security awareness and skills training"
+  },
+  {
+   "id": "14.8",
+   "title": "Train staff on insecure networks",
+   "group": "14. Security awareness and skills training"
+  },
+  {
+   "id": "14.9",
+   "title": "Role-specific security training",
+   "group": "14. Security awareness and skills training"
+  },
+  {
+   "id": "15.1",
+   "title": "Inventory of service providers",
+   "group": "15. Service provider management"
+  },
+  {
+   "id": "15.2",
+   "title": "Service provider management policy",
+   "group": "15. Service provider management"
+  },
+  {
+   "id": "15.3",
+   "title": "Classify service providers",
+   "group": "15. Service provider management"
+  },
+  {
+   "id": "15.4",
+   "title": "Security requirements in service provider contracts",
+   "group": "15. Service provider management"
+  },
+  {
+   "id": "15.5",
+   "title": "Assess service providers",
+   "group": "15. Service provider management"
+  },
+  {
+   "id": "15.6",
+   "title": "Monitor service providers",
+   "group": "15. Service provider management"
+  },
+  {
+   "id": "15.7",
+   "title": "Securely decommission service providers",
+   "group": "15. Service provider management"
+  },
+  {
+   "id": "16.1",
+   "title": "Secure application development process",
+   "group": "16. Application software security"
+  },
+  {
+   "id": "16.2",
+   "title": "Process to accept and address software vulnerabilities",
+   "group": "16. Application software security"
+  },
+  {
+   "id": "16.3",
+   "title": "Root cause analysis of security flaws",
+   "group": "16. Application software security"
+  },
+  {
+   "id": "16.4",
+   "title": "Inventory of third-party software components",
+   "group": "16. Application software security"
+  },
+  {
+   "id": "16.5",
+   "title": "Up-to-date, trusted third-party components",
+   "group": "16. Application software security"
+  },
+  {
+   "id": "16.6",
+   "title": "Severity rating for application vulnerabilities",
+   "group": "16. Application software security"
+  },
+  {
+   "id": "16.7",
+   "title": "Standard hardening templates for application infrastructure",
+   "group": "16. Application software security"
+  },
+  {
+   "id": "16.8",
+   "title": "Separate production and non-production systems",
+   "group": "16. Application software security"
+  },
+  {
+   "id": "16.9",
+   "title": "Train developers in secure coding",
+   "group": "16. Application software security"
+  },
+  {
+   "id": "16.10",
+   "title": "Secure design principles in application architecture",
+   "group": "16. Application software security"
+  },
+  {
+   "id": "16.11",
+   "title": "Vetted modules for security components",
+   "group": "16. Application software security"
+  },
+  {
+   "id": "16.12",
+   "title": "Code-level security checks",
+   "group": "16. Application software security"
+  },
+  {
+   "id": "16.13",
+   "title": "Application penetration testing",
+   "group": "16. Application software security"
+  },
+  {
+   "id": "16.14",
+   "title": "Threat modelling",
+   "group": "16. Application software security"
+  },
+  {
+   "id": "17.1",
+   "title": "Personnel to manage incident handling",
+   "group": "17. Incident response management"
+  },
+  {
+   "id": "17.2",
+   "title": "Contact information for reporting incidents",
+   "group": "17. Incident response management"
+  },
+  {
+   "id": "17.3",
+   "title": "Process for reporting incidents",
+   "group": "17. Incident response management"
+  },
+  {
+   "id": "17.4",
+   "title": "Incident response process",
+   "group": "17. Incident response management"
+  },
+  {
+   "id": "17.5",
+   "title": "Key roles and responsibilities",
+   "group": "17. Incident response management"
+  },
+  {
+   "id": "17.6",
+   "title": "Communication during incident response",
+   "group": "17. Incident response management"
+  },
+  {
+   "id": "17.7",
+   "title": "Routine incident response exercises",
+   "group": "17. Incident response management"
+  },
+  {
+   "id": "17.8",
+   "title": "Post-incident reviews",
+   "group": "17. Incident response management"
+  },
+  {
+   "id": "17.9",
+   "title": "Security incident thresholds",
+   "group": "17. Incident response management"
+  },
+  {
+   "id": "18.1",
+   "title": "Penetration testing programme",
+   "group": "18. Penetration testing"
+  },
+  {
+   "id": "18.2",
+   "title": "Periodic external penetration tests",
+   "group": "18. Penetration testing"
+  },
+  {
+   "id": "18.3",
+   "title": "Remediate penetration test findings",
+   "group": "18. Penetration testing"
+  },
+  {
+   "id": "18.4",
+   "title": "Validate security measures after testing",
+   "group": "18. Penetration testing"
+  },
+  {
+   "id": "18.5",
+   "title": "Periodic internal penetration tests",
+   "group": "18. Penetration testing"
+  }
+ ],
+ "source_note": "Identifiers only, with short descriptions written for Cyber.AI. The official text is copyrighted by the Center for Internet Security (CC BY-NC-ND 4.0) and is not reproduced; licensees can load it from their own copy."
+}

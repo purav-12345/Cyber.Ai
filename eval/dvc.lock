@@ -1,0 +1,75 @@
+schema: '2.0'
+stages:
+  build-dataset:
+    cmd: python -m cyberai_eval.build --docs 300
+    deps:
+    - path: cyberai_eval/answers.py
+      hash: md5
+      md5: 82bf93a96c0f662fdfbc13b49f0a9a36
+      size: 4703
+    - path: cyberai_eval/build.py
+      hash: md5
+      md5: 3689d30e2bc78ca9d85e281fc35dfd50
+      size: 1009
+    - path: cyberai_eval/controls.py
+      hash: md5
+      md5: 0e61fb0a8d2a8768b66d483dab0c6efa
+      size: 49656
+    - path: cyberai_eval/synth.py
+      hash: md5
+      md5: 82ede0b8897a869028a1f32c9d4da344
+      size: 9379
+    outs:
+    - path: data/answers/answers.jsonl
+      hash: md5
+      md5: 1559fc2305edf83ae4abb922c14c9c61
+      size: 287768
+    - path: data/synthetic
+      hash: md5
+      md5: 3ceab468d680ec5a5800ebacb7e4f9c2.dir
+      size: 4488698
+      nfiles: 301
+  eval-ci:
+    cmd: python -m cyberai_eval.run --systems current bm25 grader-rules 
+      prefill-bm25-rules coverage-keyword --split ci --out reports/ci.json
+    deps:
+    - path: ../api/app
+      hash: md5
+      md5: 750c11a645f14b4bd5e841d5d40c2536.dir
+      size: 1277422
+      nfiles: 91
+    - path: cyberai_eval
+      hash: md5
+      md5: 5b3c447a7ba67e47a80a258bcccbdf3d.dir
+      size: 368724
+      nfiles: 40
+    - path: data/answers
+      hash: md5
+      md5: 9b71278f57f99187aad4b08b6f5b5dde.dir
+      size: 326641
+      nfiles: 2
+    - path: data/synthetic
+      hash: md5
+      md5: 3ceab468d680ec5a5800ebacb7e4f9c2.dir
+      size: 4488698
+      nfiles: 301
+    outs:
+    - path: reports/ci.json
+      hash: md5
+      md5: 2bb86b9559b1ef99f393c5772f55353f
+      size: 7477
+  gate-ci:
+    cmd: python -m cyberai_eval.gate reports/ci.json thresholds.json
+    deps:
+    - path: cyberai_eval/gate.py
+      hash: md5
+      md5: b99fb7676a971424bd9371c0050f7f92
+      size: 2305
+    - path: reports/ci.json
+      hash: md5
+      md5: 2bb86b9559b1ef99f393c5772f55353f
+      size: 7477
+    - path: thresholds.json
+      hash: md5
+      md5: a2a8d1dde6c3314ddffaaf992aaa003b
+      size: 1170

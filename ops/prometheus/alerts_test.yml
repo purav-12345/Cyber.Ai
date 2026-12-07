@@ -1,0 +1,58 @@
+# promtool unit tests for the grading-quality alerts (feature 29); run in CI:
+#   promtool test rules ops/prometheus/alerts_test.yml
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 1h
+
+tests:
+  # A model overridden on half of 34 reviewed grades a week: the absolute alert fires.
+  - interval: 1h
+    input_series:
+      - series: 'cyberai_review_decisions_total{model="bad.gguf",ai_label="partial",decision="overridden"}'
+        values: '0+0.1x200'
+      - series: 'cyberai_review_decisions_total{model="bad.gguf",ai_label="partial",decision="accepted"}'
+        values: '0+0.1x200'
+      # A healthy model, overridden on 5% of grades: no alert.
+      - series: 'cyberai_review_decisions_total{model="good.gguf",ai_label="yes",decision="overridden"}'
+        values: '0+0.01x200'
+      - series: 'cyberai_review_decisions_total{model="good.gguf",ai_label="yes",decision="accepted"}'
+        values: '0+0.19x200'
+    alert_rule_test:
+      - eval_time: 190h
+        alertname: CyberAIGraderOverrideRateHigh
+        exp_alerts:
+          - exp_labels: {model: bad.gguf, severity: warning}
+            exp_annotations:
+              summary: "Reviewers overrode 50% of bad.gguf grades this week"
+
+  # Too few decisions: no alert even at a 50% override rate.
+  - interval: 1h
+    input_series:
+      - series: 'cyberai_review_decisions_total{model="new.gguf",ai_label="no",decision="overridden"}'
+        values: '0+0.02x200'
+      - series: 'cyberai_review_decisions_total{model="new.gguf",ai_label="no",decision="accepted"}'
+        values: '0+0.02x200'
+    alert_rule_test:
+      - eval_time: 190h
+        alertname: CyberAIGraderOverrideRateHigh
+        exp_alerts: []
+
+  # Drift: 10% overrides for four weeks, then 30% for a week. The rising alert fires; 30% is
+  # below the 35% absolute bound, so the high-rate alert does not.
+  - interval: 1h
+    input_series:
+      - series: 'cyberai_review_decisions_total{model="drift.gguf",ai_label="yes",decision="overridden"}'
+        values: '0+0.02x672 13.5+0.06x168'
+      - series: 'cyberai_review_decisions_total{model="drift.gguf",ai_label="yes",decision="accepted"}'
+        values: '0+0.18x672 121.1+0.14x168'
+    alert_rule_test:
+      - eval_time: 840h
+        alertname: CyberAIGraderOverrideRateRising
+        exp_alerts:
+          - exp_labels: {model: drift.gguf, severity: info}
+            exp_annotations:
+              summary: "Override rate of drift.gguf rose by over 50% against the previous 4 weeks"
+      - eval_time: 840h
+        alertname: CyberAIGraderOverrideRateHigh
+        exp_alerts: []

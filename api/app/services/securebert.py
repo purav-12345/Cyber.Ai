@@ -19,6 +19,8 @@ os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 
 logger = logging.getLogger(__name__)
 MODEL_NAME = "ehsanaghaei/SecureBERT"
+# Pinned Hugging Face commit so a changed upstream model cannot be pulled silently.
+MODEL_REVISION = "3a47918dd874e5c769efd152b51c5756a953fb67"
 
 
 @lru_cache(maxsize=1)
@@ -30,8 +32,10 @@ def load_model() -> tuple[Any, Any] | None:
         import transformers
         from transformers import RobertaTokenizerFast
 
-        tokenizer = RobertaTokenizerFast.from_pretrained(MODEL_NAME)
-        model = transformers.RobertaForMaskedLM.from_pretrained(MODEL_NAME, use_safetensors=False)
+        tokenizer = RobertaTokenizerFast.from_pretrained(MODEL_NAME, revision=MODEL_REVISION)
+        model = transformers.RobertaForMaskedLM.from_pretrained(
+            MODEL_NAME, revision=MODEL_REVISION, use_safetensors=False
+        )
         model.eval()
         return tokenizer, model
     except Exception:  # pragma: no cover - depends on optional deps / network

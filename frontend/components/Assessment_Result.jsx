@@ -32,6 +32,10 @@ const AssessmentResultsPage = ({ documentSummary, vulnerabilityReport, riskScore
 
         <h1 className="text-3xl font-bold text-blue-800 mb-6">Assessment Results</h1>
 
+        <Button onClick={() => router.push('/reports')} className="mb-6">
+          Download the full report (PDF, Word or Excel)
+        </Button>
+
         <Tabs defaultValue="summary" className="w-full">
           <TabsList className="grid w-full grid-cols-3 mb-6">
             <TabsTrigger value="summary">Document Summary</TabsTrigger>

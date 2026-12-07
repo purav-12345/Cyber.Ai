@@ -1,0 +1,211 @@
+{
+  "mapping": {
+    "items": 390,
+    "covered_items": 248,
+    "modes": {
+      "bm25": {
+        "deployed_min_score": 5.0,
+        "curve": [
+          {
+            "min_score": 0.0,
+            "accuracy_on_covered": 0.3911290322580645,
+            "covered_left_unmatched": 0.06048387096774194,
+            "uncovered_wrongly_matched": 0.8169014084507042,
+            "precision_of_matches": 0.27793696275071633
+          },
+          {
+            "min_score": 2.5,
+            "accuracy_on_covered": 0.3911290322580645,
+            "covered_left_unmatched": 0.06854838709677419,
+            "uncovered_wrongly_matched": 0.8169014084507042,
+            "precision_of_matches": 0.27953890489913547
+          },
+          {
+            "min_score": 5.0,
+            "accuracy_on_covered": 0.28225806451612906,
+            "covered_left_unmatched": 0.4798387096774194,
+            "uncovered_wrongly_matched": 0.3732394366197183,
+            "precision_of_matches": 0.38461538461538464
+          },
+          {
+            "min_score": 7.5,
+            "accuracy_on_covered": 0.2056451612903226,
+            "covered_left_unmatched": 0.7217741935483871,
+            "uncovered_wrongly_matched": 0.16901408450704225,
+            "precision_of_matches": 0.5483870967741935
+          },
+          {
+            "min_score": 10.0,
+            "accuracy_on_covered": 0.0967741935483871,
+            "covered_left_unmatched": 0.8830645161290323,
+            "uncovered_wrongly_matched": 0.056338028169014086,
+            "precision_of_matches": 0.6486486486486487
+          }
+        ],
+        "by_framework": {
+          "cis_v8": {
+            "items": 153,
+            "covered": 93,
+            "accuracy_on_covered": 0.3333333333333333
+          },
+          "iso_27001_2022": {
+            "items": 93,
+            "covered": 67,
+            "accuracy_on_covered": 0.2537313432835821
+          },
+          "nist_csf_2_0": {
+            "items": 106,
+            "covered": 58,
+            "accuracy_on_covered": 0.3103448275862069
+          },
+          "soc2": {
+            "items": 38,
+            "covered": 30,
+            "accuracy_on_covered": 0.13333333333333333
+          }
+        },
+        "ms_per_item": 0.1325304102628695
+      },
+      "hybrid": {
+        "deployed_min_score": 0.02,
+        "curve": [
+          {
+            "min_score": 0.0,
+            "accuracy_on_covered": 0.4959677419354839,
+            "covered_left_unmatched": 0.0,
+            "uncovered_wrongly_matched": 1.0,
+            "precision_of_matches": 0.3153846153846154
+          },
+          {
+            "min_score": 0.01,
+            "accuracy_on_covered": 0.4959677419354839,
+            "covered_left_unmatched": 0.0,
+            "uncovered_wrongly_matched": 1.0,
+            "precision_of_matches": 0.3153846153846154
+          },
+          {
+            "min_score": 0.02,
+            "accuracy_on_covered": 0.46774193548387094,
+            "covered_left_unmatched": 0.07258064516129033,
+            "uncovered_wrongly_matched": 0.8098591549295775,
+            "precision_of_matches": 0.336231884057971
+          },
+          {
+            "min_score": 0.03,
+            "accuracy_on_covered": 0.0,
+            "covered_left_unmatched": 1.0,
+            "uncovered_wrongly_matched": 0.0,
+            "precision_of_matches": null
+          }
+        ],
+        "by_framework": {
+          "cis_v8": {
+            "items": 153,
+            "covered": 93,
+            "accuracy_on_covered": 0.5483870967741935
+          },
+          "iso_27001_2022": {
+            "items": 93,
+            "covered": 67,
+            "accuracy_on_covered": 0.44776119402985076
+          },
+          "nist_csf_2_0": {
+            "items": 106,
+            "covered": 58,
+            "accuracy_on_covered": 0.39655172413793105
+          },
+          "soc2": {
+            "items": 38,
+            "covered": 30,
+            "accuracy_on_covered": 0.4
+          }
+        },
+        "ms_per_item": 42.03461328974159
+      },
+      "hybrid_rerank": {
+        "deployed_min_score": -6.0,
+        "curve": [
+          {
+            "min_score": -100.0,
+            "accuracy_on_covered": 0.5362903225806451,
+            "covered_left_unmatched": 0.0,
+            "uncovered_wrongly_matched": 1.0,
+            "precision_of_matches": 0.34102564102564104
+          },
+          {
+            "min_score": -8.0,
+            "accuracy_on_covered": 0.45161290322580644,
+            "covered_left_unmatched": 0.32661290322580644,
+            "uncovered_wrongly_matched": 0.3732394366197183,
+            "precision_of_matches": 0.509090909090909
+          },
+          {
+            "min_score": -6.0,
+            "accuracy_on_covered": 0.3870967741935484,
+            "covered_left_unmatched": 0.4717741935483871,
+            "uncovered_wrongly_matched": 0.21830985915492956,
+            "precision_of_matches": 0.5925925925925926
+          },
+          {
+            "min_score": -4.0,
+            "accuracy_on_covered": 0.32661290322580644,
+            "covered_left_unmatched": 0.5846774193548387,
+            "uncovered_wrongly_matched": 0.09154929577464789,
+            "precision_of_matches": 0.6982758620689655
+          },
+          {
+            "min_score": -2.0,
+            "accuracy_on_covered": 0.24193548387096775,
+            "covered_left_unmatched": 0.7258064516129032,
+            "uncovered_wrongly_matched": 0.035211267605633804,
+            "precision_of_matches": 0.821917808219178
+          }
+        ],
+        "by_framework": {
+          "cis_v8": {
+            "items": 153,
+            "covered": 93,
+            "accuracy_on_covered": 0.44086021505376344
+          },
+          "iso_27001_2022": {
+            "items": 93,
+            "covered": 67,
+            "accuracy_on_covered": 0.43283582089552236
+          },
+          "nist_csf_2_0": {
+            "items": 106,
+            "covered": 58,
+            "accuracy_on_covered": 0.3448275862068966
+          },
+          "soc2": {
+            "items": 38,
+            "covered": 30,
+            "accuracy_on_covered": 0.2
+          }
+        },
+        "ms_per_item": 439.7553741076897
+      }
+    }
+  },
+  "auto_grading": {
+    "threshold": 0.7,
+    "template": {
+      "answers": 864,
+      "graded_automatically": 0.9444444444444444,
+      "accuracy_of_automatic": 1.0,
+      "accuracy_of_rest": 1.0
+    },
+    "handwritten_heldout": {
+      "answers": 118,
+      "graded_automatically": 0.4745762711864407,
+      "accuracy_of_automatic": 0.875,
+      "accuracy_of_rest": 0.6935483870967742
+    }
+  },
+  "lite_vs_full": {
+    "organisations": 240,
+    "spearman": 0.9206913314467263,
+    "mean_abs_score_difference": 0.07052951388888888,
+    "risk_rating_agreement": 0.8638888888888889
+  }
+}

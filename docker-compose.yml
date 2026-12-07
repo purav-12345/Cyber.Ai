@@ -1,4 +1,4 @@
-# Local stack: API + Postgres (pgvector) + Redis + Next.js frontend.
+# Local stack: API + Postgres (pgvector) + Redis + Neo4j + Next.js frontend.
 #   cp .env.example .env   # fill in Clerk keys
 #   docker compose up --build
 services:
@@ -24,17 +24,55 @@ services:
       timeout: 3s
       retries: 20
 
+  neo4j:
+    image: neo4j:5-community
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-change-me-neo4j}
+    volumes:
+      - neo4jdata:/data
+    ports:
+      - "127.0.0.1:7474:7474"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:7474 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
   api:
     build:
       context: ./api
+      # API_TARGET=app-models bakes the pinned models into the image (feature 32); INSTALL_LLM=1 adds
+      # the local LLM grader.
+      target: ${API_TARGET:-app}
       args:
         INSTALL_ML: ${INSTALL_ML:-0}
-    environment:
+        INSTALL_LLM: ${INSTALL_LLM:-0}
+    environment: &api-env
       DATABASE_URL: postgresql+psycopg://cyberai:${POSTGRES_PASSWORD:-cyberai}@db:5432/cyberai
       REDIS_URL: redis://redis:6379/0
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
       ENABLE_SECUREBERT: ${ENABLE_SECUREBERT:-0}
       ENABLE_LLM: ${ENABLE_LLM:-1}
+      CLERK_JWKS_URL: ${CLERK_JWKS_URL:-}
+      CLERK_ISSUER: ${CLERK_ISSUER:-}
+      CLERK_AUTHORIZED_PARTIES: ${CLERK_AUTHORIZED_PARTIES:-http://localhost:3000}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:-}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-60}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-20}
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-change-me-neo4j}
+      # Background parsing runs in the worker service below (feature 23).
+      JOB_QUEUE: ${JOB_QUEUE:-rq}
+      # Feature 33: embeddings, reranker scores and grades are cached in Redis for every API process and worker.
+      CACHE_BACKEND: ${CACHE_BACKEND:-redis}
+      # Feature 26: traces to Jaeger (monitoring profile) and/or Langfuse; /metrics for Prometheus.
+      ENABLE_TRACING: ${ENABLE_TRACING:-0}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      LANGFUSE_HOST: ${LANGFUSE_HOST:-}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      COST_PER_CPU_HOUR: ${COST_PER_CPU_HOUR:-0}
     volumes:
       - apidata:/data
     ports:
@@ -43,6 +81,36 @@ services:
       db:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+
+  # Parses and OCRs uploaded documents off the API process (feature 23). Scale with
+  #   docker compose up --scale worker=3
+  worker:
+    build:
+      context: ./api
+      # API_TARGET=app-models bakes the pinned models into the image (feature 32); INSTALL_LLM=1 adds
+      # the local LLM grader.
+      target: ${API_TARGET:-app}
+      args:
+        INSTALL_ML: ${INSTALL_ML:-0}
+        INSTALL_LLM: ${INSTALL_LLM:-0}
+    command: ["rq", "worker", "parsing", "--url", "redis://redis:6379/0"]
+    environment: *api-env
+    # Since feature 34 the upload comes with the job through Redis; the volume only holds the development
+    # encryption key and the model cache here. With DATA_ENCRYPTION_KEY set, a worker on another machine
+    # needs no volume at all.
+    volumes:
+      - apidata:/data
+    healthcheck:
+      disable: true
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      neo4j:
         condition: service_healthy
 
   frontend:
@@ -58,6 +126,46 @@ services:
     depends_on:
       - api
 
+  # Monitoring (feature 26): docker compose --profile monitoring up
+  # Needs METRICS_TOKEN set; for traces also ENABLE_TRACING=1 and OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: ["monitoring"]
+    volumes:
+      - ./ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./ops/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - promdata:/prometheus
+    secrets:
+      - metrics_token
+    ports:
+      - "127.0.0.1:9090:9090"
+
+  grafana:
+    image: grafana/grafana-oss:12.1.0
+    profiles: ["monitoring"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me-grafana}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      - ./ops/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./ops/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:3001:3000"
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.72.0
+    profiles: ["monitoring"]
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "127.0.0.1:16686:16686"
+
+secrets:
+  metrics_token:
+    environment: METRICS_TOKEN
+
 volumes:
+  promdata:
   pgdata:
   apidata:
+  neo4jdata:

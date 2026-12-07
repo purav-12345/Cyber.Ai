@@ -9,16 +9,21 @@ def test_root_and_health(client):
     assert body == {"status": "ok", "checks": {"api": "ok"}}
 
 
-def test_questions_sorted_by_density(client):
+def test_questions_come_from_the_control_library(client):
     questions = client.get("/questions").json()["questions"]
-    assert len(questions) == 16
-    assert questions[0]["topic"] == "Network Security"
-    assert questions[-1]["topic"] == "Incident Response"
+    assert len(questions) == 48
+    assert questions[0] == {
+        "id": "AUTH-01",
+        "topic": "Authentication",
+        "domain": "authentication",
+        "question": "Is multi-factor authentication required for remote and privileged access?",
+    }
 
 
 def test_positive_answer(client):
-    r = client.post("/answer", json={"question": "Q?", "answer": "Yes, we do"})
-    assert r.json() == {"message": "Positive response received"}
+    r = client.post("/answer", json={"question": "Q?", "answer": "Yes, we do"}).json()
+    assert r["message"] == "Positive response received"
+    assert r["grade"]["label"] == "yes" and not r["grade"]["needs_follow_up"]
 
 
 def test_negative_answer_generates_follow_up(client, monkeypatch):
@@ -30,17 +35,19 @@ def test_negative_answer_generates_follow_up(client, monkeypatch):
 
     monkeypatch.setattr(llm, "generate_follow_up_question", fake)
     r = client.post("/answer", json={"question": "Is there a firewall?", "answer": " No "})
-    assert r.json() == {"follow_up_question": "What prevents you from doing so?"}
+    assert r.json()["follow_up_question"] == "What prevents you from doing so?"
+    assert r.json()["grade"]["label"] == "no"
     assert "Is there a firewall?" in captured["reason"]
 
 
-def test_negative_answer_without_llm_returns_503(client, monkeypatch):
+def test_negative_answer_without_llm_uses_fallback_question(client, monkeypatch):
     monkeypatch.setenv("ENABLE_LLM", "0")
     from app.config import get_settings
 
     get_settings.cache_clear()
-    r = client.post("/answer", json={"question": "Q?", "answer": "no"})
-    assert r.status_code == 503
+    r = client.post("/answer", json={"question": "Q?", "answer": "We don't have one."})
+    assert r.status_code == 200
+    assert "compensating control" in r.json()["follow_up_question"]
 
 
 def test_save_results_writes_csv(client, tmp_path):
@@ -48,7 +55,8 @@ def test_save_results_writes_csv(client, tmp_path):
     assert r.status_code == 200
     from app.config import get_settings
 
-    rows = list(csv.reader((get_settings().data_dir / "questions_answers.csv").open()))
+    path = next(get_settings().data_dir.rglob("questions_answers.csv"))
+    rows = list(csv.reader(path.open()))
     assert rows == [["Question", "Answer"], ["Q1", "Yes"], ["Q2", "No"]]
 
 
@@ -63,30 +71,29 @@ def test_vulnerabilities_fallback(client, pdf_file):
 
 def test_vulnerabilities_rejects_non_pdf(client):
     r = client.post("/vulnerabilities/", files={"pdf": ("x.pdf", b"not a pdf", "application/pdf")})
+    assert r.status_code == 415
+
+
+def test_vulnerabilities_rejects_corrupt_pdf(client):
+    r = client.post("/vulnerabilities/", files={"pdf": ("x.pdf", b"%PDF-1.4 garbage", "application/pdf")})
     assert r.status_code == 400
 
 
-def test_upload_without_llm_returns_503(client, monkeypatch, pdf_bytes):
+def test_upload_works_without_llm(client, monkeypatch, pdf_bytes):
     monkeypatch.setenv("ENABLE_LLM", "0")
     from app.config import get_settings
 
     get_settings.cache_clear()
-    r = client.post("/upload", files={"file": ("doc.pdf", pdf_bytes("hello"), "application/pdf")})
-    assert r.status_code == 503
-
-
-def test_upload_stores_parser_output(client, monkeypatch, pdf_bytes):
-    from app.state import store
-
-    monkeypatch.setattr(llm, "parse_file", lambda folder, name: [{"text": "a"}, {"text": "b"}])
-    r = client.post("/upload", files={"file": ("doc.pdf", pdf_bytes("hello"), "application/pdf")})
-    assert r.json() == {"message": "Document Parsed and Ready - 2 chunks"}
-    assert store.parser_output == [{"text": "a"}, {"text": "b"}]
+    r = client.post("/upload", files={"file": ("doc.pdf", pdf_bytes("Backups are tested monthly."), "application/pdf")})
+    assert r.status_code == 200
+    assert r.json()["chunks"] == 1
 
 
 def test_summarize(client, monkeypatch, pdf_bytes):
     monkeypatch.setattr(llm, "summarize_document", lambda folder, name: ["point one"])
-    r = client.post("/summarize", files={"file": ("doc.pdf", pdf_bytes("hello"), "application/pdf")})
+    r = client.post(
+        "/summarize", files={"file": ("doc.pdf", pdf_bytes("Backups are tested every month."), "application/pdf")}
+    )
     assert r.json() == {"summary": ["point one"]}
 
 

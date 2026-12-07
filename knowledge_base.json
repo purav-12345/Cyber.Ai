@@ -224,5 +224,6 @@
       "vulnerability_management": 0.55,
       "physical_security": 0.60,
       "security_monitoring_and_logging": 0.65,
+      "disaster_recovery_and_business_continuity": 0.65
     }
   }

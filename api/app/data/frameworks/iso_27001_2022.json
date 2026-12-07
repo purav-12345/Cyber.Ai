@@ -1,0 +1,473 @@
+{
+ "framework": "ISO/IEC 27001:2022 Annex A",
+ "unit": "control",
+ "url": "https://www.iso.org/standard/27001",
+ "requirements": [
+  {
+   "id": "A.5.1",
+   "title": "Information security policies",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.2",
+   "title": "Security roles and responsibilities",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.3",
+   "title": "Separating conflicting duties",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.4",
+   "title": "Management responsibilities for security",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.5",
+   "title": "Contact with authorities",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.6",
+   "title": "Contact with special interest groups",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.7",
+   "title": "Threat intelligence",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.8",
+   "title": "Security in project management",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.9",
+   "title": "Inventory of information and assets",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.10",
+   "title": "Acceptable use of information and assets",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.11",
+   "title": "Return of assets",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.12",
+   "title": "Classifying information",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.13",
+   "title": "Labelling information",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.14",
+   "title": "Transferring information",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.15",
+   "title": "Access control rules",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.16",
+   "title": "Identity management",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.17",
+   "title": "Managing authentication information",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.18",
+   "title": "Granting, reviewing and removing access rights",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.19",
+   "title": "Security in supplier relationships",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.20",
+   "title": "Security requirements in supplier agreements",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.21",
+   "title": "Security in the ICT supply chain",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.22",
+   "title": "Monitoring and reviewing supplier services",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.23",
+   "title": "Security for cloud services",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.24",
+   "title": "Planning and preparing incident management",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.25",
+   "title": "Assessing and deciding on security events",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.26",
+   "title": "Responding to incidents",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.27",
+   "title": "Learning from incidents",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.28",
+   "title": "Collecting evidence",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.29",
+   "title": "Security during disruption",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.30",
+   "title": "ICT readiness for business continuity",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.31",
+   "title": "Legal, regulatory and contractual requirements",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.32",
+   "title": "Intellectual property rights",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.33",
+   "title": "Protecting records",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.34",
+   "title": "Privacy and protection of personal data",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.35",
+   "title": "Independent review of information security",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.36",
+   "title": "Compliance with security policies and standards",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.5.37",
+   "title": "Documented operating procedures",
+   "group": "Organisational"
+  },
+  {
+   "id": "A.6.1",
+   "title": "Screening of personnel",
+   "group": "People"
+  },
+  {
+   "id": "A.6.2",
+   "title": "Terms and conditions of employment",
+   "group": "People"
+  },
+  {
+   "id": "A.6.3",
+   "title": "Security awareness, education and training",
+   "group": "People"
+  },
+  {
+   "id": "A.6.4",
+   "title": "Disciplinary process",
+   "group": "People"
+  },
+  {
+   "id": "A.6.5",
+   "title": "Responsibilities after termination or change of employment",
+   "group": "People"
+  },
+  {
+   "id": "A.6.6",
+   "title": "Confidentiality or non-disclosure agreements",
+   "group": "People"
+  },
+  {
+   "id": "A.6.7",
+   "title": "Remote working",
+   "group": "People"
+  },
+  {
+   "id": "A.6.8",
+   "title": "Reporting security events",
+   "group": "People"
+  },
+  {
+   "id": "A.7.1",
+   "title": "Physical security perimeters",
+   "group": "Physical"
+  },
+  {
+   "id": "A.7.2",
+   "title": "Physical entry controls",
+   "group": "Physical"
+  },
+  {
+   "id": "A.7.3",
+   "title": "Securing offices, rooms and facilities",
+   "group": "Physical"
+  },
+  {
+   "id": "A.7.4",
+   "title": "Physical security monitoring",
+   "group": "Physical"
+  },
+  {
+   "id": "A.7.5",
+   "title": "Protection against physical and environmental threats",
+   "group": "Physical"
+  },
+  {
+   "id": "A.7.6",
+   "title": "Working in secure areas",
+   "group": "Physical"
+  },
+  {
+   "id": "A.7.7",
+   "title": "Clear desk and clear screen",
+   "group": "Physical"
+  },
+  {
+   "id": "A.7.8",
+   "title": "Siting and protecting equipment",
+   "group": "Physical"
+  },
+  {
+   "id": "A.7.9",
+   "title": "Security of assets off-premises",
+   "group": "Physical"
+  },
+  {
+   "id": "A.7.10",
+   "title": "Storage media",
+   "group": "Physical"
+  },
+  {
+   "id": "A.7.11",
+   "title": "Supporting utilities",
+   "group": "Physical"
+  },
+  {
+   "id": "A.7.12",
+   "title": "Cabling security",
+   "group": "Physical"
+  },
+  {
+   "id": "A.7.13",
+   "title": "Equipment maintenance",
+   "group": "Physical"
+  },
+  {
+   "id": "A.7.14",
+   "title": "Secure disposal or reuse of equipment",
+   "group": "Physical"
+  },
+  {
+   "id": "A.8.1",
+   "title": "User endpoint devices",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.2",
+   "title": "Privileged access rights",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.3",
+   "title": "Restricting access to information",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.4",
+   "title": "Access to source code",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.5",
+   "title": "Secure authentication",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.6",
+   "title": "Capacity management",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.7",
+   "title": "Protection against malware",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.8",
+   "title": "Managing technical vulnerabilities",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.9",
+   "title": "Configuration management",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.10",
+   "title": "Deleting information",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.11",
+   "title": "Data masking",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.12",
+   "title": "Data leakage prevention",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.13",
+   "title": "Information backup",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.14",
+   "title": "Redundancy of processing facilities",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.15",
+   "title": "Logging",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.16",
+   "title": "Monitoring activities",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.17",
+   "title": "Clock synchronisation",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.18",
+   "title": "Use of privileged utility programs",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.19",
+   "title": "Installing software on operational systems",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.20",
+   "title": "Network security",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.21",
+   "title": "Security of network services",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.22",
+   "title": "Segregating networks",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.23",
+   "title": "Web filtering",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.24",
+   "title": "Use of cryptography",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.25",
+   "title": "Secure development life cycle",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.26",
+   "title": "Application security requirements",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.27",
+   "title": "Secure system architecture and engineering",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.28",
+   "title": "Secure coding",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.29",
+   "title": "Security testing in development and acceptance",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.30",
+   "title": "Outsourced development",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.31",
+   "title": "Separating development, test and production",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.32",
+   "title": "Change management",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.33",
+   "title": "Test information",
+   "group": "Technological"
+  },
+  {
+   "id": "A.8.34",
+   "title": "Protecting systems during audit testing",
+   "group": "Technological"
+  }
+ ],
+ "source_note": "Identifiers only, with short descriptions written for Cyber.AI. The official text is copyrighted by ISO/IEC and is not reproduced; licensees can load it from their own copy."
+}

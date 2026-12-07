@@ -2,6 +2,7 @@
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q"
+markers = ["security: OWASP ASVS-oriented security regression tests"]
 
 [tool.ruff]
 line-length = 120
@@ -17,3 +18,4 @@ source = ["app"]
 
 [tool.ruff.lint.per-file-ignores]
 "app/data/questions.py" = ["E501"]
+"app/services/grading/rules.py" = ["E501"]  # long regex alternations

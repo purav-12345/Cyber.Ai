@@ -1,0 +1,75 @@
+{
+  "n_docs": 240,
+  "controls_simulated": [
+    "AUTH-01",
+    "AUTH-02",
+    "NET-01",
+    "CLOUD-03",
+    "LOG-01",
+    "LOG-03",
+    "NET-03",
+    "CLOUD-01",
+    "BCDR-01"
+  ],
+  "not_simulated": {
+    "CLOUD-04": "moto cannot enable root MFA",
+    "IAM-02": "moto cannot backdate access-key use"
+  },
+  "coverage": {
+    "library_controls": 48,
+    "native_aws_checks": 20,
+    "controls_with_native_checks": [
+      "AUTH-01",
+      "AUTH-02",
+      "BCDR-01",
+      "CLOUD-01",
+      "CLOUD-03",
+      "CLOUD-04",
+      "IAM-02",
+      "LOG-01",
+      "LOG-03",
+      "NET-01",
+      "NET-03"
+    ],
+    "share_verifiable_native": 0.22916666666666666,
+    "prowler_checks_mapped": 830,
+    "controls_with_prowler_checks": 28,
+    "share_verifiable_prowler": 0.5833333333333334
+  },
+  "automated_checks_per_scan": 29.0,
+  "scan_seconds_mean": 0.4856484991916356,
+  "scan_seconds_max": 3.349167116000899,
+  "evidence_by_true_state": {
+    "partial": {
+      "fail": 504
+    },
+    "absent": {
+      "fail": 864
+    },
+    "full": {
+      "pass": 792
+    }
+  },
+  "truth_answers": {
+    "verdicts": {
+      "consistent": 2160
+    },
+    "false_alarm_rate": 0.0
+  },
+  "prefill_answers": {
+    "verdicts": {
+      "consistent": 2139,
+      "over_claim": 21
+    },
+    "mismatch_rate": 0.009722222222222222,
+    "drafted": 288,
+    "wrong_drafts": 22,
+    "wrong_drafts_flagged": 21,
+    "wrong_draft_recall": 0.9545454545454546,
+    "correct_drafts_flagged": 0,
+    "flag_precision": 1.0,
+    "missed_wrong_drafts": {
+      "no for partial": 1
+    }
+  }
+}

@@ -1,0 +1,255 @@
+{
+ "_note": "Unofficial mapping written for Cyber.AI: which ATT&CK mitigations each library control implements. Controls with no mapping (governance, physical, response) have no ATT&CK Enterprise mitigation. Review before relying on it.",
+ "asset_types": {
+  "authentication": "identities",
+  "identity_and_access_management": "identities",
+  "network_security": "network",
+  "application_security": "applications",
+  "cloud_security": "cloud",
+  "data_security": "data",
+  "security_monitoring_and_logging": "endpoints_and_servers",
+  "vulnerability_management": "endpoints_and_servers",
+  "physical_security": "facilities",
+  "incident_response": "organisation",
+  "compliance": "organisation",
+  "disaster_recovery_and_business_continuity": "data"
+ },
+ "controls": {
+  "AUTH-01": [
+   {
+    "mitigation": "M1032",
+    "why": "MFA is the mitigation itself"
+   }
+  ],
+  "AUTH-02": [
+   {
+    "mitigation": "M1027",
+    "why": "password length and storage rules"
+   }
+  ],
+  "AUTH-03": [
+   {
+    "mitigation": "M1018",
+    "why": "named, managed accounts instead of shared ones"
+   },
+   {
+    "mitigation": "M1036",
+    "why": "rules on how service and shared credentials may be used"
+   }
+  ],
+  "AUTH-04": [
+   {
+    "mitigation": "M1036",
+    "why": "session timeouts and sign-in policies"
+   }
+  ],
+  "NET-01": [
+   {
+    "mitigation": "M1037",
+    "why": "default-deny traffic filtering"
+   },
+   {
+    "mitigation": "M1035",
+    "why": "blocks access to services not meant to be reachable"
+   }
+  ],
+  "NET-02": [
+   {
+    "mitigation": "M1030",
+    "why": "segmentation of sensitive systems"
+   }
+  ],
+  "NET-03": [
+   {
+    "mitigation": "M1031",
+    "why": "network intrusion prevention"
+   }
+  ],
+  "NET-04": [
+   {
+    "mitigation": "M1041",
+    "why": "encryption of data in transit"
+   }
+  ],
+  "COMP-01": [],
+  "COMP-02": [],
+  "COMP-03": [
+   {
+    "mitigation": "M1047",
+    "why": "audits of configuration and permissions"
+   }
+  ],
+  "COMP-04": [
+   {
+    "mitigation": "M1017",
+    "why": "security awareness training"
+   }
+  ],
+  "APP-01": [
+   {
+    "mitigation": "M1013",
+    "why": "secure development guidance for developers"
+   }
+  ],
+  "APP-02": [
+   {
+    "mitigation": "M1016",
+    "why": "automated scanning finds vulnerable code before release"
+   }
+  ],
+  "APP-03": [],
+  "APP-04": [
+   {
+    "mitigation": "M1050",
+    "why": "a web application firewall blocks exploitation attempts"
+   }
+  ],
+  "CLOUD-01": [
+   {
+    "mitigation": "M1054",
+    "why": "secure configuration baselines"
+   },
+   {
+    "mitigation": "M1047",
+    "why": "continuous review of cloud configuration"
+   }
+  ],
+  "CLOUD-02": [],
+  "CLOUD-03": [
+   {
+    "mitigation": "M1041",
+    "why": "encryption of cloud data"
+   }
+  ],
+  "CLOUD-04": [
+   {
+    "mitigation": "M1026",
+    "why": "restricted cloud administration"
+   },
+   {
+    "mitigation": "M1032",
+    "why": "MFA on the root / admin accounts"
+   }
+  ],
+  "IAM-01": [
+   {
+    "mitigation": "M1018",
+    "why": "role-based, least-privilege accounts"
+   },
+   {
+    "mitigation": "M1022",
+    "why": "least-privilege permissions on files and shares"
+   }
+  ],
+  "IAM-02": [
+   {
+    "mitigation": "M1018",
+    "why": "access reviews remove unneeded access"
+   },
+   {
+    "mitigation": "M1047",
+    "why": "periodic review of permissions"
+   }
+  ],
+  "IAM-03": [
+   {
+    "mitigation": "M1018",
+    "why": "leaver and mover account removal"
+   }
+  ],
+  "IAM-04": [
+   {
+    "mitigation": "M1026",
+    "why": "privileged access management"
+   }
+  ],
+  "DATA-01": [],
+  "DATA-02": [
+   {
+    "mitigation": "M1041",
+    "why": "encryption at rest"
+   }
+  ],
+  "DATA-03": [
+   {
+    "mitigation": "M1057",
+    "why": "data loss prevention"
+   }
+  ],
+  "DATA-04": [],
+  "IR-01": [
+   {
+    "mitigation": "M1060",
+    "why": "an out-of-band channel for incident communications"
+   }
+  ],
+  "IR-02": [],
+  "IR-03": [],
+  "IR-04": [],
+  "LOG-01": [
+   {
+    "mitigation": "M1047",
+    "why": "security logs collected for review"
+   }
+  ],
+  "LOG-02": [
+   {
+    "mitigation": "M1047",
+    "why": "logs reviewed and alerts triaged"
+   }
+  ],
+  "LOG-03": [
+   {
+    "mitigation": "M1029",
+    "why": "logs kept off the systems that generate them, out of an attacker's reach"
+   }
+  ],
+  "LOG-04": [
+   {
+    "mitigation": "M1040",
+    "why": "endpoint behaviour prevention"
+   },
+   {
+    "mitigation": "M1049",
+    "why": "anti-malware on endpoints"
+   }
+  ],
+  "BCDR-01": [
+   {
+    "mitigation": "M1053",
+    "why": "offline or immutable backups"
+   }
+  ],
+  "BCDR-02": [
+   {
+    "mitigation": "M1053",
+    "why": "backups proven restorable"
+   }
+  ],
+  "BCDR-03": [],
+  "BCDR-04": [],
+  "PHY-01": [],
+  "PHY-02": [],
+  "PHY-03": [],
+  "PHY-04": [],
+  "VULN-01": [
+   {
+    "mitigation": "M1016",
+    "why": "vulnerability scanning"
+   }
+  ],
+  "VULN-02": [
+   {
+    "mitigation": "M1051",
+    "why": "patching software"
+   }
+  ],
+  "VULN-03": [
+   {
+    "mitigation": "M1051",
+    "why": "patching what attackers exploit first"
+   }
+  ],
+  "VULN-04": []
+ }
+}

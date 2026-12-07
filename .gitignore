@@ -40,3 +40,19 @@ coverage.xml
 
 # Runtime data
 api/data/
+# databases and encryption keys created when the evaluation runs the API in-process
+eval/data/cyberai.db
+eval/data/.data_encryption_key
+
+# Evaluation: downloaded third-party documents are fetched, not committed
+eval/data/real/raw/
+eval/data/real/text/
+
+# Downloaded model caches (eval)
+eval/data/models/
+
+# Feature 36: MLflow store and DVC pipeline outputs
+eval/mlruns.db
+eval/mlruns/
+eval/mlartifacts/
+eval/finetune-work/

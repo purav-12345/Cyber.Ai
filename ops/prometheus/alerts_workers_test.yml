@@ -1,0 +1,44 @@
+# promtool unit tests for the parse-queue alerts (feature 34); run in CI:
+#   promtool test rules ops/prometheus/alerts_workers_test.yml
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 1m
+
+tests:  # Feature 34: a backlog that lasts 15 minutes fires; a short burst does not.
+  - interval: 1m
+    input_series:
+      - series: 'cyberai_parse_queue_depth{instance="api-1"}'
+        values: '0 30x30'
+      - series: 'cyberai_parse_queue_depth{instance="api-2"}'
+        values: '0 30x30'
+      - series: 'cyberai_parse_workers{instance="api-1"}'
+        values: '2x30'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: CyberAIParseBacklog
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: CyberAIParseBacklog
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "30 documents waiting to be parsed for 15 minutes: add workers"
+      - eval_time: 20m
+        alertname: CyberAINoParseWorkers
+        exp_alerts: []
+
+  # Jobs queued with every worker gone.
+  - interval: 1m
+    input_series:
+      - series: 'cyberai_parse_queue_depth{instance="api-1"}'
+        values: '3x20'
+      - series: 'cyberai_parse_workers{instance="api-1"}'
+        values: '0x20'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: CyberAINoParseWorkers
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: "Documents are queued but no parse worker is running"

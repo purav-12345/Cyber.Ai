@@ -1,0 +1,299 @@
+{
+ "_note": "Illustrative FAIR calibration starting points for a mid-sized organisation (annual frequencies, probabilities, USD per loss event as min / most likely / max). They are NOT industry statistics: replace them with your own calibrated estimates before quoting results. 'controls' maps library controls to how much they reduce the scenario's vulnerability when fully in place (0-1).",
+ "currency": "USD",
+ "scenarios": [
+  {
+   "id": "ransomware",
+   "name": "Ransomware encrypts business systems",
+   "tef": [
+    0.5,
+    2,
+    6
+   ],
+   "vulnerability": [
+    0.05,
+    0.2,
+    0.5
+   ],
+   "controls": {
+    "BCDR-01": 0.6,
+    "BCDR-02": 0.2,
+    "VULN-02": 0.35,
+    "LOG-04": 0.4,
+    "AUTH-01": 0.3,
+    "NET-02": 0.25,
+    "COMP-04": 0.2,
+    "IAM-04": 0.2
+   },
+   "primary_loss": [
+    50000,
+    400000,
+    3000000
+   ],
+   "secondary_loss": [
+    20000,
+    150000,
+    1500000
+   ],
+   "secondary_probability": 0.4
+  },
+  {
+   "id": "account_takeover",
+   "name": "Stolen or guessed credentials used to access systems",
+   "tef": [
+    2,
+    8,
+    24
+   ],
+   "vulnerability": [
+    0.05,
+    0.15,
+    0.4
+   ],
+   "controls": {
+    "AUTH-01": 0.7,
+    "AUTH-02": 0.2,
+    "AUTH-03": 0.15,
+    "IAM-03": 0.2,
+    "LOG-02": 0.2,
+    "COMP-04": 0.15
+   },
+   "primary_loss": [
+    5000,
+    40000,
+    400000
+   ],
+   "secondary_loss": [
+    10000,
+    60000,
+    800000
+   ],
+   "secondary_probability": 0.25
+  },
+  {
+   "id": "bec_fraud",
+   "name": "Business email compromise / payment fraud",
+   "tef": [
+    2,
+    6,
+    20
+   ],
+   "vulnerability": [
+    0.02,
+    0.08,
+    0.25
+   ],
+   "controls": {
+    "COMP-04": 0.4,
+    "AUTH-01": 0.4,
+    "LOG-02": 0.1
+   },
+   "primary_loss": [
+    10000,
+    60000,
+    500000
+   ],
+   "secondary_loss": [
+    0,
+    5000,
+    50000
+   ],
+   "secondary_probability": 0.2
+  },
+  {
+   "id": "web_exploit_breach",
+   "name": "Exploited public-facing application exposes data",
+   "tef": [
+    1,
+    4,
+    12
+   ],
+   "vulnerability": [
+    0.02,
+    0.1,
+    0.3
+   ],
+   "controls": {
+    "VULN-01": 0.3,
+    "VULN-02": 0.5,
+    "VULN-03": 0.2,
+    "APP-01": 0.3,
+    "APP-02": 0.3,
+    "APP-03": 0.2,
+    "APP-04": 0.35,
+    "DATA-02": 0.15,
+    "NET-02": 0.15
+   },
+   "primary_loss": [
+    20000,
+    200000,
+    2000000
+   ],
+   "secondary_loss": [
+    50000,
+    300000,
+    4000000
+   ],
+   "secondary_probability": 0.5
+  },
+  {
+   "id": "cloud_misconfiguration",
+   "name": "Misconfigured cloud storage or service exposes data",
+   "tef": [
+    0.5,
+    2,
+    6
+   ],
+   "vulnerability": [
+    0.05,
+    0.15,
+    0.4
+   ],
+   "controls": {
+    "CLOUD-01": 0.6,
+    "CLOUD-02": 0.15,
+    "CLOUD-03": 0.25,
+    "CLOUD-04": 0.3,
+    "IAM-01": 0.2
+   },
+   "primary_loss": [
+    10000,
+    100000,
+    1500000
+   ],
+   "secondary_loss": [
+    20000,
+    200000,
+    3000000
+   ],
+   "secondary_probability": 0.5
+  },
+  {
+   "id": "insider_misuse",
+   "name": "Insider misuses legitimate access",
+   "tef": [
+    0.2,
+    1,
+    4
+   ],
+   "vulnerability": [
+    0.1,
+    0.3,
+    0.6
+   ],
+   "controls": {
+    "IAM-01": 0.3,
+    "IAM-02": 0.25,
+    "IAM-03": 0.3,
+    "IAM-04": 0.3,
+    "DATA-03": 0.3,
+    "LOG-02": 0.2,
+    "DATA-01": 0.1
+   },
+   "primary_loss": [
+    5000,
+    50000,
+    800000
+   ],
+   "secondary_loss": [
+    5000,
+    50000,
+    1000000
+   ],
+   "secondary_probability": 0.3
+  },
+  {
+   "id": "service_outage",
+   "name": "Prolonged outage of critical services (attack or failure)",
+   "tef": [
+    0.5,
+    2,
+    6
+   ],
+   "vulnerability": [
+    0.1,
+    0.3,
+    0.6
+   ],
+   "controls": {
+    "BCDR-03": 0.3,
+    "BCDR-04": 0.35,
+    "BCDR-01": 0.2,
+    "NET-01": 0.15,
+    "IR-01": 0.15,
+    "IR-04": 0.1
+   },
+   "primary_loss": [
+    5000,
+    60000,
+    600000
+   ],
+   "secondary_loss": [
+    0,
+    20000,
+    300000
+   ],
+   "secondary_probability": 0.2
+  },
+  {
+   "id": "lost_device",
+   "name": "Lost or stolen laptop or phone with data",
+   "tef": [
+    1,
+    5,
+    20
+   ],
+   "vulnerability": [
+    0.1,
+    0.3,
+    0.6
+   ],
+   "controls": {
+    "DATA-02": 0.7,
+    "AUTH-02": 0.1,
+    "VULN-04": 0.1
+   },
+   "primary_loss": [
+    1000,
+    5000,
+    30000
+   ],
+   "secondary_loss": [
+    0,
+    20000,
+    500000
+   ],
+   "secondary_probability": 0.15
+  },
+  {
+   "id": "physical_intrusion",
+   "name": "Unauthorised physical access to premises or equipment",
+   "tef": [
+    0.1,
+    0.5,
+    2
+   ],
+   "vulnerability": [
+    0.1,
+    0.3,
+    0.6
+   ],
+   "controls": {
+    "PHY-01": 0.5,
+    "PHY-02": 0.25,
+    "PHY-04": 0.2
+   },
+   "primary_loss": [
+    2000,
+    20000,
+    200000
+   ],
+   "secondary_loss": [
+    0,
+    10000,
+    200000
+   ],
+   "secondary_probability": 0.2
+  }
+ ]
+}

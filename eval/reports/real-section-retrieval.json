@@ -1,0 +1,53 @@
+{
+  "created_at": "2026-12-05T01:11:34+00:00",
+  "dataset": {
+    "answers": 864,
+    "real_docs": 31,
+    "synthetic_docs": 300
+  },
+  "git_sha": "24645eb",
+  "python": "3.11.18",
+  "split": "full",
+  "systems": {
+    "bm25": {
+      "description": "Feature 3: structure-aware chunks, BM25 keyword search",
+      "real_section_retrieval": {
+        "hit_at_5": 0.4970414201183432,
+        "mrr": 0.3370808678500987,
+        "ms_per_query": 1.170353893493371,
+        "n_queries": 169,
+        "wall_seconds": 0.25
+      }
+    },
+    "dense": {
+      "description": "Feature 3: structure-aware chunks, bge-small-en-v1.5 embeddings (local ONNX)",
+      "real_section_retrieval": {
+        "hit_at_5": 0.47928994082840237,
+        "mrr": 0.2928007889546351,
+        "ms_per_query": 1982.3916187810642,
+        "n_queries": 169,
+        "wall_seconds": 335.02
+      }
+    },
+    "hybrid": {
+      "description": "Feature 3: BM25 + dense fused with Reciprocal Rank Fusion (k=60)",
+      "real_section_retrieval": {
+        "hit_at_5": 0.5207100591715976,
+        "mrr": 0.36301775147929005,
+        "ms_per_query": 1919.5233061656793,
+        "n_queries": 169,
+        "wall_seconds": 324.4
+      }
+    },
+    "hybrid-rerank": {
+      "description": "Feature 3: hybrid top-20 reranked by ms-marco-MiniLM-L-6-v2 cross-encoder (local ONNX)",
+      "real_section_retrieval": {
+        "hit_at_5": 0.5384615384615384,
+        "mrr": 0.40680473372781073,
+        "ms_per_query": 2321.04018552071,
+        "n_queries": 169,
+        "wall_seconds": 392.26
+      }
+    }
+  }
+}

@@ -1,0 +1,250 @@
+{
+  "created_at": "2026-12-07T02:14:53+00:00",
+  "dataset": {
+    "answers": 864,
+    "heldout_answers": 118,
+    "real_docs": 0,
+    "reviewed_answers": 0,
+    "synthetic_docs": 60
+  },
+  "git_sha": "7120f6d",
+  "python": "3.11.18",
+  "split": "ci",
+  "systems": {
+    "bm25": {
+      "description": "Feature 3: structure-aware chunks, BM25 keyword search",
+      "retrieval": {
+        "chunks": 3156,
+        "k": 5,
+        "mean_chunk_chars": 101.70722433460077,
+        "mrr": 0.7691319444444442,
+        "ms_per_query": 0.4401673229172805,
+        "n_queries": 480,
+        "ndcg_at_5": 0.7944354015543253,
+        "recall_at_1": 0.6979166666666666,
+        "recall_at_5": 0.86875,
+        "wall_seconds": 0.21
+      }
+    },
+    "coverage-keyword": {
+      "description": "Feature 6 baseline: counts of the full ~240-term domain vocabulary (word-count fallback)",
+      "gap_detection": {
+        "accuracy": 0.6944444444444444,
+        "gap_rate": 0.39305555555555555,
+        "macro_f1": 0.6744068359678179,
+        "micro": {
+          "f1": 0.6745562130177514,
+          "fn": 55,
+          "fp": 165,
+          "precision": 0.5801526717557252,
+          "recall": 0.8056537102473498,
+          "support": 283,
+          "tp": 228
+        },
+        "n_docs": 60,
+        "n_pairs": 720,
+        "per_domain_f1": {
+          "application_security": 0.6557,
+          "authentication": 0.7241,
+          "cloud_security": 0.6557,
+          "compliance": 0.6154,
+          "data_security": 0.5946,
+          "disaster_recovery_and_business_continuity": 0.6,
+          "identity_and_access_management": 0.6984,
+          "incident_response": 0.6286,
+          "network_security": 0.8889,
+          "physical_security": 0.575,
+          "security_monitoring_and_logging": 0.6429,
+          "vulnerability_management": 0.8136
+        },
+        "seconds_per_doc": 0.00800189035000282,
+        "wall_seconds": 0.48
+      }
+    },
+    "current": {
+      "answer_grading": {
+        "follow_up_accuracy": 0.4027777777777778,
+        "follow_up_detection": {
+          "f1": 0.18867924528301885,
+          "fn": 516,
+          "fp": 0,
+          "precision": 1.0,
+          "recall": 0.10416666666666667,
+          "support": 576,
+          "tp": 60
+        },
+        "label_accuracy": 0.4027777777777778,
+        "label_kappa": 0.1041666666666667,
+        "method_share": {
+          "": 1.0
+        },
+        "n_answers": 864,
+        "per_category_accuracy": {
+          "affirmative": 1.0,
+          "bare_no": 0.625,
+          "bare_yes": 1.0,
+          "double_negative": 1.0,
+          "informal": 0.0,
+          "negation_sentence": 0.0,
+          "partial_scope": 0.0,
+          "planned": 0.0,
+          "unknown": 0.0
+        },
+        "wall_seconds": 0.0
+      },
+      "answer_grading_heldout": {
+        "follow_up_accuracy": 0.4067796610169492,
+        "follow_up_detection": {
+          "f1": 0.0,
+          "fn": 70,
+          "fp": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "support": 70,
+          "tp": 0
+        },
+        "label_accuracy": 0.4067796610169492,
+        "label_kappa": 0.0,
+        "method_share": {
+          "": 1.0
+        },
+        "n_answers": 118,
+        "per_category_accuracy": {
+          "handwritten": 0.4068
+        },
+        "wall_seconds": 0.0
+      },
+      "description": "API v0.2 behaviour: 6-term keyword corpus, exact-match negative answers, no retrieval",
+      "gap_detection": {
+        "accuracy": 0.4666666666666667,
+        "gap_rate": 0.39305555555555555,
+        "macro_f1": 0.5636863196021877,
+        "micro": {
+          "f1": 0.564625850340136,
+          "fn": 34,
+          "fp": 350,
+          "precision": 0.41569282136894825,
+          "recall": 0.8798586572438163,
+          "support": 283,
+          "tp": 249
+        },
+        "n_docs": 60,
+        "n_pairs": 720,
+        "per_domain_f1": {
+          "application_security": 0.5714,
+          "authentication": 0.6047,
+          "cloud_security": 0.5,
+          "compliance": 0.6562,
+          "data_security": 0.6,
+          "disaster_recovery_and_business_continuity": 0.4615,
+          "identity_and_access_management": 0.6047,
+          "incident_response": 0.5542,
+          "network_security": 0.5,
+          "physical_security": 0.5542,
+          "security_monitoring_and_logging": 0.5526,
+          "vulnerability_management": 0.6047
+        },
+        "seconds_per_doc": 0.0013715127333398414,
+        "wall_seconds": 0.08
+      },
+      "questions_per_assessment": 16,
+      "retrieval": {
+        "k": 5,
+        "mrr": 0.0,
+        "ms_per_query": 0.004149395833034457,
+        "n_queries": 480,
+        "ndcg_at_5": 0.0,
+        "recall_at_1": 0.0,
+        "recall_at_5": 0.0,
+        "wall_seconds": 0.0
+      }
+    },
+    "grader-rules": {
+      "answer_grading": {
+        "follow_up_accuracy": 0.9965277777777778,
+        "follow_up_detection": {
+          "f1": 0.9974025974025974,
+          "fn": 0,
+          "fp": 3,
+          "precision": 0.9948186528497409,
+          "recall": 1.0,
+          "support": 576,
+          "tp": 576
+        },
+        "label_accuracy": 0.9884259259259259,
+        "label_kappa": 0.9838882921589689,
+        "maturity_mae": 0.23878627968337732,
+        "maturity_qwk": 0.9463320218649347,
+        "method_share": {
+          "injection_guard": 0.0116,
+          "rules": 0.9884
+        },
+        "n_answers": 864,
+        "per_category_accuracy": {
+          "affirmative": 0.9792,
+          "bare_no": 1.0,
+          "bare_yes": 1.0,
+          "double_negative": 0.9896,
+          "informal": 1.0,
+          "negation_sentence": 1.0,
+          "partial_scope": 1.0,
+          "planned": 1.0,
+          "unknown": 1.0
+        },
+        "wall_seconds": 56.0
+      },
+      "answer_grading_heldout": {
+        "follow_up_accuracy": 0.7966101694915254,
+        "follow_up_detection": {
+          "f1": 0.8032786885245902,
+          "fn": 21,
+          "fp": 3,
+          "precision": 0.9423076923076923,
+          "recall": 0.7,
+          "support": 70,
+          "tp": 49
+        },
+        "label_accuracy": 0.7372881355932204,
+        "label_kappa": 0.6159176816463671,
+        "maturity_mae": 0.6633663366336634,
+        "maturity_qwk": 0.76187781738622,
+        "method_share": {
+          "injection_guard": 0.0424,
+          "rules": 0.9576
+        },
+        "n_answers": 118,
+        "per_category_accuracy": {
+          "handwritten": 0.7966
+        },
+        "wall_seconds": 7.47
+      },
+      "description": "Feature 5: deterministic linguistic grader (negation, scope, plans, hedges)"
+    },
+    "prefill-bm25-rules": {
+      "description": "Feature 2: BM25 evidence search + rules grader (no models; used in CI)",
+      "prefill": {
+        "auto_answered_share": 0.1753472222222222,
+        "draft_accuracy": 0.8455445544554455,
+        "draft_accuracy_by_state": {
+          "absent": 0.5,
+          "full": 0.9614457831325302,
+          "omitted": 0.0,
+          "partial": 0.0
+        },
+        "drafts_by_state": {
+          "absent": 56,
+          "full": 415,
+          "omitted": 2,
+          "partial": 32
+        },
+        "false_evidence_rate": 0.0025412960609911056,
+        "final_accuracy_if_user_answers_rest": 0.9729166666666667,
+        "ms_per_document": 648.4769733499888,
+        "n_controls": 2880,
+        "n_docs": 60,
+        "questions_per_assessment": 39.583333333333336,
+        "wall_seconds": 38.91
+      }
+    }
+  }
+}

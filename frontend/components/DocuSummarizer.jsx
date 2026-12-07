@@ -1,12 +1,12 @@
 'use client'
 import React, { useState } from 'react';
-import { API_BASE_URL } from '@/lib/config';
-import axios from 'axios';
+import { useApi } from '@/lib/api'
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
 
 const DocumentSummarizer = ({ onSummaryComplete }) => {
+  const api = useApi()
   const [file, setFile] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -33,7 +33,7 @@ const DocumentSummarizer = ({ onSummaryComplete }) => {
     formData.append('file', file);
 
     try {
-      const response = await axios.post(`${API_BASE_URL}/summarize`, formData, {
+      const response = await api.post(`/summarize`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data'
         }

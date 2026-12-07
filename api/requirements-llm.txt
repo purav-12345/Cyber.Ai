@@ -1,0 +1,5 @@
+# Optional local LLM answer grader (Feature 5). Compiles llama.cpp for the CPU
+# (needs cmake and a C++ compiler; ~10 min). The GGUF model (~1 GB) is downloaded
+# once into MODEL_CACHE_DIR on first use.
+-r requirements.txt
+llama-cpp-python==0.3.38

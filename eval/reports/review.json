@@ -1,0 +1,136 @@
+[
+  {
+    "strategy": "rules",
+    "answers": 118,
+    "accuracy": 0.7796610169491526,
+    "with_reasoning": 1.0,
+    "calibration": {
+      "bands": [
+        {
+          "band": "0.0-0.6",
+          "n": 61,
+          "accuracy": 0.6885245901639344,
+          "mean_confidence": 0.5500000000000003
+        },
+        {
+          "band": "0.6-0.7",
+          "n": 1,
+          "accuracy": 1.0,
+          "mean_confidence": 0.6
+        },
+        {
+          "band": "0.7-0.8",
+          "n": 16,
+          "accuracy": 0.875,
+          "mean_confidence": 0.7343749999999999
+        },
+        {
+          "band": "0.8-0.9",
+          "n": 40,
+          "accuracy": 0.875,
+          "mean_confidence": 0.8412500000000007
+        }
+      ],
+      "ece": 0.1055084745762708
+    },
+    "routing": [
+      {
+        "threshold": 0.6,
+        "reviewed_share": 0.5169491525423728,
+        "errors_caught": 0.7307692307692307,
+        "accuracy_after_review": 0.940677966101695,
+        "accuracy_not_reviewed": 0.8771929824561403
+      },
+      {
+        "threshold": 0.7,
+        "reviewed_share": 0.5254237288135594,
+        "errors_caught": 0.7307692307692307,
+        "accuracy_after_review": 0.940677966101695,
+        "accuracy_not_reviewed": 0.875
+      },
+      {
+        "threshold": 0.8,
+        "reviewed_share": 0.6610169491525424,
+        "errors_caught": 0.8076923076923077,
+        "accuracy_after_review": 0.9576271186440678,
+        "accuracy_not_reviewed": 0.875
+      },
+      {
+        "threshold": 0.9,
+        "reviewed_share": 1.0,
+        "errors_caught": 1.0,
+        "accuracy_after_review": 1.0,
+        "accuracy_not_reviewed": null
+      },
+      {
+        "threshold": 1.01,
+        "reviewed_share": 1.0,
+        "errors_caught": 1.0,
+        "accuracy_after_review": 1.0,
+        "accuracy_not_reviewed": null
+      }
+    ],
+    "seconds": 0.03565903399999826
+  },
+  {
+    "strategy": "cascade",
+    "answers": 118,
+    "accuracy": 0.9067796610169492,
+    "with_reasoning": 1.0,
+    "calibration": {
+      "bands": [
+        {
+          "band": "0.7-0.8",
+          "n": 16,
+          "accuracy": 0.875,
+          "mean_confidence": 0.7343749999999999
+        },
+        {
+          "band": "0.8-0.9",
+          "n": 102,
+          "accuracy": 0.9117647058823529,
+          "mean_confidence": 0.8161764705882341
+        }
+      ],
+      "ece": 0.10169491525423836
+    },
+    "routing": [
+      {
+        "threshold": 0.6,
+        "reviewed_share": 0.0,
+        "errors_caught": 0.0,
+        "accuracy_after_review": 0.9067796610169492,
+        "accuracy_not_reviewed": 0.9067796610169492
+      },
+      {
+        "threshold": 0.7,
+        "reviewed_share": 0.0,
+        "errors_caught": 0.0,
+        "accuracy_after_review": 0.9067796610169492,
+        "accuracy_not_reviewed": 0.9067796610169492
+      },
+      {
+        "threshold": 0.8,
+        "reviewed_share": 0.13559322033898305,
+        "errors_caught": 0.18181818181818182,
+        "accuracy_after_review": 0.923728813559322,
+        "accuracy_not_reviewed": 0.9117647058823529
+      },
+      {
+        "threshold": 0.9,
+        "reviewed_share": 1.0,
+        "errors_caught": 1.0,
+        "accuracy_after_review": 1.0,
+        "accuracy_not_reviewed": null
+      },
+      {
+        "threshold": 1.01,
+        "reviewed_share": 1.0,
+        "errors_caught": 1.0,
+        "accuracy_after_review": 1.0,
+        "accuracy_not_reviewed": null
+      }
+    ],
+    "seconds": 8575.450847999
+  }
+]

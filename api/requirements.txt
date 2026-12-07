@@ -8,3 +8,34 @@ pytesseract==0.3.13
 sqlalchemy==2.1.10
 psycopg[binary]==3.3.9
 redis==8.2.0
+rq==3.0.1
+opentelemetry-sdk==1.46.1
+opentelemetry-exporter-otlp-proto-http==1.46.1
+prometheus-client==0.26.0
+pyjwt[crypto]==2.15.1
+cryptography==51.0.1
+# Feature 3: retrieval (local ONNX embedding + reranker models, no GPU or API key)
+fastembed==0.9.1
+numpy==2.4.6
+python-docx==1.2.0
+# Feature 7: knowledge graph (Neo4j optional; in-memory graph without it)
+neo4j==6.4.1
+# Feature 10: NLI contradiction model, run with the same ONNX runtime as fastembed
+onnxruntime==1.32.0
+tokenizers==0.23.3
+huggingface-hub==1.33.0  # fastembed 0.9.1 needs <2.0
+# Feature 12: read-only AWS checks (List/Get/Describe calls, free)
+boto3==1.44.19
+# Feature 14: import vendors' completed questionnaires (.xlsx)
+openpyxl==3.1.5
+# Feature 15: PDF reports
+fpdf2==2.9.0
+# Feature 19: render scanned PDF pages for OCR (Apache-2.0 / BSD-3)
+pypdfium2==5.15.2
+# Feature 21: redaction of personal data (Presidio analyzer + spaCy en_core_web_lg) and secrets (detect-secrets)
+presidio-analyzer==2.2.366
+spacy==3.8.18
+en_core_web_lg @ https://github.com/explosion/spacy-models/releases/download/en_core_web_lg-3.8.0/en_core_web_lg-3.8.0-py3-none-any.whl
+detect-secrets==1.5.0
+# Feature 13: safe parsing of advisory feeds (RSS/Atom)
+defusedxml==0.7.1
