@@ -1,0 +1,37 @@
+# The Cyber.AI API as a Vercel Function: the public demo's backend.
+# Vercel's Python bundles are limited to 500 MB, so the models are left out: keyword (BM25)
+# search, the rules grader, and no OCR, NLI, injection classifier or Presidio redaction.
+# The full system, with every model, runs with docker compose (see the README).
+[project]
+name = "cyberai-api-vercel"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi==0.165.1",
+    "python-multipart==0.0.34",
+    "pypdf==7.2.0",
+    "pillow==13.0.0",
+    "sqlalchemy==2.1.10",
+    "psycopg[binary]==3.3.9",
+    "redis==8.2.0",
+    "rq==3.0.1",
+    "opentelemetry-sdk==1.46.1",
+    "opentelemetry-exporter-otlp-proto-http==1.46.1",
+    "prometheus-client==0.26.0",
+    "pyjwt[crypto]==2.15.1",
+    "cryptography==51.0.1",
+    "numpy==2.4.6",
+    "python-docx==1.2.0",
+    "openpyxl==3.1.5",
+    "fpdf2==2.9.0",
+    "pypdfium2==5.15.2",
+    "detect-secrets==1.5.0",
+    "defusedxml==0.7.1",
+]
+
+[tool.vercel]
+entrypoint = "index:app"
+
+[tool.vercel.scripts]
+# Copies the API code (../../api/app) next to index.py before the function is bundled.
+build = "python build.py"
