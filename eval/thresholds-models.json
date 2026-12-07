@@ -1,0 +1,26 @@
+{
+  "_note": "Feature 28: minimums for the model-backed systems (.github/workflows/model-eval.yml). Measured on the CI split and the 118 held-out answers on 2026-12-07: grader-llm and grader-cascade label accuracy 0.864, follow-up 0.983 / 0.958, maturity QWK 0.813 / 0.814; hybrid-rerank recall@5 0.925, MRR 0.892; pre-fill draft accuracy 0.801, auto-answered 0.255, false evidence 0.005. Grader minimums are about four held-out answers below the measured values, search and pre-fill about 2.5 points.",
+  "_method_share": "The share of grades the local model actually produced. Without it a grader that silently falls back to the rules (a failed model download, HF_HUB_OFFLINE with an unpinned loader) would still be scored, as rules, and could pass.",
+  "grader-llm": {
+    "answer_grading_heldout.label_accuracy": 0.83,
+    "answer_grading_heldout.follow_up_accuracy": 0.95,
+    "answer_grading_heldout.maturity_qwk": 0.78,
+    "answer_grading_heldout.method_share.local_llm": 0.9
+  },
+  "grader-cascade": {
+    "answer_grading_heldout.label_accuracy": 0.83,
+    "answer_grading_heldout.follow_up_accuracy": 0.93,
+    "answer_grading_heldout.method_share.local_llm": 0.4
+  },
+  "hybrid-rerank": {
+    "retrieval.recall_at_5": 0.9,
+    "retrieval.mrr": 0.86
+  },
+  "prefill-hybrid-rules": {
+    "prefill.draft_accuracy": 0.78,
+    "prefill.auto_answered_share": 0.22,
+    "prefill.false_evidence_rate": {
+      "max": 0.01
+    }
+  }
+}
