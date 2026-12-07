@@ -29,6 +29,12 @@ def _fernet() -> Fernet:
     return Fernet(key.encode() if isinstance(key, str) else key)
 
 
+def key_available() -> bool:
+    """Whether this process can decrypt what another process encrypted (a configured key or the shared dev key)."""
+    settings = get_settings()
+    return bool(settings.data_encryption_key) or (settings.data_dir / ".data_encryption_key").exists()
+
+
 def reset() -> None:
     _fernet.cache_clear()
 

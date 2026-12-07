@@ -96,3 +96,55 @@ def test_exporters_for_collector_and_langfuse(monkeypatch):
 def test_performance_endpoint_lists_stages(client):
     client.post("/search", json={"query": "anything"})
     assert "stages" in client.get("/health/performance").json()
+
+
+def test_metrics_add_up_across_api_processes(tmp_path):
+    """Feature 35: with several API processes, /metrics counts every process's requests."""
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    env = {**os.environ, "PROMETHEUS_MULTIPROC_DIR": str(tmp_path), "PYTHONPATH": str(Path(__file__).parents[1])}
+    bump = (
+        "from app import telemetry\n"
+        "for _ in range({n}):\n"
+        "    telemetry.HTTP_REQUESTS.labels('/search', 'POST', '200').inc()\n"
+        "telemetry.PARSE_QUEUE.set({n})\n"
+    )
+    for n in (3, 5):  # two processes
+        subprocess.run([sys.executable, "-c", bump.format(n=n)], env=env, check=True)
+    text = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import sys; from app import telemetry; sys.stdout.write(telemetry.prometheus_text().decode())",
+        ],
+        env=env,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    lines = {
+        line.rsplit(" ", 1)[0]: float(line.rsplit(" ", 1)[1]) for line in text.splitlines() if line and line[0] != "#"
+    }
+    assert lines['cyberai_http_requests_total{method="POST",route="/search",status="200"}'] == 8
+    assert lines["cyberai_parse_queue_depth"] == 5  # a gauge every process reports is combined with max
+
+
+def test_model_threads_are_shared_out_between_processes(monkeypatch):
+    import os
+
+    from app.config import get_settings
+
+    monkeypatch.delenv("MODEL_THREADS", raising=False)
+    monkeypatch.setenv("WEB_CONCURRENCY", "1")
+    get_settings.cache_clear()
+    assert get_settings().model_threads is None
+    monkeypatch.setenv("WEB_CONCURRENCY", "2")
+    get_settings.cache_clear()
+    assert get_settings().model_threads == max(1, (os.cpu_count() or 1) // 2)
+    monkeypatch.setenv("MODEL_THREADS", "3")
+    get_settings.cache_clear()
+    assert get_settings().model_threads == 3
+    get_settings.cache_clear()

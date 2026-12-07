@@ -12,6 +12,7 @@ Two local graders, no external API:
 from __future__ import annotations
 
 import copy
+import dataclasses
 import logging
 
 from app import telemetry
@@ -80,10 +81,13 @@ def _cached_llm_grade(question: str, answer: str, context: str | None) -> Grade:
 
     s = get_settings()
     cache = models._caches()["grade"]
-    model = (s.grader_model_path or f"{s.grader_model_repo}/{s.grader_model_file}", s.grader_prompt)
+    model = (
+        s.grader_model_path or f"{s.grader_model_repo}@{s.grader_model_revision}/{s.grader_model_file}",
+        s.grader_prompt,
+    )
     key = models._key("\x1f".join((*model, question, answer, context or "")))
-    hit = cache.get(key)
+    hit = cache.get(key)  # stored as a plain dict so a shared cache can hold it as JSON (feature 33)
     if hit is None:
-        hit = local_llm.grade(question, answer, context)
+        hit = dataclasses.asdict(local_llm.grade(question, answer, context))
         cache.put(key, hit)
-    return copy.deepcopy(hit)
+    return Grade(**copy.deepcopy(hit))

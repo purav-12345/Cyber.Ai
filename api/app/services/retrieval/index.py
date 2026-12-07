@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -44,11 +45,19 @@ def _ranks(scores: list[float] | np.ndarray) -> dict[int, int]:
 class HybridIndex:
     """In-memory index over chunks. ``embeddings`` may be supplied (e.g. loaded from the database)."""
 
-    def __init__(self, chunks: list[Chunk], embeddings: np.ndarray | None = None, dense: bool = True) -> None:
+    def __init__(
+        self,
+        chunks: list[Chunk],
+        embeddings: np.ndarray | None = None,
+        dense: bool = True,
+        dense_search: Callable[[np.ndarray], list[tuple[int, float]]] | None = None,
+    ) -> None:
+        """``dense_search(query_vector) -> [(chunk position, score)]`` replaces in-memory vectors (pgvector)."""
         self.chunks = chunks
         self.bm25 = BM25([c.text for c in chunks])
         self.embeddings = embeddings
-        if dense and self.embeddings is None and chunks:
+        self.dense_search = dense_search
+        if dense and self.embeddings is None and dense_search is None and chunks:
             try:
                 self.embeddings = models.embed_passages([c.text for c in chunks])
             except models.ModelUnavailable:
@@ -57,6 +66,8 @@ class HybridIndex:
 
     @property
     def has_dense(self) -> bool:
+        if self.dense_search is not None:
+            return True
         return self.embeddings is not None and len(self.embeddings) == len(self.chunks)
 
     @telemetry.traced(
@@ -81,11 +92,19 @@ class HybridIndex:
             final = {i: bm25_scores[i] for i in ranking}
         else:
             with telemetry.stage("retrieval.dense"):
-                dense_scores = self.embeddings @ models.embed_query(query)
+                q = models.embed_query(query)
+                if self.dense_search is not None:
+                    # Only the nearest chunks come back; the rest tie below them (no dense score).
+                    dense_scores = np.full(len(self.chunks), -np.inf)
+                    for i, s in self.dense_search(q):
+                        dense_scores[i] = s
+                else:
+                    dense_scores = self.embeddings @ q
             for i, s in enumerate(dense_scores):
-                per_chunk[i]["dense"] = float(s)
+                if np.isfinite(s):
+                    per_chunk[i]["dense"] = float(s)
             if mode == "dense":
-                final = {i: float(s) for i, s in enumerate(dense_scores)}
+                final = {i: float(s) for i, s in enumerate(dense_scores) if np.isfinite(s)}
             else:
                 bm25_rank, dense_rank = _ranks(bm25_scores), _ranks(dense_scores)
                 # A chunk with no keyword overlap gets no BM25 vote.

@@ -1,0 +1,4 @@
+# Feature 36: experiment tracking, model registry and pipeline (optional; nothing else needs them).
+mlflow-skinny==3.18.0
+alembic>=1.13
+dvc==3.67.1
