@@ -155,6 +155,12 @@ class Settings:
     langfuse_secret_key: str = field(default_factory=lambda: os.getenv("LANGFUSE_SECRET_KEY", ""), repr=False)
     metrics_token: str = field(default_factory=lambda: os.getenv("METRICS_TOKEN", ""), repr=False)
     cost_per_cpu_hour: float = field(default_factory=lambda: float(os.getenv("COST_PER_CPU_HOUR", "0")))
+    # Feature 35: API processes per container (app/serve.py), and the threads each one gives the embedding
+    # and reranker models (by default the CPUs shared out between the processes, so they do not oversubscribe).
+    web_concurrency: int = field(default_factory=lambda: max(1, int(os.getenv("WEB_CONCURRENCY", "1"))))
+    model_threads_override: int | None = field(
+        default_factory=lambda: int(os.environ["MODEL_THREADS"]) if os.getenv("MODEL_THREADS") else None
+    )
     job_queue: str = field(default_factory=lambda: os.getenv("JOB_QUEUE", "thread"))
     parse_workers: int = field(default_factory=lambda: int(os.getenv("PARSE_WORKERS", "1")))
     # Feature 34: how an RQ worker gets the upload. "redis" sends the encrypted file with the job (no shared
@@ -208,6 +214,14 @@ class Settings:
     @property
     def max_upload_bytes(self) -> int:
         return self.max_upload_mb * 1024 * 1024
+
+    @property
+    def model_threads(self) -> int | None:
+        if self.model_threads_override:
+            return self.model_threads_override
+        if self.web_concurrency > 1:
+            return max(1, (os.cpu_count() or 1) // self.web_concurrency)
+        return None  # one process: the runtime's default (every core)
 
     @property
     def model_cache_dir(self) -> Path:
