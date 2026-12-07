@@ -1,10 +1,12 @@
 """Fail (exit 1) when a report falls below the minimums in thresholds.json.
 
     python -m cyberai_eval.gate reports/ci.json thresholds.json
+    python -m cyberai_eval.gate reports/graders.json reports/search.json thresholds-models.json
 
 thresholds.json maps ``system -> "task.metric.path" -> minimum``, or to
 ``{"max": value}`` for metrics where lower is better (e.g. false-evidence rate).
 Tighten the bounds when a feature improves a metric so regressions are caught.
+Several reports (from separate runs) are checked as one: their systems are merged.
 """
 
 from __future__ import annotations
@@ -30,7 +32,12 @@ def check(report: dict, thresholds: dict) -> list[str]:
             failures.append(f"{system}: missing from report")
             continue
         for path, bound in metrics.items():
-            value = lookup(result, path)
+            try:
+                value = lookup(result, path)
+            except (KeyError, TypeError):
+                print(f"[FAIL] {system} {path} missing from the report")
+                failures.append(f"{system} {path}: missing")
+                continue
             if isinstance(bound, dict):
                 ok, rule = value <= bound["max"], f"max {bound['max']}"
             else:
@@ -42,8 +49,12 @@ def check(report: dict, thresholds: dict) -> list[str]:
 
 
 def main() -> None:
-    report = json.loads(Path(sys.argv[1]).read_text())
-    thresholds = json.loads(Path(sys.argv[2]).read_text())
+    if len(sys.argv) < 3:
+        sys.exit("usage: python -m cyberai_eval.gate REPORT [REPORT ...] THRESHOLDS")
+    report: dict = {"systems": {}}
+    for path in sys.argv[1:-1]:
+        report["systems"].update(json.loads(Path(path).read_text())["systems"])
+    thresholds = json.loads(Path(sys.argv[-1]).read_text())
     failures = check(report, thresholds)
     print(f"{len(failures)} gate failure(s)")
     sys.exit(1 if failures else 0)
