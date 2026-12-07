@@ -38,6 +38,11 @@ type Job = {
 };
 
 const POLL_MS = 1000;
+const SAMPLE_POLICIES = [
+  "cedarpoint-law-partners-policy.md",
+  "northwind-credit-union-policy.md",
+  "highland-technologies-policy.md",
+];
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 type Answer = {
@@ -88,27 +93,55 @@ export default function DocumentsPage() {
     setUploading(true);
     setError(null);
     try {
-      const form = new FormData();
-      form.append("file", file);
-      const { data } = await api.post<{ job: Job }>("/upload", form, {
-        params: { background: true },
-      });
-      let current = data.job;
-      setJob(current);
+      await uploadFile(file);
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error && !isAxiosError(e) ? e.message : errorMessage(e));
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  // Three policies of fictional companies (from the evaluation set), for trying the demo.
+  async function loadSamples() {
+    setUploading(true);
+    setError(null);
+    try {
+      for (const name of SAMPLE_POLICIES) {
+        const res = await fetch(`/samples/${name}`);
+        if (!res.ok) throw new Error(`Could not load ${name}`);
+        await uploadFile(new File([await res.blob()], name, { type: "text/markdown" }));
+        await refresh();
+      }
+    } catch (e) {
+      setError(e instanceof Error && !isAxiosError(e) ? e.message : errorMessage(e));
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  // Returns once the document is indexed. A background upload (202) returns a job to poll;
+  // a host that parses inside the request (the serverless demo) returns the result directly.
+  async function uploadFile(file: File) {
+    const form = new FormData();
+    form.append("file", file);
+    const { data } = await api.post<{ job?: Job }>("/upload", form, {
+      params: { background: true },
+    });
+    let current = data.job;
+    if (!current) return;
+    setJob(current);
+    try {
       while (current.status !== "done" && current.status !== "failed") {
         await sleep(POLL_MS);
         current = (await api.get<Job>(`/jobs/${current.id}`)).data;
         setJob(current);
       }
-      if (current.status === "failed") {
-        setError(current.message ?? "The document could not be read.");
-      }
-      setJob(null);
-      await refresh();
-    } catch (e) {
-      setError(errorMessage(e));
     } finally {
-      setUploading(false);
+      setJob(null);
+    }
+    if (current.status === "failed") {
+      throw new Error(current.message ?? `${file.name} could not be read.`);
     }
   }
 
@@ -191,11 +224,22 @@ export default function DocumentsPage() {
             </div>
           )}
           {documents.length === 0 ? (
-            <p className="text-sm text-slate-500">
-              Upload your security policies (PDF, Word, Excel, CSV, Markdown,
-              text, or scanned PDFs and images) to search them and get cited
-              answers.
-            </p>
+            <div className="space-y-3 text-sm text-slate-500">
+              <p>
+                Upload your security policies (PDF, Word, Excel, CSV, Markdown,
+                text, or scanned PDFs and images) to search them and get cited
+                answers.
+              </p>
+              <p>No policy to hand? Try three sample policies of fictional companies.</p>
+              <Button onClick={loadSamples} disabled={uploading} size="sm">
+                {uploading ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <FileText className="mr-2 h-4 w-4" />
+                )}
+                Load sample policies
+              </Button>
+            </div>
           ) : (
             <ul className="space-y-2">
               {documents.map((doc) => (

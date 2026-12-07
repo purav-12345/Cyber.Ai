@@ -165,6 +165,9 @@ class Settings:
     )
     job_queue: str = field(default_factory=lambda: os.getenv("JOB_QUEUE", "thread"))
     parse_workers: int = field(default_factory=lambda: int(os.getenv("PARSE_WORKERS", "1")))
+    # Parse every upload inside the request, even when the client asks for a background job.
+    # For serverless hosts, where a job's thread and the client's polls may land on different instances.
+    sync_uploads: bool = field(default_factory=lambda: _bool(os.getenv("SYNC_UPLOADS")))
     # Feature 34: how an RQ worker gets the upload. "redis" sends the encrypted file with the job (no shared
     # disk, so workers can run on other machines); "volume" reads it from a DATA_DIR shared with the API.
     job_payload: str = field(default_factory=lambda: os.getenv("JOB_PAYLOAD", "redis").lower())
@@ -231,7 +234,14 @@ class Settings:
 
     @property
     def sqlalchemy_url(self) -> str:
-        return self.database_url or f"sqlite:///{self.data_dir / 'cyberai.db'}"
+        url = self.database_url
+        if not url:
+            return f"sqlite:///{self.data_dir / 'cyberai.db'}"
+        # Hosted Postgres providers hand out postgres:// or postgresql:// URLs; the driver installed is psycopg 3.
+        for prefix in ("postgres://", "postgresql://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url[len(prefix) :]
+        return url
 
 
 @lru_cache

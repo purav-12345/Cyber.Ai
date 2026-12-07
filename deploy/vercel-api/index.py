@@ -22,6 +22,7 @@ for name, value in {
     "JOB_QUEUE": "thread",
     "PARSE_WORKERS": "1",
     "MAX_UPLOAD_MB": "4",
+    "SYNC_UPLOADS": "1",
 }.items():
     os.environ.setdefault(name, value)
 

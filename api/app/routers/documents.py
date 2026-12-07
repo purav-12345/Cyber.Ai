@@ -11,6 +11,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 
 from app.auth import Principal
+from app.config import get_settings
 from app.ratelimit import rate_limit
 from app.services import jobs, knowledge, llm, parsing, redaction, securebert, uploads
 from app.services import text_analysis as ta
@@ -33,7 +34,7 @@ async def upload_file(
     """
     name, extension, content = await uploads.read_validated(file)
     stored = uploads.store(principal, name, extension, content)
-    if background:
+    if background and not get_settings().sync_uploads:
         response.status_code = 202
         return {"job": jobs.submit(principal.tenant_id, stored, name, extension, content)}
     try:

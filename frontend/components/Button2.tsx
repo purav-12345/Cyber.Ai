@@ -2,10 +2,20 @@ import { ArrowRight } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-export default function ShiningButton() {
-  const label = "Talk to Us";
+export default function ShiningButton({
+  href = "https://github.com/purav-12345/Cyber.Ai",
+  label = "View the code",
+}: {
+  href?: string;
+  label?: string;
+}) {
   return (
-    <button className="group cursor-pointer rounded-xl border-4 border-violet-500 border-opacity-0 bg-transparent p-1 transition-all duration-500 hover:border-opacity-100">
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="group inline-block cursor-pointer rounded-xl border-4 border-violet-500 border-opacity-0 bg-transparent p-1 transition-all duration-500 hover:border-opacity-100"
+    >
       <div className="relative flex items-center justify-center gap-4 overflow-hidden rounded-lg bg-violet-500 px-6 py-4 font-bold text-white">
         {label}
         <ArrowRight className="transition-all group-hover:translate-x-2 group-hover:scale-125" />
@@ -15,6 +25,6 @@ export default function ShiningButton() {
           )}
         />
       </div>
-    </button>
+    </a>
   );
 }

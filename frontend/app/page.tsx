@@ -138,8 +138,9 @@ export default function LandingPage() {
 
             {/* Right Column */}
             
-              <div>
-              <SignIn redirectUrl="/dashboard" />              </div>
+            <div className="md:col-span-2">
+              <SignIn redirectUrl="/documents" />
+            </div>
            
           </div>
 
@@ -169,40 +170,43 @@ export default function LandingPage() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
               <div>
-                <h4 className="text-lg font-semibold mb-4">Solutions</h4>
+                <h4 className="text-lg font-semibold mb-4">Assess</h4>
                 <ul className="space-y-2">
-                  <li><a href="#" className="text-gray-400 hover:text-blue-400">Threat Detection</a></li>
-                  <li><a href="#" className="text-gray-400 hover:text-blue-400">Incident Response</a></li>
-                  <li><a href="#" className="text-gray-400 hover:text-blue-400">Compliance Management</a></li>
+                  <li><Link href="/documents" className="text-gray-600 hover:text-blue-600">Documents</Link></li>
+                  <li><Link href="/assessment" className="text-gray-600 hover:text-blue-600">Assessment</Link></li>
+                  <li><Link href="/coverage" className="text-gray-600 hover:text-blue-600">Coverage</Link></li>
+                  <li><Link href="/chat" className="text-gray-600 hover:text-blue-600">Ask your policies</Link></li>
                 </ul>
               </div>
               <div>
-                <h4 className="text-lg font-semibold mb-4">Pricing</h4>
+                <h4 className="text-lg font-semibold mb-4">Act</h4>
                 <ul className="space-y-2">
-                  <li><a href="#" className="text-gray-400 hover:text-blue-400">Blog</a></li>
-                  <li><a href="#" className="text-gray-400 hover:text-blue-400">Whitepapers</a></li>
-                  <li><a href="#" className="text-gray-400 hover:text-blue-400">Webinars</a></li>
+                  <li><Link href="/risk" className="text-gray-600 hover:text-blue-600">Risk in money</Link></li>
+                  <li><Link href="/plan" className="text-gray-600 hover:text-blue-600">Remediation plan</Link></li>
+                  <li><Link href="/reports" className="text-gray-600 hover:text-blue-600">Reports</Link></li>
+                  <li><Link href="/readiness" className="text-gray-600 hover:text-blue-600">Compliance readiness</Link></li>
                 </ul>
               </div>
               <div>
-                <h4 className="text-lg font-semibold mb-4">About Us</h4>
+                <h4 className="text-lg font-semibold mb-4">Watch</h4>
                 <ul className="space-y-2">
-                  <li><a href="#" className="text-gray-400 hover:text-blue-400">About Us</a></li>
-                  <li><a href="#" className="text-gray-400 hover:text-blue-400">Careers</a></li>
-                  <li><a href="#" className="text-gray-400 hover:text-blue-400">Contact</a></li>
+                  <li><Link href="/intel" className="text-gray-600 hover:text-blue-600">Threat intel</Link></li>
+                  <li><Link href="/threats" className="text-gray-600 hover:text-blue-600">Attack techniques</Link></li>
+                  <li><Link href="/vendors" className="text-gray-600 hover:text-blue-600">Vendor risk</Link></li>
+                  <li><Link href="/history" className="text-gray-600 hover:text-blue-600">Progress</Link></li>
                 </ul>
               </div>
               <div>
-                <h4 className="text-lg font-semibold mb-4">Connect</h4>
+                <h4 className="text-lg font-semibold mb-4">Project</h4>
                 <ul className="space-y-2">
-                  <li><a href="#" className="text-gray-400 hover:text-blue-400">Twitter</a></li>
-                  <li><a href="#" className="text-gray-400 hover:text-blue-400">LinkedIn</a></li>
-                  <li><a href="#" className="text-gray-400 hover:text-blue-400">GitHub</a></li>
+                  <li><a href="https://github.com/purav-12345/Cyber.Ai" target="_blank" rel="noreferrer" className="text-gray-600 hover:text-blue-600">GitHub</a></li>
+                  <li><a href="https://github.com/purav-12345/Cyber.Ai#model-performance" target="_blank" rel="noreferrer" className="text-gray-600 hover:text-blue-600">Model performance</a></li>
+                  <li><a href="https://cyberai-api-coding-7d55.vercel.app/docs" target="_blank" rel="noreferrer" className="text-gray-600 hover:text-blue-600">API docs</a></li>
                 </ul>
               </div>
             </div>
             <div className="mt-8 pt-8 border-t border-gray-700 text-center text-gray-400">
-              <p>&copy; 2024 Cyber.AI. All rights reserved.</p>
+              <p>Cyber.AI: an AI-assisted cybersecurity assessment. Open source on GitHub.</p>
             </div>
           </div>
         </footer>
@@ -235,11 +239,12 @@ function Navbar({ className }: { className?: string }) {
           </Link>
           
           <div className="hidden md:flex items-center space-x-6 font-semibold">
-            <a href="/services">Services</a>
-            <a href="/products">Products</a>
-            <a href="/pricing">Pricing</a>
-            <a href="/about">About</a>
-            <a href="/contact">Contact</a>
+            <Link href="/documents">Documents</Link>
+            <Link href="/assessment">Assessment</Link>
+            <Link href="/coverage">Coverage</Link>
+            <Link href="/risk">Risk</Link>
+            <a href="https://github.com/purav-12345/Cyber.Ai" target="_blank" rel="noreferrer">GitHub</a>
+            <Link href="/documents" className="rounded-md bg-blue-600 px-4 py-2 text-white hover:bg-blue-700">Open the app</Link>
           </div>
           
          

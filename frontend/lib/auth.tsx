@@ -62,13 +62,41 @@ export function DemoUserButton() {
   );
 }
 
+const DEMO_STEPS = [
+  { href: "/documents", title: "Upload a policy", text: "Or load the sample policies (fictional companies) with one click." },
+  { href: "/assessment", title: "Draft the assessment", text: "Answers drafted from your documents, each with its source passage." },
+  { href: "/coverage", title: "See coverage and risk", text: "Domain coverage, gaps, and expected loss by scenario." },
+];
+
 function DemoSignIn() {
   return (
-    <div className="mx-auto max-w-md p-8 text-center">
-      <p className="mb-4">This is a demo: no sign-in is needed.</p>
-      <Link href="/dashboard" className="underline">
-        Go to the dashboard
+    <div className="mx-auto w-full max-w-md rounded-xl border border-slate-200 bg-white/90 p-6 shadow-lg backdrop-blur">
+      <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">Live demo, no sign-in</p>
+      <h2 className="mt-1 text-xl font-bold text-slate-900">Start here</h2>
+      <ol className="mt-4 space-y-3">
+        {DEMO_STEPS.map((step, i) => (
+          <li key={step.href}>
+            <Link href={step.href} className="flex gap-3 rounded-lg p-2 hover:bg-blue-50">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white">
+                {i + 1}
+              </span>
+              <span>
+                <span className="block font-semibold text-slate-900">{step.title}</span>
+                <span className="block text-sm text-slate-600">{step.text}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+      <Link
+        href="/documents"
+        className="mt-5 block rounded-lg bg-blue-600 px-4 py-2.5 text-center font-semibold text-white hover:bg-blue-700"
+      >
+        Open the app
       </Link>
+      <p className="mt-3 text-xs text-slate-500">
+        Each browser gets its own workspace. Demo data is temporary: do not upload confidential documents.
+      </p>
     </div>
   );
 }

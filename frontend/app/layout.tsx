@@ -1,4 +1,5 @@
 import { ClerkProvider, SignedIn, UserButton } from '@clerk/nextjs'
+import AppNav from '@/components/AppNav'
 import { DEMO_MODE } from '@/lib/config'
 import './globals.css'
 
@@ -16,6 +17,7 @@ export default function RootLayout({
             <UserButton />
           </SignedIn>
         )}
+        <AppNav />
         {children}
       </body>
     </html>

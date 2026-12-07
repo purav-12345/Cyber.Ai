@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Send, Upload, ChevronLeft, ChevronRight, Maximize2, Minimize2, Shield, Bell, Download } from 'lucide-react'
+import { Send, Upload, ChevronLeft, ChevronRight, Maximize2, Minimize2, Download } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useApi } from '@/lib/api'
 import Link from 'next/link'
@@ -10,7 +10,6 @@ import VulnerabilityReport from '../../components/VulnerabilityReport'
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
-import { UserButton } from '@/lib/auth'
 
 const BizBot = ({ onComplete, onVulnerabilityReportGenerated }) => {
   const api = useApi()
@@ -46,20 +45,37 @@ const BizBot = ({ onComplete, onVulnerabilityReportGenerated }) => {
     const file = event.target.files[0]
     setFile(file)
 
-    const formData = new FormData()
-    formData.append('file', file)
-
     setIsLoading(true)
+    // Index the document, so search, the drafted assessment, coverage and risk can use it.
     try {
-      const response = await api.post(`/vulnerabilities/`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      })
+      const upload = new FormData()
+      upload.append('file', file)
+      await api.post(`/upload`, upload)
+    } catch (error) {
+      console.error('Error uploading file:', error)
+      const detail = error?.response?.data?.detail
+      setConversation(prev => [...prev, { type: 'bot', content: `I could not upload "${file.name}"${typeof detail === 'string' ? `: ${detail}` : ''}.` }])
+      setIsLoading(false)
+      return
+    }
+    if (!file.name.toLowerCase().endsWith('.pdf')) {
+      setConversation(prev => [...prev, { type: 'bot', content: `"${file.name}" is uploaded and indexed. Keep answering here, or see it on the Documents, Assessment and Coverage pages.` }])
+      setIsLoading(false)
+      return
+    }
+    try {
+      const formData = new FormData()
+      formData.append('pdf', file)
+      const response = await api.post(`/vulnerabilities/`, formData)
       setVulnerabilityReport(response.data.vulnerabilities)
       onVulnerabilityReportGenerated(response.data.vulnerabilities)
-      setConversation(prev => [...prev, { type: 'bot', content: `Great! I've analyzed the file "${file.name}" and generated a vulnerability report. Would you like to download it?` }])
+      const found = response.data.vulnerabilities?.length ?? 0
+      setConversation(prev => [...prev, { type: 'bot', content: found
+        ? `"${file.name}" is uploaded and indexed, and I found ${found} vulnerability term${found === 1 ? '' : 's'} in it (see the report). Would you like to download it?`
+        : `"${file.name}" is uploaded and indexed. I found no vulnerability terms in it. Keep answering here, or see the Documents and Coverage pages.` }])
     } catch (error) {
-      console.error('Error uploading and analyzing file:', error)
-      setConversation(prev => [...prev, { type: 'bot', content: 'Your document has been uploaded. Press yes to continue.' }])
+      console.error('Error analyzing file:', error)
+      setConversation(prev => [...prev, { type: 'bot', content: `"${file.name}" is uploaded and indexed, but the vulnerability analysis failed. Keep answering here, or see the Documents and Coverage pages.` }])
     }
     setIsLoading(false)
   }
@@ -227,24 +243,8 @@ const HomePage = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-100 to-white">
-      <nav className="bg-white bg-opacity-70 backdrop-blur-lg shadow-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center">
-              <Link href="/" className="flex items-center space-x-2">
-                <Shield className="w-8 h-8 text-blue-600" />
-                <span className="font-extrabold text-blue-700 text-xl">Cyber.AI</span>
-              </Link>
-            </div>
-            <div className="flex items-center space-x-4">
-              <Bell className="w-6 h-6 text-blue-600 cursor-pointer" />
-              <UserButton />
-            </div>
-          </div>
-        </div>
-      </nav>
 
-      <div className="max-w-7xl mx-auto mt-8 p-6 flex space-x-6">
+      <div className="max-w-7xl mx-auto p-6 pt-14 flex space-x-6">
         <motion.div
           className="w-1/3 space-y-6"
           initial={{ width: "33.333%" }}
@@ -395,9 +395,15 @@ const HomePage = () => {
                 <span>Download Report</span>
               </Button>
             </div>
-            <pre className="bg-gray-100 p-4 rounded overflow-x-auto">
-              {JSON.stringify(vulnerabilityReport, null, 2)}
-            </pre>
+            {Array.isArray(vulnerabilityReport) && vulnerabilityReport.length === 0 ? (
+              <p className="text-sm text-gray-600">No vulnerability terms were found in this document.</p>
+            ) : (
+              <ul className="list-disc space-y-1 rounded bg-gray-100 p-4 pl-8 text-sm">
+                {(Array.isArray(vulnerabilityReport) ? vulnerabilityReport : [vulnerabilityReport]).map((v, i) => (
+                  <li key={i}>{typeof v === 'string' ? v : JSON.stringify(v)}</li>
+                ))}
+              </ul>
+            )}
           </motion.div>
       
         )}
