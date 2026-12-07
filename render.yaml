@@ -1,16 +1,20 @@
+# Render Blueprint for the full API (the Docker image with every model built in).
+# The models need about 4 GB of memory: the free plan (512 MB) is too small, so this uses a paid plan.
+# The frontend can stay on Vercel: set NEXT_PUBLIC_API_BASE_URL there to this service's URL.
 services:
   - type: web
     name: cyber-ai-api
-    env: python
-    rootDir: api
-    plan: free
-    buildCommand: pip install -r requirements-ml.txt
-    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    runtime: docker
+    plan: standard
+    dockerfilePath: ./api/Dockerfile
+    dockerContext: ./api
+    dockerCommand: python -m app.serve
+    healthCheckPath: /health
     envVars:
-      - key: ENABLE_SECUREBERT
+      - key: PORT
+        value: "8000"
+      - key: DEMO_MODE
         value: "0"
-      - key: PYTHON_VERSION
-        value: "3.11.10"
       - key: CORS_ORIGINS
         sync: false
       - key: CLERK_JWKS_URL
@@ -21,4 +25,5 @@ services:
         sync: false
       - key: DATA_ENCRYPTION_KEY
         sync: false
-    healthCheckPath: /health
+      - key: DATABASE_URL
+        sync: false

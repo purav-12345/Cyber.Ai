@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { UserButton, useAuth } from "@clerk/nextjs";
+import { UserButton, authHeaders, useAuth } from "@/lib/auth";
 import { isAxiosError } from "axios";
 import { Loader2, MessageSquarePlus, Send, Trash2 } from "lucide-react";
 
@@ -146,7 +146,7 @@ export default function ChatPage() {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            ...authHeaders(token),
           },
           body: JSON.stringify({ content: question }),
         },

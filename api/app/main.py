@@ -42,6 +42,8 @@ def create_app() -> FastAPI:
     logging.basicConfig(level=logging.INFO)
     if settings.auth_disabled:
         logger.warning("AUTH_DISABLED is set: unauthenticated requests are accepted. Never use in production.")
+    if settings.demo_mode:
+        logger.warning("DEMO_MODE is set: requests without a token get a per-browser demo workspace.")
 
     docs = settings.enable_docs
 
@@ -69,7 +71,7 @@ def create_app() -> FastAPI:
         allow_origins=origins,
         allow_credentials=True,
         allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_headers=["Authorization", "Content-Type", "X-Demo-Session"],
         max_age=600,
     )
     app.include_router(health.router)

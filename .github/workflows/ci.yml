@@ -127,6 +127,10 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run lint
       - run: npm run build
+      - name: Build in demo mode (no Clerk key, as deployed for the public demo)
+        run: npm run build
+        env:
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ""
 
   docker:
     name: Docker images build

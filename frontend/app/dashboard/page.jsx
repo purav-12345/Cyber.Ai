@@ -10,7 +10,7 @@ import VulnerabilityReport from '../../components/VulnerabilityReport'
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
-import { UserButton } from '@clerk/nextjs'
+import { UserButton } from '@/lib/auth'
 
 const BizBot = ({ onComplete, onVulnerabilityReportGenerated }) => {
   const api = useApi()
