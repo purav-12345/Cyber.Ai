@@ -116,3 +116,54 @@ def test_override_rate_per_grading_model(client, monkeypatch):
     assert sample("rules", "accepted") == before[1] + 1
     text = telemetry.prometheus_text().decode()
     assert 'cyberai_review_decisions_total{ai_label="partial",decision="overridden",model="grader-a.gguf"}' in text
+
+
+def test_shadow_grading_compares_challenger_with_production(client, monkeypatch):
+    """Feature 30: a challenger grades the same answers in the background; reviewers decide who was right."""
+    from app import telemetry
+    from app.config import get_settings
+    from app.services import grading, shadow
+    from app.services.grading import local_llm
+    from app.services.grading.rules import Grade
+
+    assert client.get("/review/shadow").json() == {"enabled": False, "comparisons": []}
+    monkeypatch.setenv("SHADOW_GRADER_MODEL_FILE", "challenger.gguf")
+    get_settings.cache_clear()
+    production = Grade("partial", 2, 0.8, method="local_llm", model="prod.gguf")
+    monkeypatch.setattr(grading, "grade", lambda q, a, context=None: production)
+    monkeypatch.setattr(
+        local_llm,
+        "grade",
+        lambda q, a, context=None, shadow=False: Grade("no", 0, 0.8, method="local_llm", model="challenger.gguf"),
+    )
+    _answer(client, "AUTH-01", "Partly.")
+    _answer(client, "AUTH-02", "Partly.")
+    assert shadow.wait_idle(10)
+    client.post("/review/AUTH-01", json={"decision": "overridden", "label": "no"})  # the challenger was right
+
+    (c,) = client.get("/review/shadow").json()["comparisons"]
+    assert c == {
+        "production_model": "prod.gguf",
+        "shadow_model": "challenger.gguf",
+        "graded": 2,
+        "agreement": 0.0,
+        "disagreements": {"partial->no": 2},
+        "reviewed": 1,
+        "production_accuracy": 0.0,
+        "shadow_accuracy": 1.0,
+    }
+    assert (
+        telemetry.REGISTRY.get_sample_value(
+            "cyberai_shadow_grades_total",
+            {"production_model": "prod.gguf", "shadow_model": "challenger.gguf", "agree": "no"},
+        )
+        >= 2
+    )
+
+    # Rules grades are not model output: no shadow. A full queue drops work instead of delaying users.
+    assert not shadow.submit(1, "q", "a", None, Grade("yes", 3, 0.9))
+    monkeypatch.setenv("SHADOW_QUEUE_SIZE", "0")
+    get_settings.cache_clear()
+    dropped = telemetry.REGISTRY.get_sample_value("cyberai_shadow_dropped_total") or 0
+    assert not shadow.submit(1, "q", "a", None, production)
+    assert telemetry.REGISTRY.get_sample_value("cyberai_shadow_dropped_total") == dropped + 1

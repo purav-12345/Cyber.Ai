@@ -46,6 +46,21 @@ class Document(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
+class IndexVersion(Base):
+    """A tenant's search-index version, bumped with every upload and delete (feature 31).
+
+    Each API instance keeps its own in-memory index per tenant; before searching it compares the
+    version it loaded with this row, so a document added or removed through another instance is seen
+    on the next search instead of never (the cache used to be invalidated only in the process that
+    handled the change).
+    """
+
+    __tablename__ = "index_versions"
+
+    tenant_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    version: Mapped[int] = mapped_column(Integer, default=0)
+
+
 class Chunk(Base):
     """A retrievable passage of a document, with its embedding (float32 bytes).
 
@@ -341,6 +356,19 @@ class GradeProvenance(Base):
 
     response_id: Mapped[int] = mapped_column(ForeignKey("control_responses.id"), primary_key=True)
     model: Mapped[str] = mapped_column(String(200))
+
+
+class ShadowGrade(Base):
+    """A challenger model's grade of a stored answer (feature 30): compared, never shown or scored."""
+
+    __tablename__ = "shadow_grades"
+
+    response_id: Mapped[int] = mapped_column(ForeignKey("control_responses.id"), primary_key=True)
+    model: Mapped[str] = mapped_column(String(200))
+    label: Mapped[str] = mapped_column(String(16))
+    maturity: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    seconds: Mapped[float] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
 class ResponseAuthor(Base):

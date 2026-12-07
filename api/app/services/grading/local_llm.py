@@ -24,6 +24,7 @@ from app.services.grading.rules import LABELS, Grade
 
 logger = logging.getLogger(__name__)
 _lock = threading.Lock()  # llama.cpp contexts are not thread-safe
+_shadow_lock = threading.Lock()  # the shadow (challenger) model has its own context (feature 30)
 
 
 class LocalLLMUnavailable(RuntimeError):
@@ -139,26 +140,36 @@ def _messages(question: str, answer: str, context: str | None = None) -> list[di
     return messages
 
 
-@lru_cache(maxsize=1)
-def _load_model():
+def model_file(repo: str, filename: str) -> str:
+    """The GGUF file at the pinned revision: from MODEL_CACHE_DIR when present (works with HF_HUB_OFFLINE=1,
+    e.g. in the app-models image), otherwise downloaded once (feature 32)."""
+    from huggingface_hub import hf_hub_download
+
     settings = get_settings()
+    return hf_hub_download(
+        repo, filename, revision=settings.grader_model_revision, cache_dir=str(settings.model_cache_dir)
+    )
+
+
+def _open(repo: str, filename: str, path: str, threads: int):
     try:
         from llama_cpp import Llama
 
-        if settings.grader_model_path:
-            return Llama(
-                model_path=settings.grader_model_path, n_ctx=2048, n_threads=settings.grader_threads, verbose=False
-            )
-        return Llama.from_pretrained(
-            repo_id=settings.grader_model_repo,
-            filename=settings.grader_model_file,
-            cache_dir=str(settings.model_cache_dir),
-            n_ctx=2048,
-            n_threads=settings.grader_threads,
-            verbose=False,
-        )
+        return Llama(model_path=path or model_file(repo, filename), n_ctx=2048, n_threads=threads, verbose=False)
     except Exception as exc:  # pragma: no cover - optional dependency / download
         raise LocalLLMUnavailable(f"Local grading model unavailable: {exc}") from exc
+
+
+@lru_cache(maxsize=1)
+def _load_model():
+    s = get_settings()
+    return _open(s.grader_model_repo, s.grader_model_file, s.grader_model_path, s.grader_threads)
+
+
+@lru_cache(maxsize=1)
+def _load_shadow():
+    s = get_settings()
+    return _open(s.grader_model_repo, s.shadow_grader_model_file, s.shadow_grader_model_path, s.shadow_threads)
 
 
 def load_model():
@@ -166,15 +177,25 @@ def load_model():
     return _load_model()
 
 
-def model_name() -> str:
+def load_shadow():
+    """The challenger model graded in the background next to production (feature 30)."""
+    return _load_shadow()
+
+
+def model_name(shadow: bool = False) -> str:
+    s = get_settings()
+    if shadow:
+        return Path(s.shadow_grader_model_path).name if s.shadow_grader_model_path else s.shadow_grader_model_file
+    return Path(s.grader_model_path).name if s.grader_model_path else s.grader_model_file
+
+
+def grade(question: str, answer: str, context: str | None = None, shadow: bool = False) -> Grade:
+    """Grade with the production model, or with the shadow model (``shadow=True``, feature 30)."""
     settings = get_settings()
-    return Path(settings.grader_model_path).name if settings.grader_model_path else settings.grader_model_file
-
-
-def grade(question: str, answer: str, context: str | None = None) -> Grade:
-    llm = load_model()
-    student = get_settings().grader_prompt == "finetuned"
-    with telemetry.stage("llm.grade") as span, _lock:
+    llm = load_shadow() if shadow else load_model()
+    student = (settings.shadow_grader_prompt if shadow else settings.grader_prompt) == "finetuned"
+    name = model_name(shadow)
+    with telemetry.stage("llm.shadow_grade" if shadow else "llm.grade") as span, _shadow_lock if shadow else _lock:
         started = time.perf_counter()
         out = llm.create_chat_completion(
             messages=student_messages(question, answer) if student else _messages(question, answer, context),
@@ -185,7 +206,7 @@ def grade(question: str, answer: str, context: str | None = None) -> Grade:
         usage = out.get("usage") or {}
         telemetry.record_llm(
             span,
-            model_name(),
+            name,
             usage.get("prompt_tokens", 0),
             usage.get("completion_tokens", 0),
             time.perf_counter() - started,
@@ -197,10 +218,8 @@ def grade(question: str, answer: str, context: str | None = None) -> Grade:
     if student:
         cues = [data["gap"]] if data["gap"].strip() else ["no gap identified"]
         follow_up = data["follow_up"].strip() if data["label"] != "yes" else ""
-        return Grade(
-            data["label"], maturity, 0.8, method="local_llm", cues=cues, follow_up=follow_up, model=model_name()
-        )
-    return Grade(data["label"], maturity, 0.8, method="local_llm", cues=[data["reason"]], model=model_name())
+        return Grade(data["label"], maturity, 0.8, method="local_llm", cues=cues, follow_up=follow_up, model=name)
+    return Grade(data["label"], maturity, 0.8, method="local_llm", cues=[data["reason"]], model=name)
 
 
 def validate(raw: str, student: bool = False) -> dict:
@@ -230,3 +249,4 @@ def validate(raw: str, student: bool = False) -> dict:
 
 def reset() -> None:
     _load_model.cache_clear()
+    _load_shadow.cache_clear()

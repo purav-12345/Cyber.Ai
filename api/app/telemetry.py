@@ -27,13 +27,14 @@ from __future__ import annotations
 
 import base64
 import logging
+import os
 import threading
 import time
 from collections import defaultdict, deque
 from contextlib import contextmanager
 from functools import lru_cache
 
-from prometheus_client import CollectorRegistry, Counter, Histogram, generate_latest
+from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram, generate_latest
 
 from app.config import get_settings
 
@@ -65,6 +66,22 @@ REVIEW_DECISIONS = Counter(
     "Reviewer decisions on AI grades (feature 29): accepted or overridden, per grading model and AI label",
     ["model", "ai_label", "decision"],
     registry=REGISTRY,
+)
+SHADOW_GRADES = Counter(
+    "cyberai_shadow_grades_total",
+    "Shadow grades (feature 30) per production and challenger model: agree yes/no, or error",
+    ["production_model", "shadow_model", "agree"],
+    registry=REGISTRY,
+)
+# Feature 34: the parsing queue, refreshed whenever /metrics is scraped.
+PARSE_QUEUE = Gauge(
+    "cyberai_parse_queue_depth", "Parse jobs waiting in the Redis queue", registry=REGISTRY, multiprocess_mode="max"
+)
+PARSE_WORKERS = Gauge(
+    "cyberai_parse_workers", "Workers listening on the parse queue", registry=REGISTRY, multiprocess_mode="max"
+)
+SHADOW_DROPPED = Counter(
+    "cyberai_shadow_dropped_total", "Shadow grades not queued because the queue was full", registry=REGISTRY
 )
 
 # Exact recent percentiles per stage for /health/performance and the evaluation (Prometheus histograms
@@ -218,6 +235,17 @@ def stage_summary() -> dict:
 
 
 def prometheus_text() -> bytes:
+    """Metrics of this process or, with several API processes (feature 35), of all of them.
+
+    app/serve.py sets PROMETHEUS_MULTIPROC_DIR before the processes start; each one then writes its
+    counters and histograms to files there, and whichever process answers the scrape adds them up.
+    """
+    if os.environ.get("PROMETHEUS_MULTIPROC_DIR"):
+        from prometheus_client import multiprocess
+
+        registry = CollectorRegistry()
+        multiprocess.MultiProcessCollector(registry)
+        return generate_latest(registry)
     return generate_latest(REGISTRY)
 
 

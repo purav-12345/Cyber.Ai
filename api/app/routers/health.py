@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hmac
+import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
@@ -10,6 +11,8 @@ from app import __version__
 from app.auth import Principal
 from app.config import get_settings
 from app.ratelimit import rate_limit
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["health"])
 
@@ -80,6 +83,7 @@ def performance(principal: Principal = Depends(rate_limit)) -> dict:
 def metrics(request: Request) -> Response:
     """Prometheus metrics (feature 26). Disabled unless METRICS_TOKEN is set; scrape with that bearer token."""
     from app import telemetry
+    from app.services import jobs
 
     token = get_settings().metrics_token
     given = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
@@ -87,4 +91,9 @@ def metrics(request: Request) -> Response:
         raise HTTPException(status_code=404)
     if not hmac.compare_digest(given.encode(), token.encode()):
         raise HTTPException(status_code=401, detail="Invalid metrics token")
+    if get_settings().job_queue == "rq":
+        try:
+            jobs.queue_stats()  # refreshes the queue-depth gauges (feature 34)
+        except Exception as exc:  # metrics must still be served when Redis is down
+            logger.warning("Could not read the parse queue: %s", exc)
     return Response(telemetry.prometheus_text(), media_type="text/plain; version=0.0.4")

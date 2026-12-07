@@ -202,13 +202,28 @@ def main() -> None:
     parser.add_argument(
         "--reviewed", type=Path, default=None, help="answers labelled by reviewers (GET /review/labelled.jsonl)"
     )
+    parser.add_argument("--track", action="store_true", help="log the run to MLflow (feature 36)")
     args = parser.parse_args()
 
-    report = run(args.systems, args.tasks, args.split, args.limit_docs, args.limit_real, args.reviewed)
-    out = args.out or REPORTS_DIR / f"{args.split}.json"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
-    out.with_suffix(".md").write_text(to_markdown(report))
+    from cyberai_eval import tracking
+
+    params = {
+        "systems": ",".join(args.systems),
+        "tasks": ",".join(args.tasks),
+        "split": args.split,
+        "synthetic_corpus": tracking.file_hash(SYNTH_DIR),
+        "answers": tracking.file_hash(ANSWERS_PATH),
+        "heldout_answers": tracking.file_hash(HELDOUT_ANSWERS_PATH),
+        **tracking.grader_params(),
+    }
+    with tracking.run(f"eval {args.split}", params, {"kind": "evaluation"}, flag=args.track) as active:
+        report = run(args.systems, args.tasks, args.split, args.limit_docs, args.limit_real, args.reviewed)
+        out = args.out or REPORTS_DIR / f"{args.split}.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+        out.with_suffix(".md").write_text(to_markdown(report))
+        if active is not None:
+            tracking.log_report(report, [out, out.with_suffix(".md")])
     print(to_markdown(report))
 
 

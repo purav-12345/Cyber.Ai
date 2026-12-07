@@ -1,0 +1,81 @@
+# Feature 36: the evaluation and fine-tuning pipeline as DVC stages. `dvc repro` reruns a stage only when
+# one of its inputs changed (dvc.lock records their hashes), so a report is always traceable to the exact
+# data, code and models that produced it. The datasets and reports stay in git (cache: false); only the
+# trained model files, which are too large for git, go to the DVC cache.
+#
+#   pip install -r requirements-tracking.txt
+#   dvc repro eval-ci            # dataset -> CI report -> gate
+#   dvc repro finetune-evaluate  # teacher data -> training set -> LoRA -> GGUF -> evaluation (hours on CPU)
+#   dvc metrics show
+stages:
+  build-dataset:
+    cmd: python -m cyberai_eval.build --docs 300
+    deps:
+      - cyberai_eval/build.py
+      - cyberai_eval/synth.py
+      - cyberai_eval/answers.py
+      - cyberai_eval/controls.py
+    outs:
+      - data/synthetic:
+          cache: false
+      - data/answers/answers.jsonl:
+          cache: false
+
+  eval-ci:
+    cmd: >-
+      python -m cyberai_eval.run --systems current bm25 grader-rules prefill-bm25-rules coverage-keyword
+      --split ci --out reports/ci.json
+    deps:
+      - data/synthetic
+      - data/answers
+      - cyberai_eval
+      - ../api/app
+    metrics:
+      - reports/ci.json:
+          cache: false
+
+  gate-ci:
+    cmd: python -m cyberai_eval.gate reports/ci.json thresholds.json
+    deps:
+      - reports/ci.json
+      - thresholds.json
+      - cyberai_eval/gate.py
+
+  finetune-data:
+    cmd: python -m cyberai_eval.finetune check build
+    deps:
+      - data/finetune/teacher_raw.jsonl
+      - data/answers/answers.jsonl
+      - cyberai_eval/finetune.py
+    outs:
+      - data/finetune/teacher.jsonl:
+          cache: false
+      - data/finetune/train.jsonl:
+          cache: false
+      - data/finetune/val.jsonl:
+          cache: false
+    metrics:
+      - data/finetune/teacher_check.json:
+          cache: false
+
+  finetune-train:
+    cmd: python -m cyberai_eval.finetune train --work finetune-work --track
+    deps:
+      - data/finetune/train.jsonl
+      - data/finetune/val.jsonl
+      - cyberai_eval/finetune.py
+    outs:
+      - finetune-work/merged
+    metrics:
+      - finetune-work/train_log.json:
+          cache: false
+
+  finetune-evaluate:
+    cmd: python -m cyberai_eval.finetune evaluate --work finetune-work --out reports/finetune.json --track
+    deps:
+      - finetune-work/merged
+      - data/answers/heldout.jsonl
+      - cyberai_eval/finetune.py
+    metrics:
+      - reports/finetune.json:
+          cache: false

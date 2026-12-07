@@ -7,18 +7,20 @@ import threading
 from dataclasses import dataclass
 
 import numpy as np
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import defer
 
 from app.config import get_settings
 from app.db import session_scope
 from app.models import Chunk as ChunkRow
-from app.models import Document, DocumentRedaction
-from app.services import crypto, redaction
+from app.models import Document, DocumentRedaction, IndexVersion
+from app.services import crypto, redaction, vector_store
 from app.services.parsing import ParsedDocument
 from app.services.retrieval import Chunk, HybridIndex, SearchHit, chunk_text
 
 _lock = threading.Lock()
-_indexes: dict[str, HybridIndex] = {}  # tenant_id -> index over all of its documents
+_indexes: dict[str, tuple[int, HybridIndex]] = {}  # tenant_id -> (index version, index over its documents)
 
 
 @dataclass
@@ -53,6 +55,9 @@ def add_document(
     parsed = ParsedDocument(red.text, page_starts, parsed.parser)
     chunks = chunk_text(parsed.text, document_id, parsed.page_starts, meta={"filename": filename})
     index = HybridIndex(chunks, dense=_dense_enabled())
+    pgvector = index.has_dense and vector_store.enabled()
+    if pgvector:
+        vector_store.ensure_schema()  # before the transaction: its DDL must not wait on this upload's locks
     with session_scope() as session:
         session.add(
             Document(
@@ -86,6 +91,10 @@ def add_document(
                     embedding=vector,
                 )
             )
+        if pgvector:
+            session.flush()
+            vector_store.add(session, tenant_id, [c.id for c in chunks], index.embeddings)
+        _bump(session, tenant_id)
     invalidate(tenant_id)
     return IndexedDocument(
         document_id, filename, len(chunks), parsed.pages, len(parsed.text), parsed.parser, red.counts()
@@ -123,18 +132,23 @@ def delete_document(tenant_id: str, document_id: str) -> bool:
         session.execute(delete(ChunkRow).where(ChunkRow.document_id == document_id))
         session.execute(delete(DocumentRedaction).where(DocumentRedaction.document_id == document_id))
         session.delete(doc)
+        _bump(session, tenant_id)
     invalidate(tenant_id)
     return True
 
 
 def _load_index(tenant_id: str) -> HybridIndex:
+    pgvector = _dense_enabled() and vector_store.enabled()
+    query = (
+        select(ChunkRow, Document.filename)
+        .join(Document, Document.id == ChunkRow.document_id)
+        .where(ChunkRow.tenant_id == tenant_id)
+        .order_by(ChunkRow.document_id, ChunkRow.ordinal)
+    )
+    if pgvector:
+        query = query.options(defer(ChunkRow.embedding))  # vectors stay in Postgres
     with session_scope() as session:
-        rows = session.execute(
-            select(ChunkRow, Document.filename)
-            .join(Document, Document.id == ChunkRow.document_id)
-            .where(ChunkRow.tenant_id == tenant_id)
-            .order_by(ChunkRow.document_id, ChunkRow.ordinal)
-        ).all()
+        rows = session.execute(query).all()
     chunks = [
         Chunk(
             id=r.id,
@@ -148,6 +162,13 @@ def _load_index(tenant_id: str) -> HybridIndex:
         )
         for r, filename in rows
     ]
+    if pgvector:
+        position = {c.id: i for i, c in enumerate(chunks)}
+
+        def dense_search(q: np.ndarray) -> list[tuple[int, float]]:
+            return [(position[c], s) for c, s in vector_store.nearest(tenant_id, q) if c in position]
+
+        return HybridIndex(chunks, dense=True, dense_search=dense_search)
     vectors = [r.embedding for r, _ in rows]
     embeddings = None
     if chunks and all(v is not None for v in vectors):
@@ -155,13 +176,41 @@ def _load_index(tenant_id: str) -> HybridIndex:
     return HybridIndex(chunks, embeddings=embeddings, dense=_dense_enabled())
 
 
+def _bump(session, tenant_id: str) -> None:
+    """Advance the tenant's index version in the same transaction as the change to its chunks."""
+    if session.execute(
+        update(IndexVersion).where(IndexVersion.tenant_id == tenant_id).values(version=IndexVersion.version + 1)
+    ).rowcount:
+        return
+    try:
+        with session.begin_nested():  # first change for this tenant; another instance may insert it too
+            session.add(IndexVersion(tenant_id=tenant_id, version=1))
+    except IntegrityError:
+        session.execute(
+            update(IndexVersion).where(IndexVersion.tenant_id == tenant_id).values(version=IndexVersion.version + 1)
+        )
+
+
+def _version(tenant_id: str) -> int:
+    with session_scope() as session:
+        v = session.scalar(select(IndexVersion.version).where(IndexVersion.tenant_id == tenant_id))
+    return v or 0
+
+
 def get_index(tenant_id: str) -> HybridIndex:
+    """The tenant's index, reloaded when another instance (or this one) changed its documents.
+
+    The version is read before the chunks, so a cached index is never newer than its version says:
+    a change committed in between only causes one extra reload.
+    """
+    version = _version(tenant_id)
     with _lock:
-        index = _indexes.get(tenant_id)
-    if index is None:
-        index = _load_index(tenant_id)
-        with _lock:
-            _indexes[tenant_id] = index
+        cached = _indexes.get(tenant_id)
+    if cached is not None and cached[0] == version:
+        return cached[1]
+    index = _load_index(tenant_id)
+    with _lock:
+        _indexes[tenant_id] = (version, index)
     return index
 
 

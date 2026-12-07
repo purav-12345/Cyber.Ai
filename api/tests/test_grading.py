@@ -164,3 +164,23 @@ def test_assessment_uses_the_finetuned_follow_up(fake_llm, monkeypatch, client):
     r = client.post("/answer", json={"question": Q, "answer": "We are evaluating vendors for it."})
     assert r.status_code == 200, r.text
     assert r.json()["follow_up_question"] == "Who owns the MFA rollout plan?"
+
+
+def test_grader_file_is_pinned_and_models_can_be_prefetched(monkeypatch):
+    """Feature 32: the GGUF comes from a pinned revision (offline-capable); fetch_models lists every model."""
+    import huggingface_hub
+
+    from app import fetch_models
+    from app.config import get_settings
+
+    calls = []
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", lambda *a, **kw: calls.append((a, kw)) or "/m/x.gguf")
+    assert local_llm.model_file("Qwen/Qwen2.5-1.5B-Instruct-GGUF", "q4.gguf") == "/m/x.gguf"
+    assert calls[0][1]["revision"] == get_settings().grader_model_revision and len(calls[0][1]["revision"]) == 40
+
+    for var in ("ENABLE_DENSE", "ENABLE_RERANK", "ENABLE_NLI", "ENABLE_INJECTION_CLASSIFIER", "ENABLE_LLM_GRADER"):
+        monkeypatch.setenv(var, "1")
+    monkeypatch.setenv("SHADOW_GRADER_MODEL_FILE", "q5.gguf")
+    get_settings.cache_clear()
+    names = [name for name, _ in fetch_models.plan()]
+    assert [n.split()[0] for n in names] == ["embeddings", "reranker", "injection", "NLI", "grader", "shadow"]
