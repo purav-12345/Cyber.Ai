@@ -37,7 +37,7 @@ def main() -> None:
         os.environ["PROMETHEUS_MULTIPROC_DIR"] = str(folder)
     uvicorn.run(
         "app.main:app",
-        host=os.getenv("HOST", "0.0.0.0"),  # inside a container, published by the runtime
+        host=os.getenv("HOST", "0.0.0.0"),  # nosec B104 - inside a container, published by the runtime
         port=int(os.getenv("PORT", "8000")),
         workers=workers,
         log_level=os.getenv("LOG_LEVEL", "info"),
