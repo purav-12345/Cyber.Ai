@@ -751,3 +751,33 @@ On this data the q5 challenger is no better than q4. It is larger and slower, so
 | after: worker on its own disk | **8 / 8** | 15 ms | 12.1 s | 720 KB, deleted after each job |
 
 Sending the file through Redis costs nothing measurable, because OCR takes the time. The payload is the encrypted file: Fernet's base64 makes it 4/3 of the PDF's size. With the default 20 MB upload limit a payload stays well under Redis's 512 MB value limit. Uploads queued at the same time add up in Redis memory until workers take them. These are single runs on 4 vCPUs.
+## Feature 31: one search state for every API instance
+
+`cyberai_eval/shared_index_eval.py` (reports: `reports/shared-index-*.json`).
+
+**Before.** Each API process built its search index from the database the first time a tenant searched, and kept it. Another instance never noticed a change:
+- documents uploaded through one instance were invisible to the others;
+- deleted documents kept being returned by any instance that had loaded them;
+- this stayed so until a restart.
+
+**After.**
+- **Index versions.** Adding or deleting a document increments the tenant's index version in the database, in the same transaction. Every search reads the version first and reloads the index when it changed, so an instance is never behind the database.
+- **pgvector.** With `VECTOR_STORE=pgvector` (Postgres with the pgvector extension), the chunk embeddings live in Postgres. Dense search runs there (`<#>` inner product, exact), and instances no longer hold every vector in memory.
+- **Testing.** The pgvector store is tested against the in-memory one in CI, with a pgvector service container.
+
+**Measured.** Two API processes, A and B, each had its own data directory, as on two machines, and shared one Postgres database:
+- 6 held-out documents were uploaded through A, and B was searched right after each upload;
+- 60 searches were sent to both;
+- a third instance, C, was started after the uploads (so it had them loaded with either code), then the documents were deleted through A and C was searched.
+
+| | Before | After (in memory) | After (pgvector) |
+|---|---|---|---|
+| uploads to A that B finds | **0%** | **100%** | **100%** |
+| deleted documents C still returns | **100%** | **0%** | **0%** |
+| searches where B returns exactly A's top 5 | none (B has nothing) | **100%** | **100%** |
+| B's median search | 4.8 ms (empty index) | 145 ms | 146 ms |
+| B's memory | 121 MB (no models loaded) | 437 MB | 437 MB |
+
+Before, B answered in 5 ms because its index was empty. After, B does the full hybrid search with reranking, like A. The version check is one indexed lookup per search, and pgvector search took the same time as the in-memory search.
+
+**Not shown.** With 6 documents the vectors are a few megabytes, so pgvector's memory saving does not show here. It grows with the corpus, about 1.5 KB per chunk per instance (384 float32s), and was not measured at scale.
