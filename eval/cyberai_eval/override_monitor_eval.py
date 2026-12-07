@@ -58,6 +58,7 @@ def replay(arm: str, llm: bool) -> dict:
             "DATA_DIR": tempfile.mkdtemp(prefix="override-"),
             "ENABLE_LLM_GRADER": "1" if llm else "0",
             "ENABLE_LLM": "0",  # canned follow-up questions: the follow-up writer is not under test
+            "METRICS_TOKEN": "override-eval",  # /metrics is off without a token
         }
     )
     from app import db
@@ -87,7 +88,7 @@ def replay(arm: str, llm: bool) -> dict:
         client.post(f"/review/{a['control_id']}", json=body).raise_for_status()
         review_ms.append(1000 * (time.perf_counter() - t))
     after = _samples()
-    metrics_text = client.get("/metrics").text
+    metrics_text = client.get("/metrics", headers={"Authorization": "Bearer override-eval"}).text
     per_model = {}
     for model, right in sorted(graded.items()):
         over = after[(model, "overridden")] - before[(model, "overridden")]
