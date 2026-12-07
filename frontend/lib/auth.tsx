@@ -73,18 +73,23 @@ function DemoSignIn() {
   );
 }
 
+// Module constants, so the hooks return the same objects on every render (a new getToken each
+// render would rebuild the API client in lib/api.ts and re-run every effect that depends on it).
+const demoUserState = { isLoaded: true, isSignedIn: true, user: demoUser } as unknown as ReturnType<typeof Clerk.useUser>;
+const demoAuthState = {
+  isLoaded: true,
+  isSignedIn: true,
+  userId: "demo",
+  orgId: null,
+  getToken: async () => null,
+} as unknown as ReturnType<typeof Clerk.useAuth>;
+
 function useDemoUser() {
-  return { isLoaded: true, isSignedIn: true, user: demoUser } as unknown as ReturnType<typeof Clerk.useUser>;
+  return demoUserState;
 }
 
 function useDemoAuth() {
-  return {
-    isLoaded: true,
-    isSignedIn: true,
-    userId: "demo",
-    orgId: null,
-    getToken: async () => null,
-  } as unknown as ReturnType<typeof Clerk.useAuth>;
+  return demoAuthState;
 }
 
 export const SignedIn = DEMO_MODE ? Show : Clerk.SignedIn;
