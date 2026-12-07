@@ -8,13 +8,21 @@ no-network case needs no published port. A request "works" when it returns 200
 and, for grading, when the local model produced the grade rather than the rules.
 
     python -m cyberai_eval.image_eval --out reports/image.json
+
+Behind a TLS-intercepting proxy, ``--ca-cert`` and ``--proxy`` build from a
+temporary copy of the build context whose first layer trusts that CA, and run the
+networked containers on the host network through the proxy. The committed
+Dockerfile is not changed.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
+import shutil
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 
@@ -34,14 +42,35 @@ def _sh(*cmd: str, check: bool = True) -> str:
     return subprocess.run(cmd, check=check, capture_output=True, text=True).stdout.strip()
 
 
-def build(target: str) -> dict:
+CA_LAYER = """COPY extra-ca.crt /tmp/extra-ca.crt
+RUN cat /tmp/extra-ca.crt >> /etc/ssl/certs/ca-certificates.crt
+ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt \\
+    PIP_CERT=/etc/ssl/certs/ca-certificates.crt
+"""
+
+
+def _context(ca: Path | None) -> Path:
+    if ca is None:
+        return ROOT / "api"
+    ctx = Path(tempfile.mkdtemp(prefix="img-ctx-")) / "api"
+    shutil.copytree(ROOT / "api", ctx, ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache", "data"))
+    shutil.copy(ca, ctx / "extra-ca.crt")
+    dockerfile = (ctx / "Dockerfile").read_text()
+    first = "FROM python:3.11-slim AS app\n"
+    assert first in dockerfile
+    (ctx / "Dockerfile").write_text(dockerfile.replace(first, first + CA_LAYER, 1))
+    return ctx
+
+
+def build(target: str, ca: Path | None = None, proxy: str = "") -> dict:
     t = time.perf_counter()
-    subprocess.run(
-        ["docker", "build", "--target", target, "--build-arg", "INSTALL_LLM=1", "-t", f"cyberai:{target}", "api"],
-        cwd=ROOT,
-        check=True,
-        stdout=subprocess.DEVNULL,
-    )
+    cmd = ["docker", "build", "--target", target, "--build-arg", "INSTALL_LLM=1", "-t", f"cyberai:{target}"]
+    if proxy:
+        cmd += ["--network", "host"]
+        for k in ("HTTPS_PROXY", "https_proxy"):
+            cmd += ["--build-arg", f"{k}={proxy}"]
+        cmd += ["--build-arg", f"NO_PROXY={os.environ.get('NO_PROXY', '')}"]
+    subprocess.run([*cmd, str(_context(ca))], check=True, stdout=subprocess.DEVNULL)
     size = int(_sh("docker", "image", "inspect", "-f", "{{.Size}}", f"cyberai:{target}"))
     return {"build_seconds": round(time.perf_counter() - t), "size_mb": round(size / 2**20)}
 
@@ -62,13 +91,15 @@ def _curl(name: str, *args: str) -> tuple[int, dict, float]:
     return int(code or 0), data, round(seconds, 1)
 
 
-def run(target: str, network: bool) -> dict:
+def run(target: str, network: bool, proxy: str = "") -> dict:
     name = f"img-eval-{target}-{'net' if network else 'offline'}"
     subprocess.run(["docker", "rm", "-f", name], capture_output=True)
     cmd = ["docker", "run", "-d", "--name", name, "-e", "AUTH_DISABLED=1", "-e", "ENABLE_LLM=0"]
     cmd += ["-e", "RATE_LIMIT_PER_MINUTE=100000"]
     if not network:
         cmd += ["--network", "none"]
+    elif proxy:  # the proxy listens on the host's loopback
+        cmd += ["--network", "host", "-e", f"HTTPS_PROXY={proxy}", "-e", f"NO_PROXY={os.environ.get('NO_PROXY', '')}"]
     t = time.perf_counter()
     subprocess.run([*cmd, f"cyberai:{target}"], check=True, capture_output=True)
     try:
@@ -109,14 +140,16 @@ def run(target: str, network: bool) -> dict:
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--out", type=Path)
+    p.add_argument("--ca-cert", type=Path, help="CA of a TLS-intercepting proxy, trusted in a first layer")
+    p.add_argument("--proxy", default="", help="HTTPS proxy for the build and the networked containers")
     a = p.parse_args()
     report: dict = {"images": {}, "runs": {}}
     for target in ("app", "app-models"):
-        report["images"][target] = build(target)
+        report["images"][target] = build(target, a.ca_cert, a.proxy)
         print(target, report["images"][target], flush=True)
         for network in (True, False):
             key = f"{target}, {'network' if network else 'no network'}"
-            report["runs"][key] = run(target, network)
+            report["runs"][key] = run(target, network, a.proxy)
             print(key, report["runs"][key], flush=True)
     if a.out:
         a.out.write_text(json.dumps(report, indent=2) + "\n")

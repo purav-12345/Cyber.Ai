@@ -759,3 +759,54 @@ Everything else the processes share already lives outside them:
 | `app.serve` | 4 | **14.7** | **337 ms** | 1,092 ms | 100% |
 
 Four processes serve 2.1 times the searches of one on the same 4 cores, with no errors and every request counted. The cost is memory: each process loads its own copy of the models, which is about 0.44 GB with the search models (measured for feature 31). The 1.5B grader adds about 1.8 GB per process (measured for feature 24). On a machine with little memory, keep fewer processes, or run more containers behind a load balancer. These are single runs.
+## Feature 34: parse workers without a shared disk
+
+`cyberai_eval/worker_eval.py` (report: `reports/workers.json`).
+
+**Before.** With `JOB_QUEUE=rq` (feature 23), the job told the worker where the encrypted upload was on disk. The worker had to mount the API's data volume, so workers could only run on the API's machine, or behind a network file system.
+
+**After.**
+- **The upload travels with the job.** The job carries the upload's ciphertext through Redis (`JOB_PAYLOAD=redis`, the default). The payload expires after `JOB_PAYLOAD_TTL` and is deleted when the job ends. A worker needs Redis, the database and the API's `DATA_ENCRYPTION_KEY`, nothing else.
+- **Clear failure without the key.** A worker without the key now fails the job with "Worker has no encryption key". Before, it generated a development key that could never decrypt the file.
+- **Monitoring.** Queue depth and listening workers are on `/metrics`. Two alerts cover them, unit-tested with promtool in CI: a backlog over 20 for 15 minutes, and jobs queued with no worker. Grafana has a panel for both.
+- **Fallback.** `JOB_PAYLOAD=volume` keeps the old behaviour.
+
+**Measured.** An API and one RQ worker ran as separate processes with Redis and one database. Each arm uploaded 8 scanned PDFs (two OCR pages, 540 KB each) in the background and followed every job to the end:
+
+| Arm | Jobs done | Upload request median | Upload to done, median | Payload in Redis |
+|---|---|---|---|---|
+| before: worker shares the API's disk | 8 / 8 | 24 ms | 12.8 s | none |
+| before: worker on its own disk | **0 / 8** ("Stored upload unreadable") | 14 ms | – | none |
+| after: worker on its own disk | **8 / 8** | 15 ms | 12.1 s | 720 KB, deleted after each job |
+
+Sending the file through Redis costs nothing measurable, because OCR takes the time. The payload is the encrypted file: Fernet's base64 makes it 4/3 of the PDF's size. With the default 20 MB upload limit a payload stays well under Redis's 512 MB value limit. Uploads queued at the same time add up in Redis memory until workers take them. These are single runs on 4 vCPUs.
+## Feature 31: one search state for every API instance
+
+`cyberai_eval/shared_index_eval.py` (reports: `reports/shared-index-*.json`).
+
+**Before.** Each API process built its search index from the database the first time a tenant searched, and kept it. Another instance never noticed a change:
+- documents uploaded through one instance were invisible to the others;
+- deleted documents kept being returned by any instance that had loaded them;
+- this stayed so until a restart.
+
+**After.**
+- **Index versions.** Adding or deleting a document increments the tenant's index version in the database, in the same transaction. Every search reads the version first and reloads the index when it changed, so an instance is never behind the database.
+- **pgvector.** With `VECTOR_STORE=pgvector` (Postgres with the pgvector extension), the chunk embeddings live in Postgres. Dense search runs there (`<#>` inner product, exact), and instances no longer hold every vector in memory.
+- **Testing.** The pgvector store is tested against the in-memory one in CI, with a pgvector service container.
+
+**Measured.** Two API processes, A and B, each had its own data directory, as on two machines, and shared one Postgres database:
+- 6 held-out documents were uploaded through A, and B was searched right after each upload;
+- 60 searches were sent to both;
+- a third instance, C, was started after the uploads (so it had them loaded with either code), then the documents were deleted through A and C was searched.
+
+| | Before | After (in memory) | After (pgvector) |
+|---|---|---|---|
+| uploads to A that B finds | **0%** | **100%** | **100%** |
+| deleted documents C still returns | **100%** | **0%** | **0%** |
+| searches where B returns exactly A's top 5 | none (B has nothing) | **100%** | **100%** |
+| B's median search | 4.8 ms (empty index) | 145 ms | 146 ms |
+| B's memory | 121 MB (no models loaded) | 437 MB | 437 MB |
+
+Before, B answered in 5 ms because its index was empty. After, B does the full hybrid search with reranking, like A. The version check is one indexed lookup per search, and pgvector search took the same time as the in-memory search.
+
+**Not shown.** With 6 documents the vectors are a few megabytes, so pgvector's memory saving does not show here. It grows with the corpus, about 1.5 KB per chunk per instance (384 float32s), and was not measured at scale.
