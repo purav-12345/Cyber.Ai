@@ -638,3 +638,34 @@ For each held-out synthetic policy, every one of the 48 controls is pre-filled f
 - **Draft accuracy by true state (hybrid).** Full 95.3% (653 drafts), absent 45.5% (165), partial 18.0% (89). With BM25, partial is 0% (31 drafts on the first 80). Drafts are reliable when the policy states a control is in place. They are weak when the policy limits or rules out a control.
 - **Assumptions.** "Accuracy if the user answers the rest" assumes the user answers the remaining questions correctly and confirms drafts without editing them. In practice, the user reviews every draft before it is stored (`POST /prefill/accept`), so this is a lower bound for a careful user.
 - **Hybrid run.** It covers only the first 80 held-out documents, because it took 68 minutes on a shared 4-core CPU. That time includes indexing each document with the embedding model. The cascade grader (rules, then the local LLM) was not measured on the held-out split.
+
+## Feature 28: a model regression gate (nightly and on model changes)
+
+`.github/workflows/model-eval.yml`, thresholds in `thresholds-models.json`, reports `reports/models-graders.*` and `reports/models-search.*`.
+
+**Before.** CI (`ci.yml`) evaluated only the model-free systems: the rules grader, BM25 and keyword coverage. Nothing checked what production runs with the models on: the local LLM grader, the cascade, hybrid search with reranking, and pre-fill built on that search. A worse prompt, a different model file or a model that failed to load reached `main` with every check green.
+
+**After.** A second workflow runs nightly, on demand, and on pull requests that touch grading, retrieval, pre-fill, the injection guard, redaction, settings, requirements or the evaluation. Models come from a cache keyed on the pinned settings. It evaluates:
+- the two LLM graders on the 118 hand-written held-out answers;
+- hybrid search and pre-fill on the CI split;
+
+and gates them. The report now also says which grader produced each grade (`method_share`). The gate requires the local model to have made at least 90% of `grader-llm`'s grades (the rest are answers the injection guard sends to review) and 40% of the cascade's. A missing metric is now a gate failure instead of a crash.
+
+**Measured on 2026-12-07** (4 vCPUs). The first run graded the 864 templated answers as well and took 56 min, 44 min of it the LLM grader on those answers. The workflow therefore grades the held-out answers only, which takes 6.7 min for the graders and 2.7 min for search and pre-fill. The scores were identical in both runs:
+
+| System | Metric | Measured | Minimum |
+|---|---|---|---|
+| grader-llm | held-out label accuracy | 0.864 | 0.83 |
+| grader-llm | follow-up accuracy / maturity QWK | 0.983 / 0.813 | 0.95 / 0.78 |
+| grader-llm | grades made by the local model | 95.8% | 90% |
+| grader-cascade | held-out label accuracy / follow-up | 0.864 / 0.958 | 0.83 / 0.93 |
+| grader-cascade | grades made by the local model | 51.7% | 40% |
+| hybrid-rerank | recall@5 / MRR | 0.925 / 0.892 | 0.90 / 0.86 |
+| prefill-hybrid-rules | draft accuracy / auto-answered / false evidence | 0.801 / 0.255 / 0.005 | 0.78 / 0.22 / max 0.01 |
+
+**Does it catch regressions?**
+- **Missing model file** (`GRADER_MODEL_FILE` names a file that is not there). The evaluation still exits 0: every grade falls back to the rules (174 warnings in the log). The old CI passes, because it never evaluates the LLM grader. The new gate fails on 7 checks:
+  - label accuracy is 0.737 for both graders;
+  - follow-up accuracy is 0.797;
+  - the local model made no grades at all.
+- **A prompt for the other model** (`GRADER_PROMPT=finetuned` with the 1.5B model). llama.cpp aborts while compiling the output grammar, so the workflow fails before the gate runs.
