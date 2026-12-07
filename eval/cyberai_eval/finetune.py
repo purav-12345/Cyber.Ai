@@ -613,7 +613,10 @@ def main() -> None:
     p.add_argument("--systems", default="base-0.5b,finetuned-0.5b,finetuned-0.5b-gguf,production-1.5b,teacher-7b")
     p.add_argument("--limit", type=int, default=None)
     p.add_argument("--out", type=Path)
+    p.add_argument("--track", action="store_true", help="log training and evaluation to MLflow (feature 36)")
     a = p.parse_args()
+    from cyberai_eval import tracking
+
     for step in a.steps:
         if step == "teacher":
             teacher(a.per_control)
@@ -622,7 +625,21 @@ def main() -> None:
         elif step == "build":
             build()
         elif step == "train":
-            train(a.work, epochs=a.epochs, limit=a.train_limit)
+            params = {
+                "epochs": a.epochs,
+                "train_limit": a.train_limit,
+                "train_data": tracking.file_hash(DATA / "train.jsonl"),
+                "val_data": tracking.file_hash(DATA / "val.jsonl"),
+            }
+            with tracking.run("finetune train", params, {"kind": "training"}, flag=a.track) as active:
+                train(a.work, epochs=a.epochs, limit=a.train_limit)
+                if active is not None:
+                    log = json.loads((a.work / "train_log.json").read_text())
+                    import mlflow
+
+                    for i, loss in enumerate(log.get("val_loss", [])):
+                        mlflow.log_metric("val_loss", loss, step=i)
+                    tracking.log_report({k: v for k, v in log.items() if k != "val_loss"}, [a.work / "train_log.json"])
         elif step == "export":
             export(a.work, a.converter)
         elif step == "evaluate":
@@ -642,6 +659,10 @@ def main() -> None:
             if a.out:
                 a.out.write_text(json.dumps(report, indent=2, default=list) + "\n")
                 a.out.with_suffix(".md").write_text(md)
+            params = {"systems": a.systems, "limit": a.limit, **tracking.grader_params()}
+            with tracking.run("finetune evaluate", params, {"kind": "evaluation"}, flag=a.track) as active:
+                if active is not None:
+                    tracking.log_report(report, [a.out, a.out.with_suffix(".md")] if a.out else [])
 
 
 if __name__ == "__main__":
