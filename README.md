@@ -7,6 +7,20 @@ highlighting the weak points as well as suggest actionable insights.
 
 We needed to heavily rely on understanding the **context** of what was present in the documentats as these documents would rarely have the exact terminologies for the protocols followed.
 
+<h4>Live demo and quick start</h4>
+
+[![CI](https://github.com/purav-12345/Cyber.Ai/actions/workflows/ci.yml/badge.svg)](https://github.com/purav-12345/Cyber.Ai/actions/workflows/ci.yml)
+[![Model gate](https://github.com/purav-12345/Cyber.Ai/actions/workflows/model-eval.yml/badge.svg)](https://github.com/purav-12345/Cyber.Ai/actions/workflows/model-eval.yml)
+
+- **Live demo:** https://cyberai-coding-7d55.vercel.app (frontend) and https://cyberai-api-coding-7d55.vercel.app/docs (API). Both run on Vercel's free Hobby plan. The demo has no sign-in: each browser gets its own workspace. It is a lighter build than the full system (see [Deployment](#deployment)), and its data is temporary. Do not upload confidential documents.
+- **Full system on your machine** (every model, Postgres with pgvector, Redis, Neo4j, a parse worker, and optionally Prometheus, Grafana and Jaeger):
+
+  ```bash
+  git clone https://github.com/purav-12345/Cyber.Ai && cd Cyber.Ai
+  cp .env.example .env
+  docker compose up --build        # then open http://localhost:3000
+  ```
+
 <h4>Key Features</h4>
 
 1. 🧑🏻‍💻 Dynamic and Context-Aware Questioning using a LLM and Chain of Thought Prompt Engineering.
@@ -54,7 +68,8 @@ We think that a right exit strategy is equally important as to determine when to
 | `api/tests/` | pytest suite |
 | `frontend/` | Next.js 14 app (Clerk auth, shadcn/ui) |
 | `eval/` | Evaluation harness, labelled datasets and reports (see `eval/README.md`) |
-| `docker-compose.yml` | Local stack: API, Postgres (pgvector), Redis, frontend |
+| `docker-compose.yml` | The whole system in containers (see [Containers](#containers)) |
+| `deploy/vercel-api/` | The API as a Vercel Function for the public demo (see [Deployment](#deployment)) |
 
 **Run the API locally**
 
@@ -72,14 +87,58 @@ cd api && ruff check . && ruff format --check . && pytest --cov
 cd frontend && npm ci && npm run lint && npm run build
 ```
 
-**Run the whole stack with Docker**
+<h4 id="containers">Containers</h4>
+
+The whole system runs from `docker-compose.yml`:
+
+| Service | Image | Role |
+|---|---|---|
+| `frontend` | `frontend/Dockerfile` (Next.js standalone, Node 22) | Web app on http://localhost:3000 |
+| `api` | `api/Dockerfile` (Python 3.11, `python -m app.serve`) | FastAPI on http://localhost:8000 (`/docs`, `/health`) |
+| `worker` | same image as the API, `rq worker parsing` | Parses and OCRs uploads; scale with `--scale worker=3` |
+| `db` | `pgvector/pgvector:pg16` | Postgres with pgvector: data and vector search |
+| `redis` | `redis:7-alpine` | Parse queue, rate limits, shared model caches |
+| `neo4j` | `neo4j:5-community` | ATT&CK knowledge graph |
+| `prometheus`, `grafana`, `jaeger` | profile `monitoring` | Metrics, dashboards, alerts and traces |
 
 ```bash
-cp .env.example .env   # add your Clerk keys
-docker compose up --build
+cp .env.example .env
+docker compose up --build                                     # the system
+docker compose --profile monitoring up --build                # plus monitoring (set METRICS_TOKEN)
+API_TARGET=app-models INSTALL_LLM=1 docker compose up --build # models built in, works offline
+docker compose up --scale worker=3                            # more parse workers
 ```
 
-The API listens on http://localhost:8000 (`/docs` for OpenAPI, `/health` for health checks) and the frontend on http://localhost:3000.
+- **Sign-in.** With the Clerk keys in `.env` empty, the stack runs in demo mode (`DEMO_MODE=1`): there is no sign-in, and each browser gets its own workspace. To require sign-in, add your Clerk keys and set `DEMO_MODE=0`.
+- **Image targets.**
+  - `app` (the default) downloads the search, NLI and injection models the first time they are needed.
+  - `app-models` builds every model into the image, pinned to the evaluated revisions, and runs without internet access.
+  - `INSTALL_LLM=1` adds the local LLM grader (llama.cpp).
+- **Processes.** `WEB_CONCURRENCY` sets the number of API processes per container. `/metrics` combines them.
+- **Data.** Data lives in the named volumes `pgdata`, `apidata` and `neo4jdata`. Set `DATA_ENCRYPTION_KEY` so uploads stay readable across restarts, and change the default passwords in `.env`.
+
+<h4 id="deployment">Deployment</h4>
+
+**Public demo on Vercel** (free Hobby plan, no credit card). Two Vercel projects deploy from this repository on every push to `main`:
+
+| Project | Root directory | What it runs |
+|---|---|---|
+| `cyberai` | `frontend/` | The Next.js app, built without Clerk keys, so it runs in demo mode. `NEXT_PUBLIC_API_BASE_URL` points to the API project. |
+| `cyberai-api` | `deploy/vercel-api/` | The same FastAPI code, as a Vercel Python Function. Its build step copies `api/app`. Settings: `DATA_ENCRYPTION_KEY`, `CORS_ORIGINS` (the frontend's URL), `RATE_LIMIT_PER_MINUTE`. |
+
+The API on Vercel is a slim build, because a Python function bundle is limited to 500 MB and the models alone exceed that:
+- **Search** is keyword search (BM25). There is no embedding model or reranker.
+- **Grading** uses the rules. There is no local LLM.
+- **Left out:** OCR, the NLI contradiction model, the injection classifier (its heuristics still run) and Presidio redaction.
+- **Data.** Functions can only write to `/tmp`, so documents and the SQLite database last only as long as a function instance. Set `DATABASE_URL` to a hosted Postgres to keep data.
+
+Everything else is the same code as the full system.
+
+**The full system** needs a host that runs Docker images with about 4 GB of memory, or 6 GB with the LLM grader. I found no free host without a credit card that fits:
+- Hugging Face Docker Spaces now appear to need a paid plan.
+- Render's free instances have 512 MB and may ask for a card.
+
+Run the compose stack on any VM, or deploy the `app-models` image to a container host such as Render, Fly.io, Railway or Cloud Run. `render.yaml` describes a Render service.
 
 **Configuration (API environment variables)**
 
@@ -95,6 +154,7 @@ The API listens on http://localhost:8000 (`/docs` for OpenAPI, `/health` for hea
 | `CLERK_ISSUER` | unset | Expected token issuer (your Clerk Frontend API URL) |
 | `CLERK_AUTHORIZED_PARTIES` | unset | Allowed frontend origins (`azp` claim) |
 | `AUTH_DISABLED` | `0` | Local development only: accept requests without a token |
+| `DEMO_MODE` | `0` (`1` in compose) | Public demo without sign-in: each browser's `X-Demo-Session` id gets its own workspace. Clerk tokens are still verified when sent |
 | `DATA_ENCRYPTION_KEY` | dev key file | Fernet key encrypting uploaded documents at rest |
 | `RATE_LIMIT_PER_MINUTE` | `60` | Requests per user per minute (Redis-backed when `REDIS_URL` is set) |
 | `MAX_UPLOAD_MB` | `20` | Maximum upload size |
@@ -433,11 +493,11 @@ Uploaded documents, questionnaire answers and vendor responses are untrusted. An
 2. `check`: the same model grades each of its answers again, blind, with the production prompt. Only agreements are kept.
 3. `build`: training and validation sets.
 4. `train`: LoRA on CPU with PEFT (QLoRA needs a GPU), then the adapter is merged.
-5. `export`: GGUF with llama.cpp's `convert_hf_to_gguf.py` (pass its path with `--converter`).
+5. `export` (optional, not part of the measured run): GGUF with llama.cpp's `convert_hf_to_gguf.py` (pass its path with `--converter`).
 6. `evaluate`: the held-out hand-written answers.
 
 To serve it, set `GRADER_MODEL_PATH` to the GGUF file and `GRADER_PROMPT=finetuned`. The grader then also returns the gap and a follow-up question, and the assessment uses that question.
 
 See [SECURITY.md](SECURITY.md) for the security model.
 
-CI (GitHub Actions) runs API lint and tests, the frontend lint, type check and build, and builds the Docker images on every pull request.
+CI (GitHub Actions) runs API lint and tests, the frontend lint, type check and build (with Clerk and in demo mode), and builds the Docker images on every pull request.

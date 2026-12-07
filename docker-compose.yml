@@ -53,6 +53,9 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
       ENABLE_SECUREBERT: ${ENABLE_SECUREBERT:-0}
       ENABLE_LLM: ${ENABLE_LLM:-1}
+      # Without Clerk keys the stack runs in demo mode: no sign-in, a workspace per browser.
+      # With Clerk configured, set DEMO_MODE=0 so every request needs a signed-in user.
+      DEMO_MODE: ${DEMO_MODE:-1}
       CLERK_JWKS_URL: ${CLERK_JWKS_URL:-}
       CLERK_ISSUER: ${CLERK_ISSUER:-}
       CLERK_AUTHORIZED_PARTIES: ${CLERK_AUTHORIZED_PARTIES:-http://localhost:3000}
