@@ -37,7 +37,7 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD curl -fsS http://localhost:8000/health || exit 1
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
-# Feature 32: the same image with every model baked in, pinned to the evaluated revisions:
+# Feature 32: the same image with every model baked in (the grader pinned to GRADER_MODEL_REVISION):
 #   docker build --target app-models --build-arg INSTALL_LLM=1 api
 # The first request needs no download, and the container runs without access to Hugging Face.
 FROM app AS app-models

@@ -1,8 +1,8 @@
 """Download every model the configured features use into MODEL_CACHE_DIR (feature 32).
 
-Run at image build time (``docker build --build-arg INSTALL_MODELS=1``) so a container answers its
+Run at image build time (``docker build --target app-models api``) so a container answers its
 first request without downloading anything, and can run with ``HF_HUB_OFFLINE=1`` (no runtime access to
-Hugging Face). Every download is pinned to a revision, so the image holds exactly the evaluated files.
+Hugging Face). The grader GGUF is pinned to a revision (GRADER_MODEL_REVISION), so the image holds the evaluated file.
 
     python -m app.fetch_models            # what the current settings use
     python -m app.fetch_models --list     # show what would be fetched
