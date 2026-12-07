@@ -243,11 +243,54 @@ def check() -> dict:
     return stats
 
 
-def build(seed: int = 24) -> dict:
-    teacher_rows = [json.loads(x) for x in (DATA / "teacher.jsonl").open()]
+MATURITY = {"yes": 3, "partial": 2, "no": 0}
+OVERRIDE_WEIGHT = 3  # an answer a reviewer corrected is repeated: it is what the grader got wrong
+
+
+def _norm(text: str) -> str:
+    return " ".join(text.lower().split())
+
+
+def _borrow() -> dict[tuple[str, str], dict]:
+    """A teacher-written gap and follow-up per (control, label), for examples that come with a label only."""
     borrow: dict[tuple[str, str], dict] = {}
-    for r in teacher_rows:
+    for r in (json.loads(x) for x in (DATA / "teacher.jsonl").open()):
         borrow.setdefault((r["control_id"], r["label"]), r)
+    return borrow
+
+
+def reviewed_examples(path: Path, exclude: list[dict] | None = None, weight: int = OVERRIDE_WEIGHT) -> list[dict]:
+    """Feature 37: reviewers' decisions (GET /review/labelled.jsonl) as training examples.
+
+    The label is the reviewer's final label. Overridden grades are repeated ``weight`` times. Answers that
+    are also in an evaluation set (``exclude``, by default the held-out answers) are dropped, so a model is
+    never trained on what it is scored on. Unknown labels (injection-flagged answers) are left out.
+    """
+    exclude = load_answers(HELDOUT_ANSWERS_PATH) if exclude is None else exclude
+    blocked = {_norm(r["answer"]) for r in exclude}
+    borrow = _borrow()
+    out = []
+    for r in (json.loads(x) for x in path.open() if x.strip()):
+        if r["label"] not in ("yes", "partial", "no") or _norm(r["answer"]) in blocked:
+            continue
+        b = borrow.get((r["control_id"], r["label"]), {})
+        overridden = r.get("decision") == "overridden"
+        example = {
+            "question": r["question"],
+            "answer": r["answer"],
+            "label": r["label"],
+            "maturity": r.get("maturity") if r.get("maturity") is not None else b.get("maturity", MATURITY[r["label"]]),
+            "gap": b.get("gap", "") if r["label"] != "yes" else "",
+            "follow_up": b.get("follow_up", "") if r["label"] != "yes" else "",
+            "source": "reviewed-override" if overridden else "reviewed-accepted",
+        }
+        out += [example] * (weight if overridden else 1)
+    return out
+
+
+def build(seed: int = 24, reviewed: Path | None = None) -> dict:
+    teacher_rows = [json.loads(x) for x in (DATA / "teacher.jsonl").open()]
+    borrow = _borrow()
     examples = []
     for r in teacher_rows:
         examples.append(
@@ -269,6 +312,9 @@ def build(seed: int = 24) -> dict:
     random.Random(seed).shuffle(examples)
     n_val = max(20, len(examples) // 20)
     splits = {"val": examples[:n_val], "train": examples[n_val:]}
+    if reviewed:  # reviewers' decisions go to training only; the validation set stays as it was
+        splits["train"] += reviewed_examples(reviewed)
+        random.Random(seed).shuffle(splits["train"])
     for name, rows in splits.items():
         with (DATA / f"{name}.jsonl").open("w") as f:
             for r in rows:
@@ -288,8 +334,17 @@ def _target(r: dict) -> str:
 
 
 def train(
-    work: Path, epochs: float = 1.0, lr: float = 2e-4, rank: int = 16, max_len: int = 384, limit: int | None = None
+    work: Path,
+    epochs: float = 1.0,
+    lr: float = 2e-4,
+    rank: int = 16,
+    max_len: int = 384,
+    limit: int | None = None,
+    base: str = STUDENT,
+    rows: list[dict] | None = None,
 ) -> dict:
+    """LoRA on ``base`` (the 0.5B model, or an earlier fine-tune's merged folder to continue from it, feature 37)
+    with ``rows`` (default: data/finetune/train.jsonl)."""
     import torch
     from peft import LoraConfig, get_peft_model
     from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -297,8 +352,8 @@ def train(
     torch.manual_seed(24)
     torch.set_num_threads(int(os.environ.get("TRAIN_THREADS", str(os.cpu_count()))))
     cache = os.environ.get("HF_CACHE")
-    tok = AutoTokenizer.from_pretrained(STUDENT, cache_dir=cache)
-    model = AutoModelForCausalLM.from_pretrained(STUDENT, cache_dir=cache, torch_dtype=torch.float32)
+    tok = AutoTokenizer.from_pretrained(base, cache_dir=cache)
+    model = AutoModelForCausalLM.from_pretrained(base, cache_dir=cache, torch_dtype=torch.float32)
     model = get_peft_model(
         model,
         LoraConfig(
@@ -324,7 +379,7 @@ def train(
         labels = ([-100] * len(p_ids) + t_ids)[:max_len]  # loss on the answer only
         return ids, labels
 
-    rows = [json.loads(x) for x in (DATA / "train.jsonl").open()]
+    rows = rows if rows is not None else [json.loads(x) for x in (DATA / "train.jsonl").open()]
     if os.environ.get("TRAIN_LONGEST_FIRST") == "1":  # memory check: the longest examples first
         rows.sort(key=lambda r: -len(r["question"] + r["answer"] + r["gap"] + r["follow_up"]))
     rows = rows[:limit]
@@ -613,16 +668,38 @@ def main() -> None:
     p.add_argument("--systems", default="base-0.5b,finetuned-0.5b,finetuned-0.5b-gguf,production-1.5b,teacher-7b")
     p.add_argument("--limit", type=int, default=None)
     p.add_argument("--out", type=Path)
+    p.add_argument("--track", action="store_true", help="log training and evaluation to MLflow (feature 36)")
+    p.add_argument("--reviewed", type=Path, help="build: add reviewers' decisions (GET /review/labelled.jsonl)")
+    p.add_argument("--base", default=STUDENT, help="train: continue from this model (e.g. an earlier merged folder)")
+    p.add_argument("--lr", type=float, default=2e-4)
     a = p.parse_args()
+    from cyberai_eval import tracking
+
     for step in a.steps:
         if step == "teacher":
             teacher(a.per_control)
         elif step == "check":
             check()
         elif step == "build":
-            build()
+            build(reviewed=a.reviewed)
         elif step == "train":
-            train(a.work, epochs=a.epochs, limit=a.train_limit)
+            params = {
+                "epochs": a.epochs,
+                "base": a.base,
+                "lr": a.lr,
+                "train_limit": a.train_limit,
+                "train_data": tracking.file_hash(DATA / "train.jsonl"),
+                "val_data": tracking.file_hash(DATA / "val.jsonl"),
+            }
+            with tracking.run("finetune train", params, {"kind": "training"}, flag=a.track) as active:
+                train(a.work, epochs=a.epochs, limit=a.train_limit, base=a.base, lr=a.lr)
+                if active is not None:
+                    log = json.loads((a.work / "train_log.json").read_text())
+                    import mlflow
+
+                    for i, loss in enumerate(log.get("val_loss", [])):
+                        mlflow.log_metric("val_loss", loss, step=i)
+                    tracking.log_report({k: v for k, v in log.items() if k != "val_loss"}, [a.work / "train_log.json"])
         elif step == "export":
             export(a.work, a.converter)
         elif step == "evaluate":
@@ -642,6 +719,10 @@ def main() -> None:
             if a.out:
                 a.out.write_text(json.dumps(report, indent=2, default=list) + "\n")
                 a.out.with_suffix(".md").write_text(md)
+            params = {"systems": a.systems, "limit": a.limit, **tracking.grader_params()}
+            with tracking.run("finetune evaluate", params, {"kind": "evaluation"}, flag=a.track) as active:
+                if active is not None:
+                    tracking.log_report(report, [a.out, a.out.with_suffix(".md")] if a.out else [])
 
 
 if __name__ == "__main__":

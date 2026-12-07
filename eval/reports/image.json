@@ -1,0 +1,102 @@
+{
+  "images": {
+    "app": {
+      "build_seconds": 354,
+      "size_mb": 2169
+    },
+    "app-models": {
+      "build_seconds": 137,
+      "size_mb": 6965
+    }
+  },
+  "runs": {
+    "app, network": {
+      "started_seconds": 2.0,
+      "upload": {
+        "status": 200,
+        "seconds": 8.5,
+        "chunks": 2
+      },
+      "search": {
+        "status": 200,
+        "seconds": 4.2,
+        "mode": "hybrid_rerank",
+        "results": 2
+      },
+      "answer": {
+        "status": 200,
+        "seconds": 27.0,
+        "method": "local_llm",
+        "label": "partial"
+      },
+      "second_search_seconds": 0.1,
+      "errors_logged": 0
+    },
+    "app, no network": {
+      "started_seconds": 2.1,
+      "upload": {
+        "status": 200,
+        "seconds": 42.6,
+        "chunks": 2
+      },
+      "search": {
+        "status": 200,
+        "seconds": 39.1,
+        "mode": "hybrid_rerank",
+        "results": 1
+      },
+      "answer": {
+        "status": 200,
+        "seconds": 23.2,
+        "method": "rules",
+        "label": "yes"
+      },
+      "second_search_seconds": 0.1,
+      "errors_logged": 17
+    },
+    "app-models, network": {
+      "started_seconds": 2.0,
+      "upload": {
+        "status": 200,
+        "seconds": 3.5,
+        "chunks": 2
+      },
+      "search": {
+        "status": 200,
+        "seconds": 0.3,
+        "mode": "hybrid_rerank",
+        "results": 2
+      },
+      "answer": {
+        "status": 200,
+        "seconds": 18.5,
+        "method": "local_llm",
+        "label": "partial"
+      },
+      "second_search_seconds": 0.1,
+      "errors_logged": 0
+    },
+    "app-models, no network": {
+      "started_seconds": 2.0,
+      "upload": {
+        "status": 200,
+        "seconds": 3.5,
+        "chunks": 2
+      },
+      "search": {
+        "status": 200,
+        "seconds": 0.3,
+        "mode": "hybrid_rerank",
+        "results": 2
+      },
+      "answer": {
+        "status": 200,
+        "seconds": 14.7,
+        "method": "local_llm",
+        "label": "partial"
+      },
+      "second_search_seconds": 0.1,
+      "errors_logged": 0
+    }
+  }
+}

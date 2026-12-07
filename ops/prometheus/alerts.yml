@@ -86,3 +86,21 @@ groups:
         labels: {severity: info}
         annotations:
           summary: "Override rate of {{ $labels.model }} rose by over 50% against the previous 4 weeks"
+
+  # Feature 34: background parsing in separate workers. Every API process reports the same Redis queue,
+  # so the series are combined with max().
+  - name: cyberai-workers
+    rules:
+      - alert: CyberAIParseBacklog
+        expr: max(cyberai_parse_queue_depth) > 20
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $value }} documents waiting to be parsed for 15 minutes: add workers"
+
+      - alert: CyberAINoParseWorkers
+        expr: max(cyberai_parse_queue_depth) > 0 and max(cyberai_parse_workers) == 0
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "Documents are queued but no parse worker is running"

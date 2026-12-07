@@ -1,0 +1,51 @@
+{
+  "machine": {
+    "cpus": 4,
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "python": "3.11.18"
+  },
+  "requests": 240,
+  "concurrency": 8,
+  "arms": {
+    "uvicorn --workers 2 (before)": {
+      "processes": 2,
+      "concurrency": 8,
+      "requests": 220,
+      "errors": 0,
+      "per_second": 10.14,
+      "ms_median": 704,
+      "ms_p95": 1301,
+      "metrics_counted_share": 0.504
+    },
+    "app.serve x1": {
+      "processes": 1,
+      "concurrency": 8,
+      "requests": 220,
+      "errors": 0,
+      "per_second": 7.03,
+      "ms_median": 1097,
+      "ms_p95": 1384,
+      "metrics_counted_share": 1.0
+    },
+    "app.serve x2": {
+      "processes": 2,
+      "concurrency": 8,
+      "requests": 220,
+      "errors": 0,
+      "per_second": 10.39,
+      "ms_median": 693,
+      "ms_p95": 1126,
+      "metrics_counted_share": 1.0
+    },
+    "app.serve x4": {
+      "processes": 4,
+      "concurrency": 8,
+      "requests": 220,
+      "errors": 0,
+      "per_second": 14.71,
+      "ms_median": 337,
+      "ms_p95": 1092,
+      "metrics_counted_share": 1.0
+    }
+  }
+}
