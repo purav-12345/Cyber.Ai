@@ -13,6 +13,11 @@ We needed to heavily rely on understanding the **context** of what was present i
 [![Model gate](https://github.com/purav-12345/Cyber.Ai/actions/workflows/model-eval.yml/badge.svg)](https://github.com/purav-12345/Cyber.Ai/actions/workflows/model-eval.yml)
 
 - **Live demo: [cyberai-coding-7d55.vercel.app](https://cyberai-coding-7d55.vercel.app)** (frontend) and [the API docs](https://cyberai-api-coding-7d55.vercel.app/docs). Both run on Vercel's free Hobby plan. The demo has no sign-in: each browser gets its own workspace. It is a lighter build than the full system (see [Deployment](#deployment)), and its data is temporary. Do not upload confidential documents.
+- **Trying the demo:** open the site and choose **Open the app**, or use the menu bar at the top of every page.
+  1. **Documents:** upload a policy, or choose **Load sample policies** (three fictional companies), then ask a question.
+  2. **Assessment:** choose **Draft answers from my documents**; each answer shows the passage it came from.
+  3. **Coverage** and **Risk:** domain coverage and gaps, and expected loss by scenario.
+  4. **More:** the Cyber Bot chat, compliance readiness, threat intel, vendor risk, reports and the rest.
 - **Full system on your machine** (every model, Postgres with pgvector, Redis, Neo4j, a parse worker, and optionally Prometheus, Grafana and Jaeger):
 
   ```bash
@@ -33,7 +38,7 @@ Taken from the full Docker stack (`API_TARGET=app-models INSTALL_LLM=1 docker co
 
 In that run, the worker parsed an uploaded policy 6.8 s after upload, hybrid search with reranking answered in 0.42 s, and the local LLM graded a free-text answer in 20 s on a 4-vCPU machine with no GPU. Drafting all 48 controls from three documents took 103 s and drafted 33 of them.
 
-<h4>Model performance</h4>
+<h4 id="model-performance">Model performance</h4>
 
 All figures are measured on held-out data in this repository; how each was produced is in [`eval/README.md`](eval/README.md). The charts are drawn by `docs/make_charts.py`.
 
@@ -209,7 +214,8 @@ The API on Vercel is a slim build, because a Python function bundle is limited t
 - **Search** is keyword search (BM25). There is no embedding model or reranker.
 - **Grading** uses the rules. There is no local LLM.
 - **Left out:** OCR, the NLI contradiction model, the injection classifier (its heuristics still run) and Presidio redaction.
-- **Data.** Functions can only write to `/tmp`, so documents and the SQLite database last only as long as a function instance. Set `DATABASE_URL` to a hosted Postgres to keep data.
+- **Data.** Functions can only write to `/tmp`, so documents and the SQLite database last only as long as a function instance, and an instance Vercel starts under load begins empty. To keep data and share it between instances, connect a hosted Postgres: in the `cyberai-api` project, open **Storage**, create a free **Neon** database (no credit card) and connect it. Neon sets `DATABASE_URL`, and the API uses it as is (`postgres://` URLs are mapped to the psycopg driver).
+- **Uploads** are parsed inside the request (`SYNC_UPLOADS=1`), because a background job's thread and the browser's polls could land on different instances.
 
 Everything else is the same code as the full system.
 

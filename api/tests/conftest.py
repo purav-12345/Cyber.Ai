@@ -64,6 +64,7 @@ def _isolated_settings(tmp_path, monkeypatch):
         "REDIS_URL",
         "AUTH_DISABLED",
         "DEMO_MODE",
+        "SYNC_UPLOADS",
         "MAX_UPLOAD_MB",
         "NEO4J_URI",
         "ENABLE_TRACING",
