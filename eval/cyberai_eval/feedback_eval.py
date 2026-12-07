@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import shutil
 import statistics
 from pathlib import Path
 
@@ -99,6 +100,7 @@ def main() -> None:
             random.Random(k).shuffle(data)
             log = finetune.train(fold_dir / arm, epochs=a.epochs, lr=a.lr, base=str(a.work / "merged"), rows=data)
             result = finetune.eval_transformers(str(fold_dir / arm / "merged"), test_rows)
+            shutil.rmtree(fold_dir / arm / "merged")  # 1.9 GB each; the LoRA adapter is kept
             fold[arm] = {
                 "accuracy": result["accuracy"],
                 "macro_f1": result["macro_f1"],
