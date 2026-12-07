@@ -668,4 +668,12 @@ and gates them. The report now also says which grader produced each grade (`meth
   - label accuracy is 0.737 for both graders;
   - follow-up accuracy is 0.797;
   - the local model made no grades at all.
+- **A prompt edit that drops the few-shot examples.** The grader still runs and the model makes every grade, so the method check passes. The old CI passes too. Quality drops, and the new gate fails on 5 checks:
+
+  | | Label accuracy | Follow-up accuracy | Maturity QWK |
+  |---|---|---|---|
+  | grader-llm | 0.864 → 0.814 | 0.983 → 0.924 | 0.813 → 0.691 |
+  | grader-cascade | 0.864 → 0.805 | 0.958 → 0.907 | |
 - **A prompt for the other model** (`GRADER_PROMPT=finetuned` with the 1.5B model). llama.cpp aborts while compiling the output grammar, so the workflow fails before the gate runs.
+
+**On GitHub's runners** the first workflow run took 14.5 min, including installs, the llama.cpp build and the model download. The grader-llm label accuracy came out at 0.873 there against 0.864 here: one held-out answer graded differently, because llama.cpp's arithmetic differs slightly between CPUs. Every other metric was identical. That is why the minimums sit a few answers below the measured values.
