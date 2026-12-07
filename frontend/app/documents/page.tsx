@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { UserButton } from "@clerk/nextjs";
+import { UserButton } from "@/lib/auth";
 import Link from "next/link";
 import { isAxiosError } from "axios";
 import { FileText, Loader2, Search, Trash2, Upload } from "lucide-react";

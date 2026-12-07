@@ -240,3 +240,55 @@ def test_stream_read_is_bounded():
     data = io.BytesIO(b"x" * 100)
     with pytest.raises(uploads.UploadTooLarge):
         uploads.read_limited(data, max_bytes=50)
+
+
+# --- Demo mode (public demo without sign-in) --------------------------------
+
+
+def _demo_client(monkeypatch, session: str | None):
+    from fastapi.testclient import TestClient
+
+    from app.config import get_settings
+    from app.main import create_app
+
+    monkeypatch.setenv("DEMO_MODE", "1")
+    get_settings.cache_clear()
+    c = TestClient(create_app())
+    if session is not None:
+        c.headers["X-Demo-Session"] = session
+    return c
+
+
+@pytest.mark.parametrize("session", [None, "", "not-a-uuid", "../../etc/passwd"])
+def test_demo_mode_needs_a_valid_session(monkeypatch, session):
+    r = _demo_client(monkeypatch, session).post("/save_results", json={"results": {"Q": "A"}})
+    assert r.status_code == 401
+
+
+def test_demo_sessions_are_separate_workspaces(monkeypatch):
+    from app.config import get_settings
+
+    a = _demo_client(monkeypatch, "11111111-2222-4333-8444-555555555555")
+    b = _demo_client(monkeypatch, "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee")
+    assert a.post("/save_results", json={"results": {"Q": "A-secret"}}).status_code == 200
+    assert b.post("/save_results", json={"results": {"Q": "B"}}).status_code == 200
+    assert len(list(get_settings().data_dir.rglob("questions_answers.csv"))) == 2
+
+
+def test_demo_mode_still_verifies_tokens(monkeypatch):
+    c = _demo_client(monkeypatch, "11111111-2222-4333-8444-555555555555")
+    c.headers["Authorization"] = "Bearer not-a-jwt"
+    assert c.post("/save_results", json={"results": {"Q": "A"}}).status_code == 401
+
+
+def test_demo_session_header_is_allowed_by_cors(monkeypatch):
+    c = _demo_client(monkeypatch, None)
+    r = c.options(
+        "/save_results",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "x-demo-session,content-type",
+        },
+    )
+    assert r.status_code == 200

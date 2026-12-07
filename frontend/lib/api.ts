@@ -1,14 +1,15 @@
 "use client";
 
 import axios, { type AxiosInstance } from "axios";
-import { useAuth } from "@clerk/nextjs";
+import { authHeaders, useAuth } from "@/lib/auth";
 import { useMemo } from "react";
 
 import { API_BASE_URL } from "@/lib/config";
 
 /**
  * Axios client for the Cyber.AI API that sends the signed-in user's Clerk
- * session token as `Authorization: Bearer <token>` on every request.
+ * session token as `Authorization: Bearer <token>` on every request (in demo mode,
+ * the browser's demo session as `X-Demo-Session`).
  */
 export function useApi(): AxiosInstance {
   const { getToken } = useAuth();
@@ -17,8 +18,8 @@ export function useApi(): AxiosInstance {
     const client = axios.create({ baseURL: API_BASE_URL });
     client.interceptors.request.use(async (config) => {
       const token = await getToken();
-      if (token) {
-        config.headers.set("Authorization", `Bearer ${token}`);
+      for (const [name, value] of Object.entries(authHeaders(token))) {
+        config.headers.set(name, value);
       }
       return config;
     });

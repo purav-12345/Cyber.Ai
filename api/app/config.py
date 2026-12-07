@@ -53,6 +53,8 @@ class Settings:
     # --- Authentication (Clerk session JWTs) ---
     # Local development only: accept requests without a token as a fixed dev user.
     auth_disabled: bool = field(default_factory=lambda: _bool(os.getenv("AUTH_DISABLED")))
+    # Public demo without sign-in: each browser's X-Demo-Session id gets its own workspace.
+    demo_mode: bool = field(default_factory=lambda: _bool(os.getenv("DEMO_MODE")))
     # PEM public key for networkless verification (Clerk "JWT public key").
     clerk_jwt_key: str | None = field(default_factory=lambda: _env("CLERK_JWT_KEY"))
     # JWKS endpoint, e.g. https://<instance>.clerk.accounts.dev/.well-known/jwks.json

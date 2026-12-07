@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { UserButton, useUser } from "@clerk/nextjs";
+import { UserButton, useUser } from "@/lib/auth";
 import { isAxiosError } from "axios";
 
 import { Button } from "@/components/ui/button";

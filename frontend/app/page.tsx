@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import  Button  from "@/components/Button"
 import Button2 from "@/components/Button2"
 import { Input } from "@/components/ui/input"
-import { useUser, UserButton, SignUp } from "@clerk/nextjs";
+import { useUser, UserButton, SignUp } from "@/lib/auth";
 import { useRouter } from 'next/navigation';
 import {
   DropdownMenu,
@@ -16,7 +16,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { SignIn } from "@clerk/nextjs";
+import { SignIn } from "@/lib/auth";
 import Logo from "../lib/CyberGuard AI.png"
 import Image from "next/image";
 import Link from "next/link";

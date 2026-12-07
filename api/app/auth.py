@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -39,6 +40,16 @@ class Principal:
 
 
 DEV_PRINCIPAL = Principal(user_id="dev_user", org_id="dev_org")
+# DEMO_MODE: the random session id a browser keeps (frontend lib/auth.tsx), a UUID.
+_DEMO_SESSION = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+
+
+def demo_principal(session: str) -> Principal:
+    """A workspace of its own for each demo session, so demo visitors never see each other's data."""
+    session = session.strip().lower()
+    if not _DEMO_SESSION.fullmatch(session):
+        raise _unauthorized("Demo session required")
+    return Principal(user_id=f"demo:{session}", org_id=f"demo:{session}")
 
 
 def _unauthorized(detail: str = "Not authenticated") -> HTTPException:
@@ -98,6 +109,8 @@ async def require_principal(
     """FastAPI dependency: the authenticated caller (401 otherwise)."""
     if credentials and credentials.scheme.lower() == "bearer":
         principal = verify_token(credentials.credentials)
+    elif get_settings().demo_mode:
+        principal = demo_principal(request.headers.get("x-demo-session", ""))
     elif get_settings().auth_disabled:
         principal = DEV_PRINCIPAL
     else:
