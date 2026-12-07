@@ -141,6 +141,9 @@ class Settings:
     embed_cache_size: int = field(default_factory=lambda: int(os.getenv("EMBED_CACHE_SIZE", "50000")))
     rerank_cache_size: int = field(default_factory=lambda: int(os.getenv("RERANK_CACHE_SIZE", "50000")))
     # Local LLM grades (temperature 0, so the same input gives the same grade); 0 switches the cache off.
+    # Feature 33: "redis" shares the embedding, reranker and grade caches between processes through REDIS_URL.
+    cache_backend: str = field(default_factory=lambda: os.getenv("CACHE_BACKEND", "memory").lower())
+    shared_cache_ttl: int = field(default_factory=lambda: int(os.getenv("SHARED_CACHE_TTL", str(7 * 24 * 3600))))
     grade_cache_size: int = field(default_factory=lambda: int(os.getenv("GRADE_CACHE_SIZE", "20000")))
     # "thread": parse in the API process; "rq": queue on Redis for a separate worker (docker compose `worker`).
     # Feature 26: tracing (OpenTelemetry over OTLP/HTTP, and/or Langfuse) and Prometheus metrics.

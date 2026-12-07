@@ -158,3 +158,66 @@ def test_llm_grades_are_cached_but_errors_are_not(monkeypatch):
     grading.grade("Do you review access?", "bad output", strategy="llm")
     assert len(calls) == 3 and models.cache_stats()["grade"]["hits"] == 1
     models.reset()
+
+
+def _shared_backend(monkeypatch, conn):
+    """Point the model caches at one (fake) Redis, as if this were a fresh API process (feature 33)."""
+    import redis
+
+    monkeypatch.setenv("CACHE_BACKEND", "redis")
+    monkeypatch.setenv("REDIS_URL", "redis://cache:6379/0")
+    monkeypatch.setattr(redis.Redis, "from_url", staticmethod(lambda *a, **k: conn))
+    get_settings.cache_clear()
+    models._caches.cache_clear()
+
+
+def test_shared_cache_serves_another_process(fakes, monkeypatch):
+    fakeredis = pytest.importorskip("fakeredis")
+    from app.services import grading
+    from app.services.grading import local_llm
+
+    e, r = fakes
+    conn = fakeredis.FakeStrictRedis()
+    _shared_backend(monkeypatch, conn)
+    graded = []
+    monkeypatch.setattr(
+        local_llm,
+        "grade",
+        lambda q, a, c=None: graded.append(a) or grading.Grade("yes", 3, 0.9, method="local_llm", model="m.gguf"),
+    )
+    first = models.embed_passages(["a", "b"])
+    q1 = models.embed_query("mfa?")
+    models.rerank("q", ["aa", "b"])
+    grading.grade("Do you use MFA?", "Yes, everywhere.", strategy="llm")
+    assert e.seen == ["a", "b", "q:mfa?"] and r.pairs == 2 and graded == ["Yes, everywhere."]
+
+    _shared_backend(monkeypatch, conn)  # "another instance": empty in-process caches, same Redis
+    second = models.embed_passages(["b", "a", "c"])
+    np.testing.assert_array_equal(second[0], first[1])
+    np.testing.assert_allclose(models.embed_query("mfa?"), q1)
+    assert models.rerank("q", ["b", "aa"]) == [1.0, 2.0]
+    g = grading.grade("Do you use MFA?", "Yes, everywhere.", strategy="llm")
+    assert g.label == "yes" and g.model == "m.gguf"
+    assert e.seen == ["a", "b", "q:mfa?", "c"] and r.pairs == 2 and len(graded) == 1  # only "c" was new
+    shared = models.cache_stats()["passage"]["shared"]
+    assert shared["hits"] == 2 and shared["misses"] == 1
+    assert all(k.startswith(b"cyberai:cache:") and conn.ttl(k) > 0 for k in conn.keys())
+
+
+def test_shared_cache_is_per_model_and_survives_an_outage(fakes, monkeypatch):
+    fakeredis = pytest.importorskip("fakeredis")
+    e, _ = fakes
+    server = fakeredis.FakeServer()
+    conn = fakeredis.FakeStrictRedis(server=server)
+    _shared_backend(monkeypatch, conn)
+    models.embed_passages(["a"])
+    monkeypatch.setenv("EMBEDDING_MODEL", "another/model")
+    _shared_backend(monkeypatch, conn)
+    models.embed_passages(["a"])
+    assert e.seen == ["a", "a"]  # another model's vectors are never served
+
+    server.connected = False  # Redis goes away: requests still work, the model is called instead
+    _shared_backend(monkeypatch, conn)
+    assert models.embed_passages(["a", "z"]).shape[0] == 2
+    assert models.cache_stats()["passage"]["shared"]["errors"] >= 1
+    models._caches.cache_clear()

@@ -63,6 +63,8 @@ services:
       NEO4J_PASSWORD: ${NEO4J_PASSWORD:-change-me-neo4j}
       # Background parsing runs in the worker service below (feature 23).
       JOB_QUEUE: ${JOB_QUEUE:-rq}
+      # Feature 33: embeddings, reranker scores and grades are cached in Redis for every API process and worker.
+      CACHE_BACKEND: ${CACHE_BACKEND:-redis}
       # Feature 26: traces to Jaeger (monitoring profile) and/or Langfuse; /metrics for Prometheus.
       ENABLE_TRACING: ${ENABLE_TRACING:-0}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
