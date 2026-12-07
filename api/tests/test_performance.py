@@ -100,12 +100,14 @@ def fake_queue(monkeypatch):
     conn = fakeredis.FakeStrictRedis()
     monkeypatch.setenv("JOB_QUEUE", "rq")
     get_settings.cache_clear()
-    monkeypatch.setattr(jobs, "_queue", lambda: rq.Queue(jobs.QUEUE_NAME, connection=conn))
+    monkeypatch.setattr(jobs, "_redis", lambda: conn)
     return conn, rq
 
 
-def test_redis_queue_carries_no_content_and_a_worker_parses(client, fake_queue):
+def test_redis_queue_carries_no_content_and_a_worker_parses(client, fake_queue, monkeypatch):
     conn, rq = fake_queue
+    monkeypatch.setenv("JOB_PAYLOAD", "volume")  # the feature 23 layout: the worker shares DATA_DIR
+    get_settings.cache_clear()
     secret_text = b"Backups run nightly and restores are tested every quarter."
     r = client.post("/upload?background=true", files={"file": ("b.txt", secret_text, "text/plain")})
     assert r.status_code == 202
@@ -221,3 +223,63 @@ def test_shared_cache_is_per_model_and_survives_an_outage(fakes, monkeypatch):
     assert models.embed_passages(["a", "z"]).shape[0] == 2
     assert models.cache_stats()["passage"]["shared"]["errors"] >= 1
     models._caches.cache_clear()
+
+
+def test_worker_needs_no_shared_disk(client, fake_queue, monkeypatch, tmp_path):
+    """Feature 34: the worker gets the encrypted upload from Redis, so it can run on another machine."""
+    conn, rq = fake_queue
+    secret_text = b"Backups run nightly and restores are tested every quarter."
+    job = client.post("/upload?background=true", files={"file": ("b.txt", secret_text, "text/plain")}).json()["job"]
+    key = f"{jobs.PAYLOAD_PREFIX}{job['id']}"
+    assert conn.exists(key) and 0 < conn.ttl(key) <= 86400
+    for k in conn.keys("*"):  # the payload is ciphertext: Redis never holds the words
+        assert b"restores are tested" not in (conn.dump(k) or b"")
+    queued = jobs._queue().fetch_job(job["id"])
+    assert queued.func_name.endswith("run_payload") and not any("tenants/" in str(a) for a in queued.args)
+
+    api_data_dir = str(get_settings().data_dir)
+    monkeypatch.setenv("DATA_DIR", str(tmp_path / "worker-disk"))  # the worker's own, empty disk
+    get_settings.cache_clear()
+    rq.SimpleWorker([jobs._queue()], connection=conn).work(burst=True)
+    monkeypatch.setenv("DATA_DIR", api_data_dir)  # back to the API's settings
+    get_settings.cache_clear()
+    done = client.get(f"/jobs/{job['id']}").json()
+    assert done["status"] == "done" and not conn.exists(key)  # payload deleted once parsed
+    assert not (tmp_path / "worker-disk").exists() or not any((tmp_path / "worker-disk").rglob("*.enc"))
+    hits = client.post("/search", json={"query": "restores tested"}).json()["results"]
+    assert hits and "restores" in hits[0]["text"]
+
+
+def test_worker_refuses_foreign_keys_and_expired_payloads(client, fake_queue):
+    conn, _ = fake_queue
+    from app.db import session_scope
+    from app.models import ParseJob
+
+    conn.set("cyberai:cache:other", b"x")
+    with session_scope() as session:
+        for jid in ("j1", "j2"):
+            session.add(ParseJob(id=jid, tenant_id="org_test", filename="a.txt", status="queued", extension=".txt"))
+    jobs.run_payload("j1", "org_test", "u", "a.txt", ".txt", "cyberai:cache:other")
+    jobs.run_payload("j2", "org_test", "u", "a.txt", ".txt", f"{jobs.PAYLOAD_PREFIX}gone")
+    assert client.get("/jobs/j1").json()["status"] == "failed" and conn.exists("cyberai:cache:other")
+    assert client.get("/jobs/j2").json()["status"] == "failed"
+
+
+def test_worker_without_the_key_fails_clearly(client, fake_queue, monkeypatch, tmp_path):
+    from app.services import crypto
+
+    conn, rq = fake_queue
+    job = client.post("/upload?background=true", files={"file": ("b.txt", b"Backups run.", "text/plain")}).json()["job"]
+    api_data_dir = str(get_settings().data_dir)
+    monkeypatch.delenv("DATA_ENCRYPTION_KEY")  # a worker deployed without the API's key, on its own disk
+    monkeypatch.setenv("DATA_DIR", str(tmp_path / "worker-disk"))
+    get_settings.cache_clear()
+    crypto.reset()
+    rq.SimpleWorker([jobs._queue()], connection=conn).work(burst=True)
+    assert not (tmp_path / "worker-disk" / ".data_encryption_key").exists()  # no stray key was generated
+    monkeypatch.setenv("DATA_ENCRYPTION_KEY", "Zm9yLXRlc3RzLW9ubHktMzItYnl0ZXMta2V5LTAwMDA=")
+    monkeypatch.setenv("DATA_DIR", api_data_dir)
+    get_settings.cache_clear()
+    crypto.reset()
+    done = client.get(f"/jobs/{job['id']}").json()
+    assert done["status"] == "failed" and done["message"] == "Worker has no encryption key"

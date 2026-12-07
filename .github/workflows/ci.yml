@@ -130,9 +130,9 @@ jobs:
         run: >
           docker run --rm -v "$PWD/ops/prometheus:/rules:ro" --entrypoint promtool
           prom/prometheus:v3.5.0 check rules /rules/alerts.yml
-      - name: Unit-test the grading-quality alerts (feature 29)
+      - name: Unit-test the grading-quality and parse-queue alerts (features 29, 34)
         run: >
           docker run --rm -v "$PWD/ops/prometheus:/rules:ro" --entrypoint promtool
-          prom/prometheus:v3.5.0 test rules /rules/alerts_test.yml
+          prom/prometheus:v3.5.0 test rules /rules/alerts_test.yml /rules/alerts_workers_test.yml
       - name: Check compose file with the monitoring profile
         run: METRICS_TOKEN=ci docker compose --profile monitoring config -q

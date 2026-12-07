@@ -157,6 +157,10 @@ class Settings:
     cost_per_cpu_hour: float = field(default_factory=lambda: float(os.getenv("COST_PER_CPU_HOUR", "0")))
     job_queue: str = field(default_factory=lambda: os.getenv("JOB_QUEUE", "thread"))
     parse_workers: int = field(default_factory=lambda: int(os.getenv("PARSE_WORKERS", "1")))
+    # Feature 34: how an RQ worker gets the upload. "redis" sends the encrypted file with the job (no shared
+    # disk, so workers can run on other machines); "volume" reads it from a DATA_DIR shared with the API.
+    job_payload: str = field(default_factory=lambda: os.getenv("JOB_PAYLOAD", "redis").lower())
+    job_payload_ttl: int = field(default_factory=lambda: int(os.getenv("JOB_PAYLOAD_TTL", "86400")))
     enable_chat_llm: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_CHAT_LLM"), True))
     # Redaction (feature 21): remove personal data and secrets before indexing and before any model sees text.
     enable_redaction: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_REDACTION"), True))

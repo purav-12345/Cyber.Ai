@@ -33,7 +33,7 @@ from collections import defaultdict, deque
 from contextlib import contextmanager
 from functools import lru_cache
 
-from prometheus_client import CollectorRegistry, Counter, Histogram, generate_latest
+from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram, generate_latest
 
 from app.config import get_settings
 
@@ -72,6 +72,9 @@ SHADOW_GRADES = Counter(
     ["production_model", "shadow_model", "agree"],
     registry=REGISTRY,
 )
+# Feature 34: the parsing queue, refreshed whenever /metrics is scraped.
+PARSE_QUEUE = Gauge("cyberai_parse_queue_depth", "Parse jobs waiting in the Redis queue", registry=REGISTRY)
+PARSE_WORKERS = Gauge("cyberai_parse_workers", "Workers listening on the parse queue", registry=REGISTRY)
 SHADOW_DROPPED = Counter(
     "cyberai_shadow_dropped_total", "Shadow grades not queued because the queue was full", registry=REGISTRY
 )
