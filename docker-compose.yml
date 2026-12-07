@@ -41,8 +41,12 @@ services:
   api:
     build:
       context: ./api
+      # API_TARGET=app-models bakes the pinned models into the image (feature 32); INSTALL_LLM=1 adds
+      # the local LLM grader.
+      target: ${API_TARGET:-app}
       args:
         INSTALL_ML: ${INSTALL_ML:-0}
+        INSTALL_LLM: ${INSTALL_LLM:-0}
     environment: &api-env
       DATABASE_URL: postgresql+psycopg://cyberai:${POSTGRES_PASSWORD:-cyberai}@db:5432/cyberai
       REDIS_URL: redis://redis:6379/0
@@ -59,6 +63,8 @@ services:
       NEO4J_PASSWORD: ${NEO4J_PASSWORD:-change-me-neo4j}
       # Background parsing runs in the worker service below (feature 23).
       JOB_QUEUE: ${JOB_QUEUE:-rq}
+      # Feature 33: embeddings, reranker scores and grades are cached in Redis for every API process and worker.
+      CACHE_BACKEND: ${CACHE_BACKEND:-redis}
       # Feature 26: traces to Jaeger (monitoring profile) and/or Langfuse; /metrics for Prometheus.
       ENABLE_TRACING: ${ENABLE_TRACING:-0}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
@@ -84,12 +90,19 @@ services:
   worker:
     build:
       context: ./api
+      # API_TARGET=app-models bakes the pinned models into the image (feature 32); INSTALL_LLM=1 adds
+      # the local LLM grader.
+      target: ${API_TARGET:-app}
       args:
         INSTALL_ML: ${INSTALL_ML:-0}
+        INSTALL_LLM: ${INSTALL_LLM:-0}
     command: ["rq", "worker", "parsing", "--url", "redis://redis:6379/0"]
     environment: *api-env
+    # Since feature 34 the upload comes with the job through Redis; the volume only holds the development
+    # encryption key and the model cache here. With DATA_ENCRYPTION_KEY set, a worker on another machine
+    # needs no volume at all.
     volumes:
-      - apidata:/data  # the encrypted uploads, shared with the API
+      - apidata:/data
     healthcheck:
       disable: true
     depends_on:

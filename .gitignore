@@ -50,3 +50,9 @@ eval/data/real/text/
 
 # Downloaded model caches (eval)
 eval/data/models/
+
+# Feature 36: MLflow store and DVC pipeline outputs
+eval/mlruns.db
+eval/mlruns/
+eval/mlartifacts/
+eval/finetune-work/

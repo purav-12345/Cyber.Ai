@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import os
 
 import numpy as np
 import pytest
@@ -171,6 +172,19 @@ def test_index_survives_cache_reset(client, pdf_bytes):
     assert client.post("/search", json={"query": "firewall"}).json()["results"]
 
 
+def test_changes_made_through_another_instance_are_seen(client, monkeypatch, pdf_bytes):
+    """Feature 31: each instance caches its index; another instance's upload or delete must not leave it stale."""
+    first = _upload(client, pdf_bytes, "Firewall rules deny inbound traffic by default.")
+    assert client.post("/search", json={"query": "firewall"}).json()["results"]  # this instance caches the index
+    # Another instance changes the same tenant's documents: it cannot invalidate this process's cache.
+    monkeypatch.setattr(knowledge, "invalidate", lambda tenant_id: None)
+    _upload(client, pdf_bytes, "Backups are encrypted and restore tests run every month.", name="backup.pdf")
+    hits = client.post("/search", json={"query": "restore tests backups"}).json()["results"]
+    assert hits and hits[0]["citation"]["document"] == "backup.pdf"
+    assert client.delete(f"/documents/{first['document_id']}").status_code == 200
+    assert client.post("/search", json={"query": "firewall inbound"}).json()["results"] == []
+
+
 def test_ask_extractive_without_llm(client, monkeypatch, pdf_bytes):
     monkeypatch.setenv("ENABLE_LLM", "0")
     from app.config import get_settings
@@ -224,3 +238,57 @@ def test_running_headers_and_tabs_are_removed():
     assert "Page 2 of 4" not in parsed.text and "Confidential" not in parsed.text
     assert "Rules about firewalls apply to everyone." in parsed.text
     assert parsed.pages == 4
+
+
+def _keyword_vectors(texts):
+    """Deterministic stand-in embeddings: one dimension per topic, normalised."""
+    topics = ("backup restore recover data", "firewall inbound traffic network", "access account password mfa")
+    out = []
+    for t in texts:
+        v = np.array([sum(w in t.lower() for w in topic.split()) for topic in topics], dtype=np.float32) + 0.01
+        out.append(v / np.linalg.norm(v))
+    return np.vstack(out)
+
+
+@pytest.mark.skipif(not os.getenv("PGVECTOR_TEST_URL"), reason="needs PostgreSQL with pgvector (PGVECTOR_TEST_URL)")
+def test_pgvector_store_matches_memory_store(client, monkeypatch, pdf_bytes):
+    """Feature 31: dense search in Postgres returns what the in-memory search returns; deletes cascade."""
+    from sqlalchemy import create_engine, text
+
+    from app import db
+    from app.config import get_settings
+    from app.services import vector_store
+
+    url = os.environ["PGVECTOR_TEST_URL"]
+    with create_engine(url).begin() as conn:  # a throwaway test database: start empty
+        conn.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public"))
+    monkeypatch.setenv("DATABASE_URL", url)
+    monkeypatch.setenv("ENABLE_DENSE", "1")
+    monkeypatch.setattr(models, "embed_passages", _keyword_vectors)
+    monkeypatch.setattr(models, "embed_query", lambda q: _keyword_vectors([q])[0])
+    monkeypatch.setenv("VECTOR_STORE", "pgvector")
+    get_settings.cache_clear()
+    db.reset()
+    vector_store.reset()
+    knowledge.reset()
+
+    backup = _upload(client, pdf_bytes, "Backups are taken nightly and restore tests run every month.", "b.pdf")
+    _upload(client, pdf_bytes, "Firewall rules deny inbound traffic by default.", "f.pdf")
+    query = {"query": "how would we recover lost data", "k": 2}  # no keyword shared with the backup text
+    with_pgvector = client.post("/search", json=query).json()
+    assert with_pgvector["mode"] == "hybrid" and with_pgvector["results"][0]["citation"]["document"] == "b.pdf"
+    with db.get_engine().connect() as conn:
+        assert conn.execute(text("SELECT count(*) FROM chunk_vectors")).scalar() == 2
+
+    monkeypatch.setenv("VECTOR_STORE", "memory")
+    get_settings.cache_clear()
+    knowledge.reset()
+    in_memory = client.post("/search", json=query).json()
+    assert [r["citation"] for r in in_memory["results"]] == [r["citation"] for r in with_pgvector["results"]]
+
+    monkeypatch.setenv("VECTOR_STORE", "pgvector")
+    get_settings.cache_clear()
+    assert client.delete(f"/documents/{backup['document_id']}").status_code == 200
+    with db.get_engine().connect() as conn:
+        assert conn.execute(text("SELECT count(*) FROM chunk_vectors")).scalar() == 1  # cascaded with its chunks
+    db.reset()

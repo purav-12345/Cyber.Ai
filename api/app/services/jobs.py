@@ -10,10 +10,16 @@ the server stopped are marked failed on the next start, so nothing stays
 With ``JOB_QUEUE=rq`` (feature 23) jobs go to a Redis queue instead and a
 separate worker process parses them (``rq worker parsing``; the ``worker``
 service in docker-compose.yml), so parsing and OCR never compete with API
-requests for CPU and more workers can be added. Only identifiers and the path
-of the encrypted upload pass through Redis, never document content: the worker
-decrypts the file from the shared data volume. Queued jobs survive an API
+requests for CPU and more workers can be added. Queued jobs survive an API
 restart, so they are not marked failed.
+
+The job carries identifiers only. Since feature 34 the worker gets the upload
+from Redis as the same ciphertext the API stored on disk (``JOB_PAYLOAD=redis``,
+the default): it is readable only with ``DATA_ENCRYPTION_KEY``, expires after
+``JOB_PAYLOAD_TTL`` and is deleted once the job ends. Workers therefore share
+nothing with the API but Redis and the database, and can run on other machines.
+``JOB_PAYLOAD=volume`` keeps the feature 23 behaviour (the worker reads the file
+from a data volume shared with the API).
 """
 
 from __future__ import annotations
@@ -52,6 +58,12 @@ def _pool() -> ThreadPoolExecutor:
 def _recover() -> None:
     from app.models import ParseJob
 
+    if get_settings().web_concurrency > 1:
+        # Another API process may be parsing these jobs right now (feature 35): only a single process can tell
+        # that a job was interrupted. Run several processes with JOB_QUEUE=rq.
+        logger.warning("WEB_CONCURRENCY > 1 with JOB_QUEUE=thread: interrupted jobs are not marked failed")
+        return
+
     with session_scope() as session:
         for job in session.scalars(select(ParseJob).where(ParseJob.status.in_(("queued", "parsing", "indexing")))):
             job.status, job.message, job.finished_at = "failed", "Interrupted by a server restart", datetime.now(UTC)
@@ -67,16 +79,22 @@ def _update(job_id: str, **fields) -> None:
 
 
 QUEUE_NAME = "parsing"
+PAYLOAD_PREFIX = "cyberai:upload:"
 
 
-def _queue():
+def _redis():
     from redis import Redis
-    from rq import Queue
 
     url = get_settings().redis_url
     if not url:
         raise RuntimeError("JOB_QUEUE=rq needs REDIS_URL")
-    return Queue(QUEUE_NAME, connection=Redis.from_url(url))
+    return Redis.from_url(url)
+
+
+def _queue():
+    from rq import Queue
+
+    return Queue(QUEUE_NAME, connection=_redis())
 
 
 def queue_stats() -> dict:
@@ -87,7 +105,12 @@ def queue_stats() -> dict:
     from rq import Worker
 
     q = _queue()
-    return {"backend": "rq", "queued": q.count, "workers": len(Worker.all(queue=q))}
+    stats = {"backend": "rq", "queued": q.count, "workers": len(Worker.all(queue=q))}
+    from app import telemetry
+
+    telemetry.PARSE_QUEUE.set(stats["queued"])
+    telemetry.PARSE_WORKERS.set(stats["workers"])
+    return stats
 
 
 def run_queued(job_id: str, tenant_id: str, upload_id: str, name: str, extension: str, path: str) -> None:
@@ -105,6 +128,32 @@ def run_queued(job_id: str, tenant_id: str, upload_id: str, name: str, extension
         _update(job_id, status="failed", message="Stored upload unreadable", finished_at=datetime.now(UTC))
         return
     _run(job_id, tenant_id, upload_id, name, extension, content, full)
+
+
+def run_payload(job_id: str, tenant_id: str, upload_id: str, name: str, extension: str, key: str) -> None:
+    """Entry point for the RQ worker when the encrypted upload travels in Redis (feature 34)."""
+    from app.services import crypto
+
+    conn = _redis()
+    try:
+        if not key.startswith(PAYLOAD_PREFIX):  # only upload payloads, whatever the job holds
+            raise ValueError("not an upload payload")
+        if not crypto.key_available():  # a fresh development key could never decrypt the API's files
+            logger.error("parse job %s: this worker has no DATA_ENCRYPTION_KEY (set the API's key)", job_id)
+            _update(job_id, status="failed", message="Worker has no encryption key", finished_at=datetime.now(UTC))
+            return
+        blob = conn.get(key)
+        if blob is None:
+            raise LookupError("payload expired or missing")
+        content = crypto.decrypt(blob)
+    except Exception:
+        logger.exception("parse job %s: upload payload unreadable", job_id)
+        _update(job_id, status="failed", message="Stored upload unreadable", finished_at=datetime.now(UTC))
+        return
+    try:
+        _run(job_id, tenant_id, upload_id, name, extension, content, None)
+    finally:
+        conn.delete(key)
 
 
 def _run(job_id: str, tenant_id: str, upload_id: str, name: str, extension: str, content: bytes, path) -> None:
@@ -133,7 +182,8 @@ def _run(job_id: str, tenant_id: str, upload_id: str, name: str, extension: str,
             finished_at=datetime.now(UTC),
         )
     except Exception as exc:
-        path.unlink(missing_ok=True)
+        if path is not None:  # a worker without the data volume cannot remove the API's copy
+            path.unlink(missing_ok=True)
         detail = str(exc) if isinstance(exc, parsing.ParseError) else "Parsing failed"
         if not isinstance(exc, parsing.ParseError):
             logger.exception("parse job %s failed", job_id)
@@ -151,19 +201,16 @@ def submit(tenant_id: str, stored, name: str, extension: str, content: bytes) ->
             ParseJob(id=job_id, tenant_id=tenant_id, filename=name, status="queued", extension=extension, message="")
         )
     if use_rq:
-        _queue().enqueue(
-            run_queued,
-            job_id,
-            tenant_id,
-            stored.id,
-            name,
-            extension,
-            str(stored.path.resolve().relative_to(get_settings().data_dir.resolve())),
-            job_id=job_id,
-            job_timeout=3600,
-            result_ttl=0,
-            failure_ttl=86400,
-        )
+        settings = get_settings()
+        options = {"job_id": job_id, "job_timeout": 3600, "result_ttl": 0, "failure_ttl": 86400}
+        if settings.job_payload == "redis":
+            key = f"{PAYLOAD_PREFIX}{job_id}"
+            # The ciphertext as stored on disk: Redis never holds the document readable.
+            _redis().set(key, stored.path.read_bytes(), ex=settings.job_payload_ttl)
+            _queue().enqueue(run_payload, job_id, tenant_id, stored.id, name, extension, key, **options)
+        else:
+            path = str(stored.path.resolve().relative_to(settings.data_dir.resolve()))
+            _queue().enqueue(run_queued, job_id, tenant_id, stored.id, name, extension, path, **options)
     else:
         _futures[job_id] = pool.submit(_run, job_id, tenant_id, stored.id, name, extension, content, stored.path)
     return get(tenant_id, job_id)

@@ -1,0 +1,56 @@
+{
+  "answers": 118,
+  "epochs": 2.0,
+  "lr": 0.0001,
+  "replay": 160,
+  "folds": [
+    {
+      "fit_answers": 59,
+      "test_answers": 59,
+      "overrides": 12,
+      "training_examples": 235,
+      "before": 0.8305084745762712,
+      "with_reviews": {
+        "accuracy": 0.847457627118644,
+        "macro_f1": 0.7641836734693878,
+        "valid_output": 0.9830508474576272,
+        "train_seconds": 1661,
+        "steps": 30
+      },
+      "replay_only": {
+        "accuracy": 0.7796610169491526,
+        "macro_f1": 0.734800307219662,
+        "valid_output": 1.0,
+        "train_seconds": 1663,
+        "steps": 30
+      }
+    },
+    {
+      "fit_answers": 59,
+      "test_answers": 59,
+      "overrides": 10,
+      "training_examples": 227,
+      "before": 0.7966101694915254,
+      "with_reviews": {
+        "accuracy": 0.7796610169491526,
+        "macro_f1": 0.7277191558441558,
+        "valid_output": 1.0,
+        "train_seconds": 1637,
+        "steps": 30
+      },
+      "replay_only": {
+        "accuracy": 0.7627118644067796,
+        "macro_f1": 0.7057656395891689,
+        "valid_output": 1.0,
+        "train_seconds": 1645,
+        "steps": 30
+      }
+    }
+  ],
+  "pooled": {
+    "before": 0.8135593220338984,
+    "with_reviews": 0.8135593220338984,
+    "replay_only": 0.7711864406779662,
+    "mean_train_seconds": 1651.5
+  }
+}
