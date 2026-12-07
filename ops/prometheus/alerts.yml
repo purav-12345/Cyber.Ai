@@ -50,3 +50,57 @@ groups:
         labels: {severity: warning}
         annotations:
           summary: "p95 of local model grading is above 10 s (CPU saturated?)"
+
+  # Feature 29: grading quality in production, from reviewer decisions on AI grades.
+  - name: cyberai-grading-quality
+    rules:
+      - record: cyberai:review_override_rate:7d
+        expr: |
+          sum by (model) (increase(cyberai_review_decisions_total{decision="overridden"}[7d]))
+            / clamp_min(sum by (model) (increase(cyberai_review_decisions_total[7d])), 1e-9)
+
+      - alert: CyberAIGraderOverrideRateHigh
+        # Reviewers mostly see low-confidence grades, so overrides there run higher than overall error.
+        # Measured on the 118 held-out answers: the rules grader's grades below 0.6 confidence are 68.9%
+        # accurate (31% would be overridden); the 1.5B cascade's lowest bucket is 87.5% accurate.
+        # 35% is above both, with at least 20 decisions so a handful of reviews cannot trigger it.
+        expr: |
+          cyberai:review_override_rate:7d > 0.35
+            and sum by (model) (increase(cyberai_review_decisions_total[7d])) >= 20
+        for: 1h
+        labels: {severity: warning}
+        annotations:
+          summary: "Reviewers overrode {{ $value | humanizePercentage }} of {{ $labels.model }} grades this week"
+
+      - alert: CyberAIGraderOverrideRateRising
+        # Drift: the same model is overridden half as often again as over the previous four weeks.
+        expr: |
+          cyberai:review_override_rate:7d
+            > 1.5 * (
+              sum by (model) (increase(cyberai_review_decisions_total{decision="overridden"}[28d] offset 7d))
+                / clamp_min(sum by (model) (increase(cyberai_review_decisions_total[28d] offset 7d)), 1e-9)
+            )
+            and sum by (model) (increase(cyberai_review_decisions_total[7d])) >= 20
+            and sum by (model) (increase(cyberai_review_decisions_total[28d] offset 7d)) >= 20
+        for: 1h
+        labels: {severity: info}
+        annotations:
+          summary: "Override rate of {{ $labels.model }} rose by over 50% against the previous 4 weeks"
+
+  # Feature 34: background parsing in separate workers. Every API process reports the same Redis queue,
+  # so the series are combined with max().
+  - name: cyberai-workers
+    rules:
+      - alert: CyberAIParseBacklog
+        expr: max(cyberai_parse_queue_depth) > 20
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $value }} documents waiting to be parsed for 15 minutes: add workers"
+
+      - alert: CyberAINoParseWorkers
+        expr: max(cyberai_parse_queue_depth) > 0 and max(cyberai_parse_workers) == 0
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "Documents are queued but no parse worker is running"

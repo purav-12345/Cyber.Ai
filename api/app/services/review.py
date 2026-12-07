@@ -20,6 +20,7 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 
+from app import telemetry
 from app.config import get_settings
 from app.db import session_scope
 from app.services import controls, crypto
@@ -146,6 +147,10 @@ def decide(
             )
         )
         ai = {"label": r.label, "confidence": r.confidence}
+        model = _model_of(session, r)
+    # Per-model override counts for Prometheus (feature 29): a rising override rate is the live signal
+    # that a grader has got worse or that answers have drifted away from what it was evaluated on.
+    telemetry.REVIEW_DECISIONS.labels(model=model, ai_label=ai["label"], decision=decision).inc()
     if decision == "overridden":
         controls.record_response(
             tenant_id,
@@ -155,6 +160,14 @@ def decide(
             author=reviewer,
         )
     return {"control_id": control_id, "decision": decision, "ai": ai, "label": final}
+
+
+def _model_of(session, response) -> str:
+    """The model that produced a grade: its provenance row, else its method (rules, injection_guard...)."""
+    from app.models import GradeProvenance
+
+    p = session.get(GradeProvenance, response.id)
+    return p.model if p is not None else response.method
 
 
 def labelled_examples(tenant_id: str) -> list[dict]:
@@ -192,11 +205,15 @@ def labelled_examples(tenant_id: str) -> list[dict]:
 
 def metrics(tenant_id: str, weeks: int = 12) -> dict:
     """Override rate (overall and per week, to see it fall), acceptance rate, labelled examples."""
-    from app.models import ReviewDecision
+    from app.models import ControlResponse, ReviewDecision
 
     with session_scope() as session:
         ds = session.scalars(select(ReviewDecision).where(ReviewDecision.tenant_id == tenant_id)).all()
         latest = list(_latest(session, tenant_id).values())
+        by_model: dict[str, list[str]] = defaultdict(list)
+        for d in ds:
+            r = session.get(ControlResponse, d.response_id)
+            by_model[_model_of(session, r) if r is not None else "unknown"].append(d.decision)
     threshold = get_settings().grader_confidence_threshold
     ai = [r for r in latest if r.method != REVIEWER_METHOD]
     reviewed_ids = {d.response_id for d in ds}
@@ -223,6 +240,14 @@ def metrics(tenant_id: str, weeks: int = 12) -> dict:
             }
             for w in sorted(by_week, reverse=True)
         ],
+        "override_rate_by_model": {
+            m: {
+                "decisions": len(v),
+                "overridden": v.count("overridden"),
+                "override_rate": round(v.count("overridden") / len(v), 3),
+            }
+            for m, v in sorted(by_model.items())
+        },
         "labelled_examples": len(ds),
         "low_confidence_grades": len(low),
         "low_confidence_reviewed": sum(r.id in reviewed_ids for r in low),
