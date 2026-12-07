@@ -150,6 +150,10 @@ def record_response(tenant_id: str, control_id: str, answer: str, grade: Grade, 
             from app.models import ResponseExplanation
 
             session.add(ResponseExplanation(response_id=row.id, cues_json=json.dumps(grade.cues)))
+        if grade.model:
+            from app.models import GradeProvenance
+
+            session.add(GradeProvenance(response_id=row.id, model=grade.model))
         if author:
             from app.models import ResponseAuthor
 

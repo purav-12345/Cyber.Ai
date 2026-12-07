@@ -197,8 +197,10 @@ def grade(question: str, answer: str, context: str | None = None) -> Grade:
     if student:
         cues = [data["gap"]] if data["gap"].strip() else ["no gap identified"]
         follow_up = data["follow_up"].strip() if data["label"] != "yes" else ""
-        return Grade(data["label"], maturity, 0.8, method="local_llm", cues=cues, follow_up=follow_up)
-    return Grade(data["label"], maturity, 0.8, method="local_llm", cues=[data["reason"]])
+        return Grade(
+            data["label"], maturity, 0.8, method="local_llm", cues=cues, follow_up=follow_up, model=model_name()
+        )
+    return Grade(data["label"], maturity, 0.8, method="local_llm", cues=[data["reason"]], model=model_name())
 
 
 def validate(raw: str, student: bool = False) -> dict:

@@ -60,6 +60,12 @@ LLM_CPU = Counter(
 LLM_COST = Counter(
     "cyberai_llm_cost_usd_total", "Local model cost (CPU time x COST_PER_CPU_HOUR)", ["model"], registry=REGISTRY
 )
+REVIEW_DECISIONS = Counter(
+    "cyberai_review_decisions_total",
+    "Reviewer decisions on AI grades (feature 29): accepted or overridden, per grading model and AI label",
+    ["model", "ai_label", "decision"],
+    registry=REGISTRY,
+)
 
 # Exact recent percentiles per stage for /health/performance and the evaluation (Prometheus histograms
 # only give bucketed estimates).
