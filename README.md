@@ -12,7 +12,7 @@ We needed to heavily rely on understanding the **context** of what was present i
 [![CI](https://github.com/purav-12345/Cyber.Ai/actions/workflows/ci.yml/badge.svg)](https://github.com/purav-12345/Cyber.Ai/actions/workflows/ci.yml)
 [![Model gate](https://github.com/purav-12345/Cyber.Ai/actions/workflows/model-eval.yml/badge.svg)](https://github.com/purav-12345/Cyber.Ai/actions/workflows/model-eval.yml)
 
-- **Live demo: [cyberai-coding-7d55.vercel.app](https://cyberai-coding-7d55.vercel.app)** (frontend) and [the API docs](https://cyberai-api-coding-7d55.vercel.app/docs). Both run on Vercel's free Hobby plan. The demo has no sign-in: each browser gets its own workspace. It is a lighter build than the full system (see [Deployment](#deployment)), and its data is temporary. Do not upload confidential documents.
+- **Live demo: [cyberai-coding-7d55.vercel.app](https://cyberai-coding-7d55.vercel.app)** (frontend) and [the API docs](https://cyberai-api-coding-7d55.vercel.app/docs). Both run on Vercel's free Hobby plan. The demo has no sign-in: each browser gets its own workspace. It is a lighter build than the full system (see [Deployment](#deployment)). Its data is kept in a free Neon Postgres database, but it is a public demo: do not upload confidential documents.
 - **Trying the demo:** open the site and choose **Open the app**, or use the menu bar at the top of every page.
   1. **Documents:** upload a policy, or choose **Load sample policies** (three fictional companies), then ask a question.
   2. **Assessment:** choose **Draft answers from my documents**; each answer shows the passage it came from.
@@ -214,7 +214,7 @@ The API on Vercel is a slim build, because a Python function bundle is limited t
 - **Search** is keyword search (BM25). There is no embedding model or reranker.
 - **Grading** uses the rules. There is no local LLM.
 - **Left out:** OCR, the NLI contradiction model, the injection classifier (its heuristics still run) and Presidio redaction.
-- **Data.** Functions can only write to `/tmp`, so documents and the SQLite database last only as long as a function instance, and an instance Vercel starts under load begins empty. To keep data and share it between instances, connect a hosted Postgres: in the `cyberai-api` project, open **Storage**, create a free **Neon** database (no credit card) and connect it. Neon sets `DATABASE_URL`, and the API uses it as is (`postgres://` URLs are mapped to the psycopg driver).
+- **Data.** The live demo keeps its data in a free Neon Postgres database (Vercel **Storage**, no credit card) connected to the `cyberai-api` project, so every function instance sees the same documents. Neon sets `DATABASE_URL`, and the API uses it as is (`postgres://` URLs are mapped to the psycopg driver). Without a database, functions can only write to `/tmp`: data lasts as long as one function instance, and an instance Vercel starts under load begins empty.
 - **Uploads** are parsed inside the request (`SYNC_UPLOADS=1`), because a background job's thread and the browser's polls could land on different instances.
 
 Everything else is the same code as the full system.
