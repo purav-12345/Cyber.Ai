@@ -1,0 +1,83 @@
+{
+  "arms": [
+    {
+      "arm": "rules grader",
+      "answers": 118,
+      "accuracy": 0.7373,
+      "per_model": {
+        "injection_guard": {
+          "grades": 5,
+          "error_rate_measured_directly": 1.0,
+          "override_rate_from_metrics": 1.0,
+          "decisions_counted": 5
+        },
+        "rules": {
+          "grades": 113,
+          "error_rate_measured_directly": 0.2301,
+          "override_rate_from_metrics": 0.2301,
+          "decisions_counted": 113
+        }
+      },
+      "metric_exposed": true,
+      "review_post_ms_median": 12.45,
+      "answer_post_ms_median": 76.2,
+      "review_api": {
+        "injection_guard": {
+          "decisions": 5,
+          "overridden": 5,
+          "override_rate": 1.0
+        },
+        "rules": {
+          "decisions": 113,
+          "overridden": 26,
+          "override_rate": 0.23
+        }
+      }
+    },
+    {
+      "arm": "cascade (production)",
+      "answers": 118,
+      "accuracy": 0.8644,
+      "per_model": {
+        "injection_guard": {
+          "grades": 5,
+          "error_rate_measured_directly": 1.0,
+          "override_rate_from_metrics": 1.0,
+          "decisions_counted": 5
+        },
+        "qwen2.5-1.5b-instruct-q4_k_m.gguf": {
+          "grades": 61,
+          "error_rate_measured_directly": 0.0656,
+          "override_rate_from_metrics": 0.0656,
+          "decisions_counted": 61
+        },
+        "rules": {
+          "grades": 52,
+          "error_rate_measured_directly": 0.1346,
+          "override_rate_from_metrics": 0.1346,
+          "decisions_counted": 52
+        }
+      },
+      "metric_exposed": true,
+      "review_post_ms_median": 12.5,
+      "answer_post_ms_median": 2380.4,
+      "review_api": {
+        "injection_guard": {
+          "decisions": 5,
+          "overridden": 5,
+          "override_rate": 1.0
+        },
+        "qwen2.5-1.5b-instruct-q4_k_m.gguf": {
+          "decisions": 61,
+          "overridden": 4,
+          "override_rate": 0.066
+        },
+        "rules": {
+          "decisions": 52,
+          "overridden": 7,
+          "override_rate": 0.135
+        }
+      }
+    }
+  ]
+}
