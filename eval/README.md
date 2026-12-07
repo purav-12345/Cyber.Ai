@@ -729,3 +729,43 @@ The old single number for the cascade would have been 13.6% (16 of 118). The bre
 On this data the q5 challenger is no better than q4. It is larger and slower, so the measurement says to keep q4. That is the kind of decision the comparison is for.
 
 **Cost.** Production answers were unchanged; shadow grading only adds latency. On 4 vCPUs the challenger competes with production for the same cores, which made the median 1.1 s slower (+48%). On a server, give the challenger its own cores or sample a share of answers. Shadow grading is off unless a challenger is configured.
+
+## Feature 36: experiment tracking, a model registry and a reproducible pipeline
+
+`cyberai_eval/tracking.py`, `cyberai_eval/registry.py`, `dvc.yaml`.
+
+**Before.**
+- **Reports.** An evaluation wrote `reports/*.json` over the previous one. Which commit, dataset and model file produced a number lived in commit messages and README prose.
+- **Grader choice.** The grader in production was whatever the `GRADER_*` settings said where it was deployed.
+- **Rerunning.** Nothing said which results were out of date after a change, so the whole evaluation had to be run again to find out.
+
+**After.**
+- **MLflow tracking.** `--track` on `cyberai_eval.run` and `cyberai_eval.finetune` (or setting `MLFLOW_TRACKING_URI`) records each run with:
+  - its git commit;
+  - content hashes of the synthetic corpus and both answer sets;
+  - the grader file, pinned revision and prompt;
+  - the embedding and reranker models;
+  - every numeric metric, and the report as an artifact.
+- **Registry.** `cyberai_eval.registry` keeps the GGUF graders as registered versions (repository, file and pinned revision, or a path) with the aliases `champion`, `challenger` and `previous`:
+  - `promote` makes the challenger the champion and keeps the old champion as `previous` for a rollback;
+  - `env` prints the settings that serve the champion and shadow-grade the challenger (feature 30).
+- **DVC pipeline.** `dvc.yaml` describes the dataset build, the CI evaluation and gate, and the fine-tuning steps. `dvc repro` reruns only the stages whose code, data or settings changed, and `dvc.lock` records their hashes.
+- **CI.** CI checks the DVC graph, runs its evaluation with tracking on and uploads the MLflow store with the report.
+
+**Measured** on 4 vCPUs, with nothing else running:
+
+| | Before | After |
+|---|---|---|
+| Rebuild the dataset and rerun the CI evaluation and gate | 105 s, by hand | `dvc repro gate-ci`: 105 s |
+| Same again, nothing changed | 105 s (nothing tells you it is current) | **1 s**: every stage skipped |
+| Only `thresholds.json` changed | 105 s | **1 s**: only the gate reruns |
+| Lineage of a reported number | commit message | MLflow run: 166 metrics, 11 parameters (incl. 3 dataset hashes, grader revision), commit tag |
+| Which grader is in production | settings where it is deployed | registry alias; `registry env` prints the settings |
+
+- **Reproducible data.** Rebuilding the dataset from scratch gave byte-identical files: no git changes under `data/`.
+- **Reproducible metrics.** The rebuilt evaluation's 164 non-timing values were identical to those of a separately tracked run.
+- **Registry round trip.** q4_k_m (champion) and q5_k_m (challenger) were registered, `env` printed both, and `promote` swapped them and kept q4_k_m as `previous`. This only exercised the mechanism: feature 30 measured q5 as no better, so q4 stays the real champion.
+
+**Finding.** The first "nothing changed" rerun took 105 s, not 1 s. Running a stage writes `__pycache__` files into the code folders it depends on, which changed their hashes. `.dvcignore` now excludes byte code.
+
+**Not run.** The fine-tuning stages are in the pipeline but were not reproduced through it: each takes hours on CPU (feature 24). `dvc status` lists them as never run. Tracking and the registry are optional (`requirements-tracking.txt`); nothing in the API depends on them.
