@@ -6,10 +6,10 @@ searched right away; then they are deleted through A and B is searched again.
 ``--api-dir`` points at the API to test, so the same script measures the code
 before feature 31 (another checkout) and after.
 
-Reported per run: share of uploads B finds, share of deleted documents B still
-returns, and B's median search latency (the cost of the index-version check).
-With ``--vector-store pgvector`` it also compares B's top 5 with A's for the same
-queries, and B's resident memory.
+Reported per run: share of uploads B finds; share of deleted documents still
+returned by C, a third instance started after the uploads (so it has them loaded
+whatever the code); the share of queries where B returns exactly A's top 5; B's
+median search latency (which includes the index-version check) and memory.
 
     python -m cyberai_eval.shared_index_eval --api-dir ../api --db postgresql+psycopg://postgres@127.0.0.1:5433/stale_after
 """
@@ -96,22 +96,34 @@ def main() -> None:
             hits_b = hb.post("/search", json={"query": q, "k": 5}).json()["results"]
             lat.append(1000 * (time.perf_counter() - t))
             hits_a = ha.post("/search", json={"query": q, "k": 5}).json()["results"]
-            same.append(len({h["text"] for h in hits_a} & {h["text"] for h in hits_b}) / max(1, len(hits_a)))
+            # Same passages in the same order (texts repeat across chunks, so compare citations too).
+            same.append([(h["citation"], h["text"]) for h in hits_a] == [(h["citation"], h["text"]) for h in hits_b])
         rss_b = _rss_mb(pb.pid)
-        stale = []
-        for i, doc_id in enumerate(ids):
-            ha.delete(f"/documents/{doc_id}").raise_for_status()
-            code = f"QX{i}ZK{i * 7}"
-            hits = hb.post("/search", json={"query": code, "mode": "bm25", "k": 3}).json()["results"]
-            stale.append(any(code in h["text"] for h in hits))
+        pc, hc = _start(a.api_dir.resolve(), env)
+        try:
+            for i in range(len(ids)):
+                code = f"QX{i}ZK{i * 7}"
+                assert any(
+                    code in h["text"]
+                    for h in hc.post("/search", json={"query": code, "mode": "bm25"}).json()["results"]
+                )
+            stale = []
+            for i, doc_id in enumerate(ids):
+                ha.delete(f"/documents/{doc_id}").raise_for_status()
+                code = f"QX{i}ZK{i * 7}"
+                hits = hc.post("/search", json={"query": code, "mode": "bm25", "k": 3}).json()["results"]
+                stale.append(any(code in h["text"] for h in hits))
+        finally:
+            pc.terminate()
+            pc.wait(timeout=30)
         report = {
             "api_dir": str(a.api_dir),
             "vector_store": a.vector_store,
             "documents": len(docs),
             "uploads_seen_by_b": sum(seen) / len(seen),
-            "deleted_still_returned_by_b": sum(stale) / len(stale),
+            "deleted_still_returned_by_c": sum(stale) / len(stale),
             "b_search_ms_median": round(statistics.median(lat), 1),
-            "top5_overlap_a_vs_b": round(statistics.mean(same), 4),
+            "identical_top5_a_vs_b": round(statistics.mean(same), 4),
             "b_rss_mb": rss_b,
         }
     finally:
