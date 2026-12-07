@@ -1,0 +1,42 @@
+{
+  "machine": {
+    "cpus": 4,
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "python": "3.11.18"
+  },
+  "scan_kb": 539.8,
+  "arms": {
+    "volume, shared disk": {
+      "jobs": 8,
+      "done": 8,
+      "failed": 0,
+      "failure_messages": [],
+      "upload_ms_median": 23.6,
+      "seconds_to_done_median": 12.8,
+      "payload_kb": 0.0,
+      "payloads_left_in_redis": 0
+    },
+    "volume, own disk": {
+      "jobs": 8,
+      "done": 0,
+      "failed": 8,
+      "failure_messages": [
+        "Stored upload unreadable"
+      ],
+      "upload_ms_median": 14.0,
+      "seconds_to_done_median": 0.34,
+      "payload_kb": 0.0,
+      "payloads_left_in_redis": 0
+    },
+    "redis, own disk": {
+      "jobs": 8,
+      "done": 8,
+      "failed": 0,
+      "failure_messages": [],
+      "upload_ms_median": 14.9,
+      "seconds_to_done_median": 12.12,
+      "payload_kb": 719.8,
+      "payloads_left_in_redis": 0
+    }
+  }
+}

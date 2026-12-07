@@ -729,3 +729,25 @@ The old single number for the cascade would have been 13.6% (16 of 118). The bre
 On this data the q5 challenger is no better than q4. It is larger and slower, so the measurement says to keep q4. That is the kind of decision the comparison is for.
 
 **Cost.** Production answers were unchanged; shadow grading only adds latency. On 4 vCPUs the challenger competes with production for the same cores, which made the median 1.1 s slower (+48%). On a server, give the challenger its own cores or sample a share of answers. Shadow grading is off unless a challenger is configured.
+
+## Feature 34: parse workers without a shared disk
+
+`cyberai_eval/worker_eval.py` (report: `reports/workers.json`).
+
+**Before.** With `JOB_QUEUE=rq` (feature 23), the job told the worker where the encrypted upload was on disk. The worker had to mount the API's data volume, so workers could only run on the API's machine, or behind a network file system.
+
+**After.**
+- **The upload travels with the job.** The job carries the upload's ciphertext through Redis (`JOB_PAYLOAD=redis`, the default). The payload expires after `JOB_PAYLOAD_TTL` and is deleted when the job ends. A worker needs Redis, the database and the API's `DATA_ENCRYPTION_KEY`, nothing else.
+- **Clear failure without the key.** A worker without the key now fails the job with "Worker has no encryption key". Before, it generated a development key that could never decrypt the file.
+- **Monitoring.** Queue depth and listening workers are on `/metrics`. Two alerts cover them, unit-tested with promtool in CI: a backlog over 20 for 15 minutes, and jobs queued with no worker. Grafana has a panel for both.
+- **Fallback.** `JOB_PAYLOAD=volume` keeps the old behaviour.
+
+**Measured.** An API and one RQ worker ran as separate processes with Redis and one database. Each arm uploaded 8 scanned PDFs (two OCR pages, 540 KB each) in the background and followed every job to the end:
+
+| Arm | Jobs done | Upload request median | Upload to done, median | Payload in Redis |
+|---|---|---|---|---|
+| before: worker shares the API's disk | 8 / 8 | 24 ms | 12.8 s | none |
+| before: worker on its own disk | **0 / 8** ("Stored upload unreadable") | 14 ms | – | none |
+| after: worker on its own disk | **8 / 8** | 15 ms | 12.1 s | 720 KB, deleted after each job |
+
+Sending the file through Redis costs nothing measurable, because OCR takes the time. The payload is the encrypted file: Fernet's base64 makes it 4/3 of the PDF's size. With the default 20 MB upload limit a payload stays well under Redis's 512 MB value limit. Uploads queued at the same time add up in Redis memory until workers take them. These are single runs on 4 vCPUs.
