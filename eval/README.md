@@ -617,7 +617,7 @@ No request failed (0 server errors, 0 client errors). An assessment took 75 s of
 When no follow-up comes back, the assessment uses its usual follow-up question.
 
 **Not done.**
-- **GGUF export.** Running llama.cpp's converter script from its downloaded source was refused by this environment's permission check. So the fine-tuned model was not served through llama.cpp (`GRADER_MODEL_PATH`, `GRADER_PROMPT=finetuned`) or measured there, including its file size and memory. That serving path is covered by unit tests with a fake model only.
+- **GGUF export: skipped.** The fine-tuned model was not converted to GGUF, so it was not served through llama.cpp (`GRADER_MODEL_PATH`, `GRADER_PROMPT=finetuned`) or measured there, including its file size and memory. Running llama.cpp's converter script was refused in this environment, and the export was then dropped from the feature: the model is not good enough to replace the 1.5B grader (see the recommendation). The `export` step is still in `finetune.py` for anyone who wants to run it; that serving path is covered by unit tests with a fake model only.
 - **Grade quality was not checked by a person.**
 - **Comparison with a hosted model.** The large model in the comparison is a local 7B, because hosted models are excluded for privacy.
 

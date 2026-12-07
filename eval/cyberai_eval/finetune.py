@@ -17,8 +17,9 @@ Pipeline (each step writes to ``eval/data/finetune/`` or ``--work``):
 4. ``train``: LoRA on Qwen2.5-0.5B-Instruct with PyTorch on CPU. QLoRA's
    4-bit training needs a GPU (bitsandbytes); this runs in full precision with
    LoRA adapters, then merges them into the model.
-5. ``export``: convert the merged model to GGUF (llama.cpp's converter) so the
-   API's existing llama.cpp grader can load it (``GRADER_MODEL_PATH``).
+5. ``export`` (optional, not part of the measured run): convert the merged model
+   to GGUF with llama.cpp's converter so the API's llama.cpp grader can load it
+   (``GRADER_MODEL_PATH``).
 6. ``evaluate``: on the 118 hand-written held-out answers, compare the base
    0.5B model, the fine-tuned 0.5B model, the grader in production
    (Qwen2.5-1.5B, few-shot) and the 7B teacher: accuracy, macro F1, Cohen's
@@ -26,7 +27,7 @@ Pipeline (each step writes to ``eval/data/finetune/`` or ``--work``):
 
     python -m cyberai_eval.finetune teacher check build
     python -m cyberai_eval.finetune train --work /path/to/work
-    python -m cyberai_eval.finetune export evaluate --work /path/to/work --out reports/finetune.json
+    python -m cyberai_eval.finetune evaluate --work /path/to/work --out reports/finetune.json
 """
 
 from __future__ import annotations
@@ -602,8 +603,11 @@ def evaluate(work: Path, systems: list[str], limit: int | None) -> dict:
         elif name == "finetuned-0.5b":
             out[name] = eval_transformers(str(work / "merged"), rows)
         elif name == "finetuned-0.5b-gguf":
-            gguf = sorted(work.glob("cyberai-grader-0.5b-*.gguf"))[0]
-            out[name] = eval_gguf(str(gguf), rows, production_prompt=False)
+            ggufs = sorted(work.glob("cyberai-grader-0.5b-*.gguf"))
+            if not ggufs:
+                print("skipping", name, "- no exported GGUF in", work, "(run the export step first)", flush=True)
+                continue
+            out[name] = eval_gguf(str(ggufs[0]), rows, production_prompt=False)
         elif name == "production-1.5b":
             path = _gguf_path("Qwen/Qwen2.5-1.5B-Instruct-GGUF", "qwen2.5-1.5b-instruct-q4_k_m.gguf")
             out[name] = eval_gguf(path, rows, production_prompt=True)
@@ -665,7 +669,7 @@ def main() -> None:
     p.add_argument("--epochs", type=float, default=1.0)
     p.add_argument("--train-limit", type=int, default=None)
     p.add_argument("--converter", type=Path)
-    p.add_argument("--systems", default="base-0.5b,finetuned-0.5b,finetuned-0.5b-gguf,production-1.5b,teacher-7b")
+    p.add_argument("--systems", default="base-0.5b,finetuned-0.5b,production-1.5b,teacher-7b")
     p.add_argument("--limit", type=int, default=None)
     p.add_argument("--out", type=Path)
     p.add_argument("--track", action="store_true", help="log training and evaluation to MLflow (feature 36)")
