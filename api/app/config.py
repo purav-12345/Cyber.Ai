@@ -240,7 +240,7 @@ class Settings:
         # Hosted Postgres providers hand out postgres:// or postgresql:// URLs; the driver installed is psycopg 3.
         for prefix in ("postgres://", "postgresql://"):
             if url.startswith(prefix):
-                return "postgresql+psycopg://" + url[len(prefix):]
+                return "postgresql+psycopg://" + url[len(prefix) :]
         return url
 
 
