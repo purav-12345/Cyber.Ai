@@ -32,9 +32,10 @@ DOC = (
     "Access rights are reviewed every quarter by the system owners and removed within one day of leaving.\n\n"
     "Backups run nightly and a restore is tested every quarter.\n"
 )
+# A held-out answer the rules are not confident about (0.55 < 0.7), so the cascade asks the local model.
 ANSWER = {
-    "question": "Is multi-factor authentication enforced for remote access?",
-    "answer": "We require MFA on the VPN and on email, enforced through our identity provider.",
+    "question": "Is multi-factor authentication required for remote and privileged access?",
+    "answer": "VPN needs a code from the authenticator app. Our domain admins still log in on-prem with just a password though.",
 }
 
 
@@ -142,10 +143,14 @@ def main() -> None:
     p.add_argument("--out", type=Path)
     p.add_argument("--ca-cert", type=Path, help="CA of a TLS-intercepting proxy, trusted in a first layer")
     p.add_argument("--proxy", default="", help="HTTPS proxy for the build and the networked containers")
+    p.add_argument("--skip-build", type=Path, help="reuse the images and build results of this earlier report")
     a = p.parse_args()
     report: dict = {"images": {}, "runs": {}}
     for target in ("app", "app-models"):
-        report["images"][target] = build(target, a.ca_cert, a.proxy)
+        if a.skip_build:
+            report["images"][target] = json.loads(a.skip_build.read_text())["images"][target]
+        else:
+            report["images"][target] = build(target, a.ca_cert, a.proxy)
         print(target, report["images"][target], flush=True)
         for network in (True, False):
             key = f"{target}, {'network' if network else 'no network'}"

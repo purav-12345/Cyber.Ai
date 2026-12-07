@@ -38,7 +38,7 @@ HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD curl -fsS http://localho
 # WEB_CONCURRENCY sets the number of API processes (feature 35).
 CMD ["python", "-m", "app.serve"]
 
-# Feature 32: the same image with every model baked in, pinned to the evaluated revisions:
+# Feature 32: the same image with every model baked in (the grader pinned to GRADER_MODEL_REVISION):
 #   docker build --target app-models --build-arg INSTALL_LLM=1 api
 # The first request needs no download, and the container runs without access to Hugging Face.
 FROM app AS app-models
