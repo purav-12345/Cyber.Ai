@@ -932,3 +932,46 @@ A control arm trained the same number of steps on the replay sample alone. This 
 **Limits.**
 - **Simulated reviewer.** The reviewer is simulated from the gold labels, so this is the best case: real reviewers sometimes disagree, and wrong overrides would teach wrong labels.
 - **Small folds.** Each fold has 59 answers, so one answer is 1.7 points. A difference of one or two answers is within noise. A single seed was run.
+**On GitHub's runners** the first workflow run took 14.5 min, including installs, the llama.cpp build and the model download. The grader-llm label accuracy came out at 0.873 there against 0.864 here: one held-out answer graded differently, because llama.cpp's arithmetic differs slightly between CPUs. Every other metric was identical. That is why the minimums sit a few answers below the measured values.
+
+## Feature 32: models built into the image
+
+`api/Dockerfile` (target `app-models`), `api/app/fetch_models.py`, `cyberai_eval/image_eval.py` (report: `reports/image.json`).
+
+**Before.**
+- **Downloads at run time.** The image held no models. Each container downloaded the embedding model, reranker, NLI model, injection classifier and the GGUF grader from Hugging Face the first time it needed them.
+- **Unpinned grader.** The grader was fetched at whatever revision the repository had then.
+- **No grader in the image.** The image could not run the LLM grader at all: llama.cpp was not installed.
+- **No network.** Without access to Hugging Face, every feature that needs a model quietly fell back.
+
+**After.**
+- **`INSTALL_LLM=1`** compiles llama.cpp for a portable x86-64 target (`GGML_NATIVE=OFF`).
+- **The `app-models` target** runs `python -m app.fetch_models` at build time. It puts every enabled model into `/models` and sets `HF_HUB_OFFLINE=1`.
+- **Pinned grader.** The grader is downloaded at the pinned commit `GRADER_MODEL_REVISION`, the revision the evaluations used.
+- **Compose.** `API_TARGET=app-models` selects this image for the API and the worker.
+
+**Measured.** Both targets were built with `INSTALL_LLM=1`. Each was started twice, once with network access and once with `--network none`. In each container the script:
+- uploaded a policy;
+- searched it (hybrid with reranking);
+- graded one held-out answer. The rules are unsure of that answer (confidence 0.55), so the cascade sends it to the local LLM. Its correct label is *partial*.
+
+These are first requests on a fresh container, single runs on 4 vCPUs.
+
+| | `app`, network (before) | `app`, no network (before) | `app-models`, network | `app-models`, no network |
+|---|---|---|---|---|
+| Image size | 2,169 MB | 2,169 MB | 6,965 MB | 6,965 MB |
+| First upload | 8.5 s | 42.6 s | 3.5 s | 3.5 s |
+| First search | 4.2 s, 2 results | 39.1 s, **1 result** | 0.3 s, 2 results | 0.3 s, 2 results |
+| First grade | 27.0 s, local LLM: partial | 23.2 s, **rules: yes (wrong)** | 18.5 s, local LLM: partial | 14.7 s, local LLM: partial |
+| Error or "unavailable" lines in the log | 0 | 17 | 0 | 0 |
+
+- **No network, before.** Without the models, the container still answered every request with status 200. The downloads failed after timeouts, search lost results, and the grade silently came from the rules and was wrong. Nothing but the log showed it.
+- **After.** The container behaves the same with and without network. The first upload and search no longer wait for downloads.
+- **First grade.** It still takes 15–19 s, because the 1 GB grader is loaded into memory on first use. Later requests are fast: every arm's second search took 0.1 s.
+
+**Costs.**
+- **Size.** The image is 4.8 GB larger.
+- **Build time.** Fetching the models adds 137 s to the build. The `app` build itself took 354 s, mostly compiling llama.cpp.
+- **Updates.** A model update now needs a new image.
+
+**How it was built.** The builds in this measurement went through a TLS-intercepting proxy, so `image_eval.py --ca-cert/--proxy` added the proxy's CA in a temporary copy of the Dockerfile. The committed Dockerfile has no such layer. Download times through that proxy are not representative of a normal network.
