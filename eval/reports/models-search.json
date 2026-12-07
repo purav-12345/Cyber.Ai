@@ -1,0 +1,56 @@
+{
+  "created_at": "2026-12-07T01:20:51+00:00",
+  "dataset": {
+    "answers": 864,
+    "heldout_answers": 118,
+    "real_docs": 0,
+    "reviewed_answers": 0,
+    "synthetic_docs": 60
+  },
+  "git_sha": "d8467fe",
+  "python": "3.11.18",
+  "split": "ci",
+  "systems": {
+    "hybrid-rerank": {
+      "description": "Feature 3: hybrid top-20 reranked by ms-marco-MiniLM-L-6-v2 cross-encoder (local ONNX)",
+      "retrieval": {
+        "chunks": 3156,
+        "k": 5,
+        "mean_chunk_chars": 101.70722433460077,
+        "mrr": 0.8918055555555555,
+        "ms_per_query": 56.813757064583115,
+        "n_queries": 480,
+        "ndcg_at_5": 0.9002556751009868,
+        "recall_at_1": 0.8666666666666667,
+        "recall_at_5": 0.925,
+        "wall_seconds": 27.27
+      }
+    },
+    "prefill-hybrid-rules": {
+      "description": "Feature 2: hybrid + rerank evidence search, rules grader",
+      "prefill": {
+        "auto_answered_share": 0.2545138888888889,
+        "draft_accuracy": 0.800818553888131,
+        "draft_accuracy_by_state": {
+          "absent": 0.42718446601941745,
+          "full": 0.9531531531531532,
+          "omitted": 0.0,
+          "partial": 0.19718309859154928
+        },
+        "drafts_by_state": {
+          "absent": 103,
+          "full": 555,
+          "omitted": 4,
+          "partial": 71
+        },
+        "false_evidence_rate": 0.005082592121982211,
+        "final_accuracy_if_user_answers_rest": 0.9493055555555555,
+        "ms_per_document": 2253.6395964499966,
+        "n_controls": 2880,
+        "n_docs": 60,
+        "questions_per_assessment": 35.78333333333333,
+        "wall_seconds": 135.22
+      }
+    }
+  }
+}
