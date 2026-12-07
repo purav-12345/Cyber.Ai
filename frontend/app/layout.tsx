@@ -1,5 +1,4 @@
 import { ClerkProvider, SignedIn, UserButton } from '@clerk/nextjs'
-import { DemoUserButton } from '@/lib/auth'
 import { DEMO_MODE } from '@/lib/config'
 import './globals.css'
 
@@ -11,9 +10,8 @@ export default function RootLayout({
   const page = (
     <html lang="en">
       <body>
-        {DEMO_MODE ? (
-          <DemoUserButton />
-        ) : (
+        {/* In demo mode each page header shows a "Demo" badge instead of the user menu. */}
+        {!DEMO_MODE && (
           <SignedIn>
             <UserButton />
           </SignedIn>

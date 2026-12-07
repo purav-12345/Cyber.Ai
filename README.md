@@ -12,7 +12,7 @@ We needed to heavily rely on understanding the **context** of what was present i
 [![CI](https://github.com/purav-12345/Cyber.Ai/actions/workflows/ci.yml/badge.svg)](https://github.com/purav-12345/Cyber.Ai/actions/workflows/ci.yml)
 [![Model gate](https://github.com/purav-12345/Cyber.Ai/actions/workflows/model-eval.yml/badge.svg)](https://github.com/purav-12345/Cyber.Ai/actions/workflows/model-eval.yml)
 
-- **Live demo:** https://cyberai-coding-7d55.vercel.app (frontend) and https://cyberai-api-coding-7d55.vercel.app/docs (API). Both run on Vercel's free Hobby plan. The demo has no sign-in: each browser gets its own workspace. It is a lighter build than the full system (see [Deployment](#deployment)), and its data is temporary. Do not upload confidential documents.
+- **Live demo: [cyberai-coding-7d55.vercel.app](https://cyberai-coding-7d55.vercel.app)** (frontend) and [the API docs](https://cyberai-api-coding-7d55.vercel.app/docs). Both run on Vercel's free Hobby plan. The demo has no sign-in: each browser gets its own workspace. It is a lighter build than the full system (see [Deployment](#deployment)), and its data is temporary. Do not upload confidential documents.
 - **Full system on your machine** (every model, Postgres with pgvector, Redis, Neo4j, a parse worker, and optionally Prometheus, Grafana and Jaeger):
 
   ```bash
@@ -20,6 +20,85 @@ We needed to heavily rely on understanding the **context** of what was present i
   cp .env.example .env
   docker compose up --build        # then open http://localhost:3000
   ```
+
+<h4>Screenshots</h4>
+
+Taken from the full Docker stack (`API_TARGET=app-models INSTALL_LLM=1 docker compose up`) after uploading three of the synthetic policies in `eval/data/synthetic/docs` (fictional companies).
+
+| Ask your documents (hybrid search with citations) | Assessment drafted from the documents |
+|---|---|
+| ![Documents page](docs/images/documents.png) | ![Assessment page](docs/images/assessment.png) |
+| **Policy coverage by domain** | **Risk in money and likelihood** (illustrative scenario ranges, as the page says) |
+| ![Coverage page](docs/images/coverage.png) | ![Risk page](docs/images/risk.png) |
+
+In that run, the worker parsed an uploaded policy 6.8 s after upload, hybrid search with reranking answered in 0.42 s, and the local LLM graded a free-text answer in 20 s on a 4-vCPU machine with no GPU. Drafting all 48 controls from three documents took 103 s and drafted 33 of them.
+
+<h4>Model performance</h4>
+
+All figures are measured on held-out data in this repository; how each was produced is in [`eval/README.md`](eval/README.md). The charts are drawn by `docs/make_charts.py`.
+
+**Retrieval** (feature 3: held-out questions over the synthetic policies)
+
+![Retrieval chart](docs/images/retrieval.png)
+
+| System | Recall@1 | Recall@5 | MRR | Real docs hit@5 |
+|---|---|---|---|---|
+| BM25 (the Vercel demo) | 0.683 | 0.850 | 0.752 | 0.497 |
+| Dense (bge-small) | 0.727 | 0.893 | 0.797 | 0.479 |
+| Hybrid (RRF) | 0.731 | 0.892 | 0.799 | 0.521 |
+| **Hybrid + MiniLM rerank** (full system) | **0.787** | **0.916** | **0.841** | **0.538** |
+
+**Answer grading** (feature 5: 118 hand-written held-out answers)
+
+![Grading chart](docs/images/grading.png)
+
+| Grader | Label accuracy | Cohen's κ | Seconds per answer |
+|---|---|---|---|
+| Before (exact "no" match) | 0.407 | 0.000 | 0.000 |
+| Rules (the Vercel demo) | 0.780 | 0.673 | <0.001 |
+| **Cascade** (rules, then LLM below 0.7 confidence; full system) | 0.907 | 0.866 | 1.38 |
+| Local LLM only (Qwen2.5-1.5B q4_k_m) | 0.915 | 0.878 | 2.67 |
+
+**Grader models** (features 23 and 24: same 118 answers, CPU only)
+
+![Grader models chart](docs/images/models.png)
+
+| Model | Accuracy | κ | Median s/answer |
+|---|---|---|---|
+| Qwen2.5-0.5B, not fine-tuned | 0.0% (no valid output) | 0.00 | 0.4 |
+| Qwen2.5-0.5B, LoRA fine-tuned | 81.4% | 0.73 | 1.7 |
+| **Qwen2.5-1.5B q4_k_m (deployed)** | **90.7%** | **0.87** | **2.2** |
+| Qwen2.5-7B q4_k_m (the teacher) | 88.1% | 0.83 | 7.7 |
+
+| 1.5B quantisation | File size | Accuracy | Seconds per grade (median / p95) |
+|---|---|---|---|
+| **q4_k_m (default)** | 1,066 MB | 90.7% | 2.7 / 3.6 |
+| q5_k_m | 1,226 MB | 93.2% | 3.1 / 3.9 |
+| q8_0 | 1,807 MB | 92.4% | 3.4 / 4.3 |
+| fp16 | 3,395 MB | 93.2% | 4.4 / 5.6 |
+
+The differences between quantisations come from 2–3 answers out of 118, which is within noise.
+
+**Release gate** (feature 28): every change must keep grader label accuracy ≥ 0.83 (measured 0.864) and hybrid search recall@5 / MRR ≥ 0.90 / 0.86 (measured 0.925 / 0.892).
+
+**MLOps, before and after** (features 33, 35 and 36)
+
+![MLOps chart](docs/images/mlops.png)
+
+| Change | Before | After |
+|---|---|---|
+| Shared Redis model cache: second instance's first evaluation | 27.1 s | 0.51 s |
+| Multi-process API (`app.serve`, 4 processes): searches per second | 7.0 | 14.7 |
+| DVC pipeline: rerun the CI evaluation when nothing changed | 105 s | 1 s |
+
+<h4>Deploy with Docker</h4>
+
+| Where | How | What you get |
+|---|---|---|
+| Your machine or any VM | `docker compose up --build` | Everything, including Postgres, Redis, Neo4j and the parse worker (see [Containers](#containers)) |
+| Offline / air-gapped | `API_TARGET=app-models INSTALL_LLM=1 docker compose up --build` | Every model built into the image (about 7 GB), including the local LLM grader |
+| A container host (Render, Fly.io, Railway, Cloud Run) | Build `api/Dockerfile` (target `app-models`) and `frontend/Dockerfile`; `render.yaml` describes a Render service | The full API, about 4 GB of memory (6 GB with the LLM) |
+| Vercel (the live demo) | `deploy/vercel-api/` and `frontend/` | A slim, free build: BM25 search and rule grading (see [Deployment](#deployment)) |
 
 <h4>Key Features</h4>
 
