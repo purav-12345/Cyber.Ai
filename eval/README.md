@@ -668,6 +668,12 @@ and gates them. The report now also says which grader produced each grade (`meth
   - label accuracy is 0.737 for both graders;
   - follow-up accuracy is 0.797;
   - the local model made no grades at all.
+- **A prompt edit that drops the few-shot examples.** The grader still runs and the model makes every grade, so the method check passes. The old CI passes too. Quality drops, and the new gate fails on 5 checks:
+
+  | | Label accuracy | Follow-up accuracy | Maturity QWK |
+  |---|---|---|---|
+  | grader-llm | 0.864 → 0.814 | 0.983 → 0.924 | 0.813 → 0.691 |
+  | grader-cascade | 0.864 → 0.805 | 0.958 → 0.907 | |
 - **A prompt for the other model** (`GRADER_PROMPT=finetuned` with the 1.5B model). llama.cpp aborts while compiling the output grammar, so the workflow fails before the gate runs.
 
 ## Feature 29: reviewer overrides monitored per grading model
@@ -781,3 +787,38 @@ Sending the file through Redis costs nothing measurable, because OCR takes the t
 Before, B answered in 5 ms because its index was empty. After, B does the full hybrid search with reranking, like A. The version check is one indexed lookup per search, and pgvector search took the same time as the in-memory search.
 
 **Not shown.** With 6 documents the vectors are a few megabytes, so pgvector's memory saving does not show here. It grows with the corpus, about 1.5 KB per chunk per instance (384 float32s), and was not measured at scale.
+
+## Feature 33: model caches shared through Redis
+
+`cyberai_eval/shared_cache_eval.py` (report: `reports/shared-cache.json`).
+
+**Before.** The embedding, reranker and grade caches of feature 23 lived inside each process. A second API process, a worker, or the same process after a restart computed every vector and score again.
+
+**After.**
+- **Two layers.** With `CACHE_BACKEND=redis` (on in docker-compose), each in-process cache sits in front of a cache in Redis that every process shares.
+- **Keys.** Keys carry the model that produced the value, so a new embedding or reranker model never reads the old model's vectors. The grade key also covers the grader's pinned revision and prompt.
+- **Values.** Values are float32 bytes or JSON, never pickled, and expire after `SHARED_CACHE_TTL` (7 days).
+- **Outages.** If Redis is unreachable, a lookup counts as a miss and the model is called, so an outage slows requests but never fails them.
+
+**Measured.** Each instance was a fresh process that ran the CI retrieval benchmark: it indexed 60 documents and answered 480 questions with hybrid search and reranking. Models were loaded before timing. The runs were sequential on an otherwise idle 4-vCPU machine:
+
+| Run | Time | Passages embedded | Reranker pairs scored | Recall@5 |
+|---|---|---|---|---|
+| in-process cache, instance A | 26.0 s | 1,198 | 4,552 | 0.925 |
+| in-process cache, instance B | 27.1 s | 1,198 | 4,552 | 0.925 |
+| Redis, instance A (cold, writes) | 26.2 s | 1,198 | 4,552 | 0.925 |
+| Redis, instance B | **0.51 s** | **0** | **0** | 0.925 |
+
+- **Second instance.** Instance B repeated all of A's model work with the in-process cache. With Redis it did none, and finished 53 times faster.
+- **Cost of writing.** Writing to Redis cost A 0.2 s (under 1%).
+- **Results.** Identical in all four runs.
+- **Size.** Redis held 4,821 entries in 3.6 MB.
+
+**Limits.** This is the best case: B repeats exactly A's work. The benefit in practice depends on how much model work instances repeat:
+- several replicas serving one tenant;
+- a restart;
+- re-drafting the same answers;
+- a worker indexing a document the API has already embedded.
+
+Instance B's 0.51 s includes every Redis lookup; lookups are batched with MGET, one per call.
+**On GitHub's runners** the first workflow run took 14.5 min, including installs, the llama.cpp build and the model download. The grader-llm label accuracy came out at 0.873 there against 0.864 here: one held-out answer graded differently, because llama.cpp's arithmetic differs slightly between CPUs. Every other metric was identical. That is why the minimums sit a few answers below the measured values.
