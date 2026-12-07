@@ -113,6 +113,9 @@ NEGATIVE = _rx(
     r"\b(?:don'?t|do not|doesn'?t|does not|didn'?t|did not) (?:have|use|run|do|keep|review|collect|enforce|test|perform|scan|patch|encrypt|require|follow|track)\b",
     r"\b(?:isn'?t|is not|aren'?t|are not|wasn'?t|was not|weren'?t) (?:in place|done|used|enabled|turned on|implemented|mandatory|documented|enforced|tested|reviewed|collected|anything|locked|something|required)\b",
     r"\b(?:haven'?t|have not|hasn'?t|has not|never) (?:been )?(?:had|done|implemented|tested|tried|thought|introduced|set up|reviewed|performed|tested)\b",
+    # Passive statements in policy documents: "systems are not scanned", "laptops are not encrypted".
+    r"\b(?:is|are|was|were) not (?:\w+ )?(?:scanned|patched|encrypted|monitored|logged|backed up|segmented|escorted|defined|applied|updated|installed|configured|protected|restricted|maintained|recorded|trained|classified|assessed|audited|exercised|retained|deployed|followed|tracked|managed|controlled|reported|identified|centrali[sz]ed|reviewed)\b",
+    r"\b(?:has|have) never been\b",
     r"\bthere(?:'s| is| are) (?:no|nothing)\b",
     r"\bthere isn'?t\b",
     r"\bno (?:formal|written|documented)?\s?(?:framework|tool|plan|policy|process|procedure|program(?:me)?)\b",
@@ -186,6 +189,8 @@ LOW_MATURITY = _rx(
 
 
 def _normalise(text: str) -> str:
+    # List markers ("- ", "* ", "1. ") at the start of a line: passages from policy documents carry them.
+    text = re.sub(r"(?m)^\s*(?:[-*\u2022]|\d{1,2}[.)])\s+", "", text)
     text = text.strip().lower().replace("’", "'")
     return re.sub(r"\s+", " ", text)
 

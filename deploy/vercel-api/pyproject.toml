@@ -1,6 +1,6 @@
 # The Cyber.AI API as a Vercel Function: the public demo's backend.
 # Vercel's Python bundles are limited to 500 MB, so the models are left out: keyword (BM25)
-# search, the rules grader, and no OCR, NLI, injection classifier or Presidio redaction.
+# search, the rules grader, and no OCR, NLI, injection classifier or Presidio (secrets are still redacted).
 # The full system, with every model, runs with docker compose (see the README).
 [project]
 name = "cyberai-api-vercel"

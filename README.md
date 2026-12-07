@@ -17,7 +17,8 @@ We needed to heavily rely on understanding the **context** of what was present i
   1. **Documents:** upload a policy, or choose **Load sample policies** (three fictional companies), then ask a question.
   2. **Assessment:** choose **Draft answers from my documents**; each answer shows the passage it came from.
   3. **Coverage** and **Risk:** domain coverage and gaps, and expected loss by scenario.
-  4. **More:** the Cyber Bot chat, compliance readiness, threat intel, vendor risk, reports and the rest.
+  4. **To see it find problems,** upload [`brightwater-logistics-flawed-policy.pdf`](frontend/public/samples/brightwater-logistics-flawed-policy.pdf) (also linked on the Documents page). It is the policy of a fictional company with deliberate weaknesses in all twelve domains, two contradictions and an exposed example access key ([Markdown version](frontend/public/samples/brightwater-logistics-flawed-policy.md)).
+  5. **More:** the Cyber Bot chat, compliance readiness, threat intel, vendor risk, reports and the rest.
 - **Full system on your machine** (every model, Postgres with pgvector, Redis, Neo4j, a parse worker, and optionally Prometheus, Grafana and Jaeger):
 
   ```bash
@@ -213,7 +214,7 @@ docker compose up --scale worker=3                            # more parse worke
 The API on Vercel is a slim build, because a Python function bundle is limited to 500 MB and the models alone exceed that:
 - **Search** is keyword search (BM25). There is no embedding model or reranker.
 - **Grading** uses the rules. There is no local LLM.
-- **Left out:** OCR, the NLI contradiction model, the injection classifier (its heuristics still run) and Presidio redaction.
+- **Left out:** OCR, the NLI contradiction model, the injection classifier (its heuristics still run) and Presidio. Redaction still removes secrets, access keys, card numbers and pattern-shaped data (`REDACTION_PRESIDIO=0`); names and addresses in free text are not redacted.
 - **Data.** The live demo keeps its data in a free Neon Postgres database (Vercel **Storage**, no credit card) connected to the `cyberai-api` project, so every function instance sees the same documents. Neon sets `DATABASE_URL`, and the API uses it as is (`postgres://` URLs are mapped to the psycopg driver). Without a database, functions can only write to `/tmp`: data lasts as long as one function instance, and an instance Vercel starts under load begins empty.
 - **Uploads** are parsed inside the request (`SYNC_UPLOADS=1`), because a background job's thread and the browser's polls could land on different instances.
 
@@ -542,7 +543,7 @@ Uploaded documents often contain names, contact details, IP addresses and, by ac
 - **Detectors.** [Microsoft Presidio](https://github.com/microsoft/presidio) (analyzer only, with spaCy's `en_core_web_lg` model) for people, email addresses, phone numbers, IP and MAC addresses, payment cards, IBANs and US identity numbers. [detect-secrets](https://github.com/Yelp/detect-secrets) for AWS, Azure, GitHub, GitLab, Slack, Stripe, npm, PyPI, OpenAI and other tokens, JSON web tokens, private keys and `password = ...` assignments. A few patterns of our own cover what those miss: passwords written in prose ("the passphrase is ..."), credentials in connection strings, bearer tokens, multi-line private keys, card numbers in newer ranges (Luhn-checked, next to a payment word) and North American phone numbers. 18 entity types in all. Names must be at least two words that the language model tags as proper nouns, which filters out capitalised headings and list items in real policies; a lone first name ("ask Priya") is not redacted.
 - **Where it applies.** Indexing (so search, chat, contradiction checks, coverage and evidence quotes only see placeholders), questionnaire answers and policy excerpts sent to the grading model, chat questions and history sent to the chat model, the summariser and vulnerability extraction.
 - **What is kept.** The encrypted original upload is unchanged. For each document only the number of values of each type is stored (`GET /documents` shows it, and so does the documents page). The values themselves are never stored or logged.
-- **Settings.** `ENABLE_REDACTION` (on), `REDACTION_SPACY_MODEL` (`en_core_web_lg`; `en_core_web_md` is an eighth of the size (55 MB installed, against 425 MB) and makes about nine times as many false redactions, see the evaluation) and `REDACTION_THRESHOLD`, the minimum Presidio score.
+- **Settings.** `ENABLE_REDACTION` (on), `REDACTION_SPACY_MODEL` (`en_core_web_lg`; `en_core_web_md` is an eighth of the size (55 MB installed, against 425 MB) and makes about nine times as many false redactions, see the evaluation) and `REDACTION_THRESHOLD`, the minimum Presidio score. `REDACTION_PRESIDIO=0` skips Presidio and its model: secrets, keys, card numbers and the patterns above are still redacted.
 
 **Prompt-injection guard**
 
