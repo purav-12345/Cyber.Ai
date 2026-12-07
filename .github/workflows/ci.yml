@@ -71,15 +71,24 @@ jobs:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: api/requirements*.txt
-      - run: pip install -r ../api/requirements-dev.txt
+      - run: pip install -r ../api/requirements-dev.txt -r requirements-tracking.txt
       - run: ruff check . && ruff format --check .
       - run: pytest
-      - run: python -m cyberai_eval.run --systems current bm25 grader-rules prefill-bm25-rules coverage-keyword --split ci --out reports/ci.json
+      - name: Check the DVC pipeline (feature 36)
+        run: dvc dag
+      # Tracked in MLflow (feature 36): the run's parameters, dataset hashes, metrics and report.
+      - run: python -m cyberai_eval.run --systems current bm25 grader-rules prefill-bm25-rules coverage-keyword --split ci --out reports/ci.json --track
+        env:
+          MLFLOW_TRACKING_URI: sqlite:///mlruns.db
+          MLFLOW_DISABLE_AGENT_HINT: "1"
       - run: python -m cyberai_eval.gate reports/ci.json thresholds.json
       - uses: actions/upload-artifact@v4
         with:
           name: eval-report
-          path: eval/reports/ci.*
+          path: |
+            eval/reports/ci.*
+            eval/mlruns.db
+            eval/mlruns/
 
   security:
     name: Security scans (Semgrep + Bandit)
@@ -130,9 +139,9 @@ jobs:
         run: >
           docker run --rm -v "$PWD/ops/prometheus:/rules:ro" --entrypoint promtool
           prom/prometheus:v3.5.0 check rules /rules/alerts.yml
-      - name: Unit-test the grading-quality alerts (feature 29)
+      - name: Unit-test the grading-quality and parse-queue alerts (features 29, 34)
         run: >
           docker run --rm -v "$PWD/ops/prometheus:/rules:ro" --entrypoint promtool
-          prom/prometheus:v3.5.0 test rules /rules/alerts_test.yml
+          prom/prometheus:v3.5.0 test rules /rules/alerts_test.yml /rules/alerts_workers_test.yml
       - name: Check compose file with the monitoring profile
         run: METRICS_TOKEN=ci docker compose --profile monitoring config -q

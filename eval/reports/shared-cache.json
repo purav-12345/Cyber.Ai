@@ -1,0 +1,234 @@
+{
+  "split": "ci",
+  "machine": {
+    "cpus": 4,
+    "processor": "x86_64"
+  },
+  "runs": {
+    "memory A": {
+      "seconds": 25.96,
+      "retrieval": {
+        "n_queries": 480,
+        "k": 5,
+        "recall_at_1": 0.8667,
+        "recall_at_5": 0.925,
+        "mrr": 0.8918,
+        "ndcg_at_5": 0.9003
+      },
+      "embedded_passages": 1198,
+      "reranked_pairs": 4552,
+      "caches": {
+        "passage": {
+          "entries": 918,
+          "capacity": 50000,
+          "hits": 1958,
+          "misses": 1198,
+          "hit_rate": 0.62
+        },
+        "query": {
+          "entries": 19,
+          "capacity": 10000,
+          "hits": 461,
+          "misses": 19,
+          "hit_rate": 0.96
+        },
+        "rerank": {
+          "entries": 3884,
+          "capacity": 50000,
+          "hits": 5048,
+          "misses": 4552,
+          "hit_rate": 0.526
+        },
+        "grade": {
+          "entries": 0,
+          "capacity": 20000,
+          "hits": 0,
+          "misses": 0,
+          "hit_rate": null
+        }
+      }
+    },
+    "memory B": {
+      "seconds": 27.06,
+      "retrieval": {
+        "n_queries": 480,
+        "k": 5,
+        "recall_at_1": 0.8667,
+        "recall_at_5": 0.925,
+        "mrr": 0.8918,
+        "ndcg_at_5": 0.9003
+      },
+      "embedded_passages": 1198,
+      "reranked_pairs": 4552,
+      "caches": {
+        "passage": {
+          "entries": 918,
+          "capacity": 50000,
+          "hits": 1958,
+          "misses": 1198,
+          "hit_rate": 0.62
+        },
+        "query": {
+          "entries": 19,
+          "capacity": 10000,
+          "hits": 461,
+          "misses": 19,
+          "hit_rate": 0.96
+        },
+        "rerank": {
+          "entries": 3884,
+          "capacity": 50000,
+          "hits": 5048,
+          "misses": 4552,
+          "hit_rate": 0.526
+        },
+        "grade": {
+          "entries": 0,
+          "capacity": 20000,
+          "hits": 0,
+          "misses": 0,
+          "hit_rate": null
+        }
+      }
+    },
+    "redis A": {
+      "seconds": 26.17,
+      "retrieval": {
+        "n_queries": 480,
+        "k": 5,
+        "recall_at_1": 0.8667,
+        "recall_at_5": 0.925,
+        "mrr": 0.8918,
+        "ndcg_at_5": 0.9003
+      },
+      "embedded_passages": 1198,
+      "reranked_pairs": 4552,
+      "caches": {
+        "passage": {
+          "entries": 918,
+          "capacity": 50000,
+          "hits": 1958,
+          "misses": 1198,
+          "hit_rate": 0.62,
+          "shared": {
+            "hits": 0,
+            "misses": 1198,
+            "errors": 0,
+            "hit_rate": 0.0
+          }
+        },
+        "query": {
+          "entries": 19,
+          "capacity": 10000,
+          "hits": 461,
+          "misses": 19,
+          "hit_rate": 0.96,
+          "shared": {
+            "hits": 0,
+            "misses": 19,
+            "errors": 0,
+            "hit_rate": 0.0
+          }
+        },
+        "rerank": {
+          "entries": 3884,
+          "capacity": 50000,
+          "hits": 5048,
+          "misses": 4552,
+          "hit_rate": 0.526,
+          "shared": {
+            "hits": 0,
+            "misses": 4552,
+            "errors": 0,
+            "hit_rate": 0.0
+          }
+        },
+        "grade": {
+          "entries": 0,
+          "capacity": 20000,
+          "hits": 0,
+          "misses": 0,
+          "hit_rate": null,
+          "shared": {
+            "hits": 0,
+            "misses": 0,
+            "errors": 0,
+            "hit_rate": null
+          }
+        }
+      }
+    },
+    "redis B": {
+      "seconds": 0.51,
+      "retrieval": {
+        "n_queries": 480,
+        "k": 5,
+        "recall_at_1": 0.8667,
+        "recall_at_5": 0.925,
+        "mrr": 0.8918,
+        "ndcg_at_5": 0.9003
+      },
+      "embedded_passages": 0,
+      "reranked_pairs": 0,
+      "caches": {
+        "passage": {
+          "entries": 918,
+          "capacity": 50000,
+          "hits": 1958,
+          "misses": 1198,
+          "hit_rate": 0.62,
+          "shared": {
+            "hits": 1198,
+            "misses": 0,
+            "errors": 0,
+            "hit_rate": 1.0
+          }
+        },
+        "query": {
+          "entries": 19,
+          "capacity": 10000,
+          "hits": 461,
+          "misses": 19,
+          "hit_rate": 0.96,
+          "shared": {
+            "hits": 19,
+            "misses": 0,
+            "errors": 0,
+            "hit_rate": 1.0
+          }
+        },
+        "rerank": {
+          "entries": 3884,
+          "capacity": 50000,
+          "hits": 5048,
+          "misses": 4552,
+          "hit_rate": 0.526,
+          "shared": {
+            "hits": 4552,
+            "misses": 0,
+            "errors": 0,
+            "hit_rate": 1.0
+          }
+        },
+        "grade": {
+          "entries": 0,
+          "capacity": 20000,
+          "hits": 0,
+          "misses": 0,
+          "hit_rate": null,
+          "shared": {
+            "hits": 0,
+            "misses": 0,
+            "errors": 0,
+            "hit_rate": null
+          }
+        }
+      }
+    }
+  },
+  "redis": {
+    "keys": 4821,
+    "used_memory_mb": 3.6
+  },
+  "identical_results": true
+}

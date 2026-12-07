@@ -141,6 +141,9 @@ class Settings:
     embed_cache_size: int = field(default_factory=lambda: int(os.getenv("EMBED_CACHE_SIZE", "50000")))
     rerank_cache_size: int = field(default_factory=lambda: int(os.getenv("RERANK_CACHE_SIZE", "50000")))
     # Local LLM grades (temperature 0, so the same input gives the same grade); 0 switches the cache off.
+    # Feature 33: "redis" shares the embedding, reranker and grade caches between processes through REDIS_URL.
+    cache_backend: str = field(default_factory=lambda: os.getenv("CACHE_BACKEND", "memory").lower())
+    shared_cache_ttl: int = field(default_factory=lambda: int(os.getenv("SHARED_CACHE_TTL", str(7 * 24 * 3600))))
     grade_cache_size: int = field(default_factory=lambda: int(os.getenv("GRADE_CACHE_SIZE", "20000")))
     # "thread": parse in the API process; "rq": queue on Redis for a separate worker (docker compose `worker`).
     # Feature 26: tracing (OpenTelemetry over OTLP/HTTP, and/or Langfuse) and Prometheus metrics.
@@ -152,8 +155,18 @@ class Settings:
     langfuse_secret_key: str = field(default_factory=lambda: os.getenv("LANGFUSE_SECRET_KEY", ""), repr=False)
     metrics_token: str = field(default_factory=lambda: os.getenv("METRICS_TOKEN", ""), repr=False)
     cost_per_cpu_hour: float = field(default_factory=lambda: float(os.getenv("COST_PER_CPU_HOUR", "0")))
+    # Feature 35: API processes per container (app/serve.py), and the threads each one gives the embedding
+    # and reranker models (by default the CPUs shared out between the processes, so they do not oversubscribe).
+    web_concurrency: int = field(default_factory=lambda: max(1, int(os.getenv("WEB_CONCURRENCY", "1"))))
+    model_threads_override: int | None = field(
+        default_factory=lambda: int(os.environ["MODEL_THREADS"]) if os.getenv("MODEL_THREADS") else None
+    )
     job_queue: str = field(default_factory=lambda: os.getenv("JOB_QUEUE", "thread"))
     parse_workers: int = field(default_factory=lambda: int(os.getenv("PARSE_WORKERS", "1")))
+    # Feature 34: how an RQ worker gets the upload. "redis" sends the encrypted file with the job (no shared
+    # disk, so workers can run on other machines); "volume" reads it from a DATA_DIR shared with the API.
+    job_payload: str = field(default_factory=lambda: os.getenv("JOB_PAYLOAD", "redis").lower())
+    job_payload_ttl: int = field(default_factory=lambda: int(os.getenv("JOB_PAYLOAD_TTL", "86400")))
     enable_chat_llm: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_CHAT_LLM"), True))
     # Redaction (feature 21): remove personal data and secrets before indexing and before any model sees text.
     enable_redaction: bool = field(default_factory=lambda: _bool(os.getenv("ENABLE_REDACTION"), True))
@@ -201,6 +214,14 @@ class Settings:
     @property
     def max_upload_bytes(self) -> int:
         return self.max_upload_mb * 1024 * 1024
+
+    @property
+    def model_threads(self) -> int | None:
+        if self.model_threads_override:
+            return self.model_threads_override
+        if self.web_concurrency > 1:
+            return max(1, (os.cpu_count() or 1) // self.web_concurrency)
+        return None  # one process: the runtime's default (every core)
 
     @property
     def model_cache_dir(self) -> Path:
