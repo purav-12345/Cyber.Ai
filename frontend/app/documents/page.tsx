@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { UserButton } from "@/lib/auth";
+import { DEMO_MODE, UserButton, startFreshWorkspace } from "@/lib/auth";
 import Link from "next/link";
 import { isAxiosError } from "axios";
-import { FileText, Loader2, Search, Trash2, Upload } from "lucide-react";
+import { FileText, Loader2, RotateCcw, Search, Trash2, Upload } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -70,6 +70,9 @@ export default function DocumentsPage() {
   const [asking, setAsking] = useState(false);
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [confirmFresh, setConfirmFresh] = useState(false);
+  const samples = documents.filter((d) => SAMPLE_POLICIES.includes(d.filename));
 
   const refresh = useCallback(async () => {
     try {
@@ -145,14 +148,27 @@ export default function DocumentsPage() {
     }
   }
 
-  async function remove(id: string) {
+  async function remove(ids: string[]) {
     setError(null);
+    setRemoving(ids.length === 1 ? ids[0] : "samples");
     try {
-      await api.delete(`/documents/${id}`);
-      await refresh();
+      for (const id of ids) await api.delete(`/documents/${id}`);
     } catch (e) {
       setError(errorMessage(e));
+    } finally {
+      setRemoving(null);
+      await refresh();
     }
+  }
+
+  // Demo mode: a new workspace, so results come only from what the user uploads next.
+  async function startFresh() {
+    startFreshWorkspace();
+    setConfirmFresh(false);
+    setAnswer(null);
+    setQuestion("");
+    setError(null);
+    await refresh();
   }
 
   async function ask(event: React.FormEvent) {
@@ -178,6 +194,14 @@ export default function DocumentsPage() {
       </header>
 
       <main className="mx-auto grid max-w-6xl gap-8 px-6 py-8 md:grid-cols-5">
+        {error && (
+          <p
+            role="alert"
+            className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700 md:col-span-5"
+          >
+            {error}
+          </p>
+        )}
         <section className="md:col-span-2" aria-labelledby="documents-heading">
           <div className="mb-4 flex items-center justify-between">
             <h2 id="documents-heading" className="text-lg font-medium">
@@ -241,6 +265,31 @@ export default function DocumentsPage() {
               </Button>
             </div>
           ) : (
+            <>
+            {samples.length > 0 && (
+              <div className="mb-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                <p>
+                  {samples.length === documents.length
+                    ? "These are sample policies of fictional companies. "
+                    : "The sample policies are still here, so they count in every result alongside your documents. "}
+                  Remove them to assess only your own documents.
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-2 bg-white"
+                  disabled={removing !== null}
+                  onClick={() => remove(samples.map((d) => d.id))}
+                >
+                  {removing === "samples" ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Trash2 className="mr-2 h-4 w-4" />
+                  )}
+                  Remove sample policies
+                </Button>
+              </div>
+            )}
             <ul className="space-y-2">
               {documents.map((doc) => (
                 <li
@@ -252,8 +301,11 @@ export default function DocumentsPage() {
                     aria-hidden
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">
-                      {doc.filename}
+                    <p className="flex items-center gap-2 text-sm font-medium">
+                      <span className="truncate">{doc.filename}</span>
+                      {SAMPLE_POLICIES.includes(doc.filename) && (
+                        <Badge variant="secondary">Sample</Badge>
+                      )}
                     </p>
                     <p className="text-xs text-slate-500">
                       {doc.pages ? `${doc.pages} pages · ` : ""}
@@ -279,13 +331,54 @@ export default function DocumentsPage() {
                     variant="ghost"
                     size="icon"
                     aria-label={`Delete ${doc.filename}`}
-                    onClick={() => remove(doc.id)}
+                    disabled={removing !== null}
+                    onClick={() => remove([doc.id])}
                   >
-                    <Trash2 className="h-4 w-4" />
+                    {removing === doc.id ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Trash2 className="h-4 w-4" />
+                    )}
                   </Button>
                 </li>
               ))}
             </ul>
+            </>
+          )}
+          {DEMO_MODE && (
+            <div className="mt-4 rounded-md border bg-white p-3 text-sm">
+              {confirmFresh ? (
+                <>
+                  <p className="text-slate-700">
+                    Clear every document, answer and result in this browser&apos;s
+                    workspace and start again?
+                  </p>
+                  <div className="mt-2 flex gap-2">
+                    <Button size="sm" variant="destructive" onClick={startFresh}>
+                      Yes, start fresh
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => setConfirmFresh(false)}>
+                      Cancel
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-slate-500">
+                    Results use only the documents and answers in this workspace.
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setConfirmFresh(true)}
+                    disabled={uploading}
+                  >
+                    <RotateCcw className="mr-2 h-4 w-4" />
+                    Start fresh
+                  </Button>
+                </div>
+              )}
+            </div>
           )}
           <p className="mt-4 text-xs text-slate-500">
             Want to see it find problems? Download a{" "}
@@ -326,15 +419,6 @@ export default function DocumentsPage() {
               <span className="ml-2">Ask</span>
             </Button>
           </form>
-
-          {error && (
-            <p
-              role="alert"
-              className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
-            >
-              {error}
-            </p>
-          )}
 
           {answer && (
             <div className="mt-6 space-y-4">
