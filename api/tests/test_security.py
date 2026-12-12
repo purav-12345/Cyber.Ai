@@ -194,6 +194,21 @@ def test_cors_allows_configured_origin(anon_client):
     assert r.headers.get("access-control-allow-origin") == "http://localhost:3000"
 
 
+@pytest.mark.parametrize(("method", "path"), [("DELETE", "/documents/x"), ("PUT", "/intel/stack")])
+def test_cors_allows_delete_and_put(anon_client, method, path):
+    # The browser sends these only if the preflight allows them (deleting documents, saving the stack).
+    r = anon_client.options(
+        path,
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": method,
+            "Access-Control-Request-Headers": "x-demo-session",
+        },
+    )
+    assert r.status_code == 200
+    assert method in r.headers.get("access-control-allow-methods", "")
+
+
 def test_security_headers_present(anon_client):
     headers = anon_client.get("/health").headers
     assert headers.get("x-content-type-options") == "nosniff"

@@ -29,6 +29,11 @@ export function demoSession(): string {
   return id;
 }
 
+/** Switch this browser to a new, empty demo workspace (documents, answers and history start over). */
+export function startFreshWorkspace(): void {
+  window.localStorage.setItem(SESSION_KEY, crypto.randomUUID());
+}
+
 /** Headers that identify the caller: the Clerk token, or the demo session in demo mode. */
 export function authHeaders(token: string | null | undefined): Record<string, string> {
   if (token) return { Authorization: `Bearer ${token}` };
