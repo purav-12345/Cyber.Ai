@@ -389,7 +389,15 @@ export default function DocumentsPage() {
             >
               policy with deliberate weaknesses (PDF)
             </a>{" "}
-            (a fictional company) and upload it.
+            (a fictional company) and upload it. Then delete it and upload its{" "}
+            <a
+              href="/samples/brightwater-logistics-revised-policy.pdf"
+              download
+              className="underline hover:text-slate-700"
+            >
+              revised version (PDF)
+            </a>{" "}
+            to see the gaps close.
           </p>
         </section>
 

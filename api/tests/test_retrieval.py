@@ -40,6 +40,34 @@ def test_chunks_follow_structure_and_keep_offsets():
     assert len(bullets) == 1 and "Backups" not in bullets[0].text
 
 
+def test_wrapped_bullets_stay_whole():
+    # PDF text and wrapped Markdown break list items across lines; each item must stay one chunk.
+    text = (
+        "## Authentication\n\n"
+        "- Multi-factor authentication is required for all remote access, email, cloud consoles and\n"
+        "  every administrator and privileged account.\n"
+        "- Shared and generic accounts are prohibited, and service credentials are kept in a vault.\n"
+    )
+    chunks = chunk_text(text, "d")
+    mfa = next(c for c in chunks if "Multi-factor" in c.text)
+    assert "every administrator and privileged account." in mfa.text
+    assert "Shared" not in mfa.text
+    assert text[mfa.start : mfa.end] == mfa.text
+
+
+def test_short_blocks_do_not_merge_across_headings():
+    text = (
+        "## Continuity\n\n- There is no business continuity plan.\n\n"
+        "## Physical Security\n\n- The server room door is controlled by a key card and access is logged.\n"
+    )
+    chunks = chunk_text(text, "d")
+    bcp = next(c for c in chunks if "continuity plan" in c.text)
+    assert "Physical" not in bcp.text and "key card" not in bcp.text
+    assert bcp.section.endswith("Continuity")
+    door = next(c for c in chunks if "key card" in c.text)
+    assert door.section.endswith("Physical Security")
+
+
 def test_chunks_record_page_numbers():
     text = "Page one text about passwords and their length.\n\nPage two text about firewalls and segmentation."
     chunks = chunk_text(text, "d", page_starts=[0, text.index("Page two")])

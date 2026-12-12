@@ -105,9 +105,9 @@ def chunk_text(
             level, title = heading
             headings[:] = [h for h in headings if h[0] < level] + [(level, title)]
         elif _BULLET.match(content):
+            # Each list item is its own block; its wrapped lines (below) stay with it.
             flush()
             current.append((content, offset))
-            flush()
         else:
             current.append((content, offset))
         offset += len(line)
@@ -117,6 +117,9 @@ def chunk_text(
     merged: list[tuple[str, int, str]] = []
     carry: tuple[str, int, str] | None = None
     for body, start, section in blocks:
+        if carry and carry[2] != section:
+            merged.append(carry)  # never merge across a heading: the chunk would cite the wrong section
+            carry = None
         if carry:
             gap_text = text[carry[1] : start + len(body)]
             body, start, section = gap_text.strip(), carry[1], carry[2]
