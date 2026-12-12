@@ -78,7 +78,10 @@ export default function ChatPage() {
   }, [api]);
 
   useEffect(loadSessions, [loadSessions]);
-  useEffect(() => bottom.current?.scrollIntoView({ block: "end" }), [messages]);
+  useEffect(() => {
+    // Braces matter: newer browsers return a Promise from scrollIntoView, and React would call it as a cleanup.
+    bottom.current?.scrollIntoView({ block: "end" });
+  }, [messages]);
 
   async function open(id: string) {
     setError(null);
