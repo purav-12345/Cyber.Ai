@@ -96,7 +96,7 @@ export default function LandingPage() {
     <div className=" inset-0 w-full h-full  pointer-events-none" />
     <Boxes />
 
-      <div className=" z-10">
+      <div className="relative z-10">
         {/* Navigation */}
         
         <div className=" w-full flex items-center justify-center">
